@@ -1,0 +1,29 @@
+const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
+const OUT = (process.env.OUT || '/tmp/');
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  for (const ci of [0, 4]) {
+    const ctx = await b.newContext({ ...devices['Pixel 7'] }); const pg = await ctx.newPage();
+    pg.on('pageerror', e => errs.push(e.message + ' ' + e.stack)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+    await pg.goto('file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(500);
+    if (ci === 0) await pg.screenshot({ path: OUT + 'a-menu.png' });
+    await pg.tap(`.ch[data-i="${ci}"]`); await pg.tap('#start');
+    const dirs = ['d', 's', 'a', 'w'];
+    for (let k = 0; k < 24; k++) {
+      const key = dirs[k % 4]; await pg.keyboard.down(key);
+      await pg.evaluate(() => __sg.step(900)); await pg.keyboard.up(key);
+      const st = await pg.evaluate(() => ({ end: document.getElementById('endTitle').textContent, boss: __sg.enemies.filter(e=>e.boss).map(e=>e.type+Math.round(e.hp)).join(), s: __sg.state, T: __sg.T | 0, lvl: __sg.P && __sg.P.lvl, hp: __sg.P && Math.round(__sg.P.hp), w: __sg.P && __sg.P.weapons.map(w => w.id + w.lvl + (w.evo ? '*' : '')).join(' '), pas: __sg.P && JSON.stringify(__sg.P.pas) }));
+      console.log(ci, JSON.stringify(st));
+      if (st.s === 'end') break;
+    }
+    await pg.screenshot({ path: OUT + 'b-end-' + ci + '.png' });
+    await ctx.close();
+  }
+  const ctx = await b.newContext({ ...devices['Pixel 7 landscape'] }); const pg = await ctx.newPage();
+  pg.on('pageerror', e => errs.push(e.message));
+  await pg.goto('file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(500);
+  await pg.screenshot({ path: OUT + 'c-land-menu.png' });
+  await pg.tap('#start'); await pg.evaluate(() => { __sg.step(300); __sg.P.xp = __sg.P.need; __sg.step(1); }); await pg.waitForTimeout(500);
+  await pg.screenshot({ path: OUT + 'c-land-level.png' });
+  console.log('ERRORS:', errs.length ? errs.join('\n') : 'none'); await b.close();
+})();

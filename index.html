@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1a1030">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Starlit Grove</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="pbtn" class="hidden" aria-label="Pause">❚❚</button>
+
+<section id="menu" class="ov">
+  <h1>Starlit Grove</h1>
+  <p class="sub">Five magical girls. One enchanted forest. Survive the night.</p>
+  <div id="chars" class="chars"></div>
+  <div class="row">
+    <button id="practice" class="toggle" aria-pressed="false">Practice mode: off</button>
+    <button id="start" class="big">Start</button>
+  </div>
+  <p class="hint">Drag anywhere to move. Attacks fire on their own. Max a weapon and hold its charm to evolve it.</p>
+  <p id="build" class="hint"></p>
+</section>
+
+<section id="lvl" class="ov hidden">
+  <h2 id="lvlTitle">Level up!</h2>
+  <div id="cards" class="cards"></div>
+</section>
+
+<section id="pause" class="ov hidden">
+  <h2>Paused</h2>
+  <div class="row">
+    <button id="resume" class="big">Resume</button>
+    <button id="sound" class="toggle">Sound: on</button>
+    <button id="shake" class="toggle">Screen shake: on</button>
+    <button id="fx" class="toggle">Effects: full</button>
+    <button id="buf" class="toggle">Buffered drawing: off</button>
+    <button id="quit" class="toggle">Quit run</button>
+  </div>
+  <p id="perf" class="hint"></p>
+  <h3>Evolution book</h3>
+  <div id="book" class="book"></div>
+</section>
+
+<section id="end" class="ov hidden">
+  <h2 id="endTitle"></h2>
+  <p id="endSub" class="sub"></p>
+  <div id="endStats" class="stats"></div>
+  <div class="row">
+    <button id="again" class="big">Play again</button>
+    <button id="choose" class="toggle">Choose another girl</button>
+  </div>
+</section>
+
+<script src="js/util.js"></script>
+<script src="js/data.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/weapons.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
