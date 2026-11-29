@@ -3,7 +3,7 @@
 // paint anything that is not an ordinary projectile.
 const WEAPONS = {};
 function defW(id, o) { o.id = id; WEAPONS[id] = o; }
-const cdv = b => b * P.cdMul;
+const cdv = b => b * P.cdMul * (P.trans > 0 ? 0.5 : 1);   // transformed: double attack speed
 const facing = () => Math.atan2(P.fy, P.fx);
 function aimAt(x, y, R) { const e = nearest(x, y, R); return e ? Math.atan2(e.y - y, e.x - x) : facing(); }
 function enemyOrSpot(R) {

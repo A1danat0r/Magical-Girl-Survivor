@@ -1,6 +1,6 @@
-# Starlit Grove — Magical Girl Survivor
+# Magical Girl Survivors
 
-A cute magical-girl survivor game for phones and browsers. Pick one of five girls, survive the night in an enchanted forest, and evolve your weapons into screen-filling magic.
+A cute magical-girl survivor game for phones and browsers. Pick a girl, clear five stages (Starlit Grove, Crystal Caverns, Candy Cloud Kingdom, Clockwork Tower, Moonlit Shrine), then loop through Endless Nights that get harder every time. Spend Stardust in the Wish Garden, merge gear, evolve and fuse weapons, and transform for screen-filling magic.
 
 ## Play
 Open `index.html` in a browser (Chrome on Android works best). No build step, no dependencies.
@@ -45,4 +45,9 @@ Six weapon slots. A weapon at level 5 plus its charm offers an evolution card on
 - `js/data.js` — girls, charms, enemies, run schedule
 - `js/draw.js` — all hand-drawn art (no image files)
 - `js/weapons.js` — the twelve weapons and their evolutions
-- `js/game.js` — game loop, input, combat systems, HUD, level-up and evolution cinematic
+- `js/game.js` — game loop, input, combat systems, stage terrain, Night twists, HUD, level-up, chests, evolution, fusion and transformation cinematics
+- `js/stages.js` — the five stages, their enemies and bosses, Night twists and scaling
+- `js/weapons2.js` — the 16 expansion weapons, 6 new charms, 6 fusions and 5 unlockable girls
+- `js/save.js` — saved progress: Stardust, Wish Garden, Nights and stars, records, daily wish, backup codes
+- `js/gear.js` — gear slots, rarities, upgrades and merging
+- `js/hub.js` — home, stage select, girl select, Wish Garden, records and settings screens

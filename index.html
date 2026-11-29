@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1a1030">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Starlit Grove</title>
+<title>Magical Girl Survivors</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -14,22 +14,96 @@
 <body>
 <canvas id="c"></canvas>
 <button id="pbtn" class="hidden" aria-label="Pause">❚❚</button>
+<button id="tbtn" class="hidden" aria-label="Transform">Transform!</button>
 
-<section id="menu" class="ov">
-  <h1>Starlit Grove</h1>
-  <p class="sub">Five magical girls. One enchanted forest. Survive the night.</p>
+<section id="hub" class="ov">
+  <h1>Magical Girl Survivors</h1>
+  <p class="sub">Five stages. Endless Nights. How far can your magic go?</p>
+  <div class="purse"><span id="hubDust"></span><span id="hubBest"></span></div>
+  <div id="hubDaily" class="daily"></div>
+  <div class="menu">
+    <button id="goPlay" class="big">Play</button>
+    <button id="goGarden" class="toggle">Wish Garden</button>
+    <button id="goGear" class="toggle">Gear</button>
+    <button id="goRecords" class="toggle">Records</button>
+    <button id="goSettings" class="toggle">Settings</button>
+  </div>
+  <p id="build" class="hint"></p>
+</section>
+
+<section id="stages" class="ov hidden">
+  <h2>Choose a stage</h2>
+  <div class="nightsel"><button id="nPrev" class="toggle" aria-label="Previous Night">◀</button><b id="nLabel"></b><button id="nNext" class="toggle" aria-label="Next Night">▶</button></div>
+  <p id="nTwists" class="hint"></p>
+  <div id="stageList" class="stagelist"></div>
+  <button class="toggle back">Back</button>
+</section>
+
+<section id="menu" class="ov hidden">
+  <h2>Choose your girl</h2>
+  <p id="menuStage" class="sub"></p>
   <div id="chars" class="chars"></div>
+  <div id="talents" class="talents"></div>
   <div class="row">
-    <button id="practice" class="toggle" aria-pressed="false">Practice mode: off</button>
+    <button class="toggle back2">Back</button>
     <button id="start" class="big">Start</button>
   </div>
   <p class="hint">Drag anywhere to move. Attacks fire on their own. Max a weapon and hold its charm to evolve it.</p>
-  <p id="build" class="hint"></p>
+</section>
+
+<section id="garden" class="ov hidden">
+  <h2>Wish Garden</h2>
+  <p class="sub">Spend Stardust to make flowers bloom. Every bloom makes every girl stronger.</p>
+  <div class="purse"><span id="gDust"></span></div>
+  <div id="flowers" class="flowers"></div>
+  <button class="toggle back">Back</button>
+</section>
+
+<section id="gearScreen" class="ov hidden">
+  <h2>Gear</h2>
+  <div class="purse"><span id="gearDust"></span></div>
+  <div id="gearEq" class="gearEq"></div>
+  <p id="gearHint" class="hint"></p>
+  <div id="gearInv" class="gearInv"></div>
+  <div id="gearDetail" class="gearDetail"></div>
+  <button class="toggle back">Back</button>
+</section>
+
+<section id="records" class="ov hidden">
+  <h2>Records</h2>
+  <div id="recStats" class="stats"></div>
+  <h3>Evolution and Fusion book</h3>
+  <div id="recBook" class="book"></div>
+  <button class="toggle back">Back</button>
+</section>
+
+<section id="settings" class="ov hidden">
+  <h2>Settings</h2>
+  <div class="row">
+    <button id="practice" class="toggle" aria-pressed="false">Practice mode: off</button>
+  </div>
+  <h3>Backup</h3>
+  <p class="hint">Progress saves in this browser. Copy this code somewhere safe to restore it later or on another device.</p>
+  <textarea id="saveCode" rows="3" aria-label="Backup code"></textarea>
+  <div class="row">
+    <button id="copyCode" class="toggle">Copy code</button>
+    <button id="loadCode" class="toggle">Load pasted code</button>
+    <button id="resetSave" class="toggle">Reset progress</button>
+  </div>
+  <p id="saveMsg" class="hint"></p>
+  <button class="toggle back">Back</button>
 </section>
 
 <section id="lvl" class="ov hidden">
   <h2 id="lvlTitle">Level up!</h2>
   <div id="cards" class="cards"></div>
+  <div class="row"><button id="reroll" class="toggle">Reroll</button><button id="banish" class="toggle">Banish</button></div>
+</section>
+
+<section id="chest" class="ov hidden">
+  <h2>Treasure!</h2>
+  <div id="chestList" class="cards"></div>
+  <button id="chestOk" class="big">Collect</button>
 </section>
 
 <section id="pause" class="ov hidden">
@@ -40,7 +114,7 @@
     <button id="shake" class="toggle">Screen shake: on</button>
     <button id="fx" class="toggle">Effects: full</button>
     <button id="buf" class="toggle">Buffered drawing: off</button>
-    <button id="quit" class="toggle">Quit run</button>
+    <button id="quit" class="toggle">Give up run</button>
   </div>
   <p id="perf" class="hint"></p>
   <h3>Evolution book</h3>
@@ -53,14 +127,19 @@
   <div id="endStats" class="stats"></div>
   <div class="row">
     <button id="again" class="big">Play again</button>
-    <button id="choose" class="toggle">Choose another girl</button>
+    <button id="choose" class="toggle">Home</button>
   </div>
 </section>
 
 <script src="js/util.js"></script>
 <script src="js/data.js"></script>
+<script src="js/stages.js"></script>
+<script src="js/save.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/weapons.js"></script>
+<script src="js/weapons2.js"></script>
 <script src="js/game.js"></script>
+<script src="js/gear.js"></script>
+<script src="js/hub.js"></script>
 </body>
 </html>
