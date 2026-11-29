@@ -88,3 +88,39 @@ h3 { margin: 10px 0 0; font-size: 20px; color: var(--gold); }
   .ch canvas { width: 60px; height: 60px; }
 }
 @media (prefers-reduced-motion: reduce) { .card, .card.evo { animation: none; } }
+
+/* ---------- Expansion screens ---------- */
+.purse { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: center; font-size: 17px; color: var(--gold); }
+.daily { padding: 10px 16px; border-radius: 16px; background: rgba(255, 255, 255, .08); font-size: 15px; text-align: center; max-width: 34em; }
+.daily small { color: var(--gold); }
+.menu { display: flex; flex-direction: column; gap: 10px; width: min(100%, 320px); }
+.menu .big, .menu .toggle { width: 100%; }
+.nightsel { display: flex; align-items: center; gap: 14px; font-size: 22px; }
+.nightsel .toggle { min-width: 52px; padding: 8px; }
+button:disabled { opacity: .45; cursor: default; }
+.stagelist { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); }
+.stage { display: flex; gap: 14px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 18px; border: 2px solid var(--c); background: rgba(42, 20, 64, .85); }
+.stage .num { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 700; background: var(--c); color: var(--plum); }
+.stage .tx { display: flex; flex-direction: column; } .stage b { font-size: 19px; } .stage span span { font-size: 14px; opacity: .85; } .stage small { color: var(--gold); font-size: 15px; letter-spacing: 1px; }
+.stage.locked { border-color: rgba(255, 255, 255, .2); filter: grayscale(.8); }
+.ch.locked { filter: grayscale(.7); }
+.talents { width: min(100%, 900px); text-align: center; font-size: 15px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.talents .toggle { font-size: 14px; min-height: 44px; padding: 6px 14px; }
+.flowers { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; width: min(100%, 900px); }
+.flower { display: grid; grid-template-columns: 46px 1fr; gap: 6px 12px; align-items: center; padding: 12px; border-radius: 18px; background: rgba(255, 255, 255, .07); border: 2px solid var(--c); }
+.flower .ic { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; background: radial-gradient(circle, #fff 0, var(--c) 72%); color: var(--plum); }
+.flower .tx { display: flex; flex-direction: column; } .flower b { font-size: 17px; } .flower .tx > span { font-size: 14px; opacity: .9; }
+.flower .bloom { grid-column: 1 / -1; min-height: 44px; font-size: 15px; }
+.pips { display: flex; gap: 4px; margin-top: 4px; } .pips i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--c); } .pips i.on { background: var(--c); }
+textarea { width: min(100%, 560px); font: 13px/1.4 monospace; border-radius: 12px; padding: 10px; background: rgba(0, 0, 0, .3); color: var(--ink); border: 1px solid rgba(255, 255, 255, .3); user-select: text; -webkit-user-select: text; }
+.stats .hl { background: rgba(255, 226, 122, .18); color: var(--gold); font-weight: 600; }
+div.card { cursor: default; }
+#tbtn { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 4; min-height: 56px; padding: 10px 26px; border-radius: 30px; border: 0; font: 700 20px Fredoka, sans-serif; color: #fff;
+  background: linear-gradient(90deg, #ff7ab8, #b46bff, #7ff0e0); box-shadow: 0 0 22px rgba(255, 122, 184, .8); animation: pulse 1s ease-in-out infinite alternate; }
+@keyframes pulse { to { box-shadow: 0 0 36px rgba(255, 226, 122, .95); } }
+#lvl .row .toggle[aria-pressed=true] { border-color: #ff5f7a; color: #ff9aa8; }
+.gearEq { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: min(100%, 560px); }
+.gearInv { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; width: min(100%, 560px); }
+.gi { min-height: 64px; border-radius: 14px; border: 2px solid var(--c); background: rgba(255, 255, 255, .07); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; line-height: 1.2; padding: 4px; }
+.gi b { font-size: 22px; } .gi.sel { box-shadow: 0 0 0 3px #fff; }
+.gearDetail { width: min(100%, 560px); text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
