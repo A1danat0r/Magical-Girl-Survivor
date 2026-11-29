@@ -1,2 +1,48 @@
-# Magical-Girl-Survivor
-A fun hobby project with AI
+# Starlit Grove — Magical Girl Survivor
+
+A cute magical-girl survivor game for phones and browsers. Pick one of five girls, survive the night in an enchanted forest, and evolve your weapons into screen-filling magic.
+
+## Play
+Open `index.html` in a browser (Chrome on Android works best). No build step, no dependencies.
+
+- **Phone:** put your thumb anywhere and drag to move. Attacks fire automatically.
+- **Desktop:** WASD or arrow keys (or click-drag). `P`/`Esc` pauses, `1`–`3` pick level-up cards.
+- **Practice mode** on the title screen triples XP so you can see evolutions quickly.
+
+A run lasts about ten minutes: swarms at 2, 4, 7 and 9 minutes, the Nightmare Owl at 5:00, and the Withering Queen at 10:00. Defeat her to save the grove.
+
+## Girls
+| Girl | Role | Starting weapon | Bonus |
+|---|---|---|---|
+| Stella | Celestial archer | Starlight Arrows | Weapons recharge 8% faster |
+| Ivy | Nature guardian | Thorn Vines | +30 health, gentle healing |
+| Noctia | Gothic curse-weaver | Curse Grimoire | Attacks 12% bigger |
+| Tinka | Clockwork inventor | Gear Drones | +10% damage |
+| Momo | Bubbly brawler | Magic Hammer | Moves 10% faster, +15 health |
+
+## Weapons and evolutions
+Six weapon slots. A weapon at level 5 plus its charm offers an evolution card on the next level-up.
+
+| Weapon | Charm | Evolution |
+|---|---|---|
+| Starlight Arrows | Moonstone Amulet | Cosmic Supernova |
+| Thorn Vines | Rose Locket | World-Tree Bloom |
+| Curse Grimoire | Starlight Tiara | Midnight Requiem |
+| Gear Drones | Mirror Compact | Clockwork Constellation |
+| Magic Hammer | Blossom Charm | Star Hammer |
+| Orbital Ribbons | Lucky Clover | Rainbow Cyclone |
+| Prismatic Shards | Mirror Compact | Kaleidoscope Storm |
+| Heart Wand | Starlight Tiara | Lovestruck Comet |
+| Bubble Barrier | Rose Locket | Pearl Tide Dome |
+| Sakura Storm | Blossom Charm | Thousand-Petal Blizzard |
+| Wishing Comets | Moonstone Amulet | Meteor Shower |
+| Star Bell | Lucky Clover | Miracle Chorus |
+
+## Code layout
+- `index.html` — page and menus
+- `css/style.css` — overlay and card styling
+- `js/util.js` — math helpers, glow sprites, synth sound effects
+- `js/data.js` — girls, charms, enemies, run schedule
+- `js/draw.js` — all hand-drawn art (no image files)
+- `js/weapons.js` — the twelve weapons and their evolutions
+- `js/game.js` — game loop, input, combat systems, HUD, level-up and evolution cinematic
