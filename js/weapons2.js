@@ -142,22 +142,22 @@ for (const f of FUSIONS) defW('fusion_' + f.id, { name: f.name, g: f.g, color: f
   drawTop(w) { for (const q of w.parts) { const d = WEAPONS[q.id]; if (d.drawTop) d.drawTop(q); } } });
 WEAPON_IDS.length = 0; for (const id in WEAPONS) if (!id.startsWith('fusion_')) WEAPON_IDS.push(id);
 
-// The five unlockable girls (unlock tests run in save.js after each run).
+// The five girls added in the expansion. Since the Wish Petals update every girl but Stella joins through Character Pod shards.
 CHARS.push(
   { id: 'gemma', name: 'Gemma', role: 'Crystal dancer', weapon: 'shards', bonus: 'Attacks are 8% bigger', fin: 'Diamond Waltz',
     hair: '#c9b6ff', hair2: '#9a86d8', dress: '#5a7ad8', trim: '#e6f6ff', eye: '#7fd8ff', shoe: '#2a3570', style: 'long', acc: 'crystal',
-    apply: p => { p.bArea = 0.08; }, unlock: { text: 'Defeat Crystal Empress Opaline', test: r => r.win && r.stage === 1 } },
+    apply: p => { p.bArea = 0.08; } },
   { id: 'coco', name: 'Coco', role: 'Candy chef', weapon: 'cane', bonus: 'Gains 10% more experience', fin: 'Sugar Rush',
     hair: '#8a5a3a', hair2: '#6a3a22', dress: '#ff9ad5', trim: '#ffffff', eye: '#ff5f7a', shoe: '#c0457f', style: 'bob', acc: 'chef',
-    apply: p => { p.bXp = 0.1; }, unlock: { text: 'Clear Candy Cloud Kingdom', test: r => r.win && r.stage === 2 } },
+    apply: p => { p.bXp = 0.1; } },
   { id: 'ada', name: 'Ada', role: 'Time keeper', weapon: 'watch', bonus: 'Weapons recharge 8% faster', fin: 'Stopped Moment',
     hair: '#d8d8e8', hair2: '#a8a8c0', dress: '#2a3a6a', trim: '#ffd27a', eye: '#ffd27a', shoe: '#1a1c3a', style: 'pony', acc: 'clock',
-    apply: p => { p.bCd = 0.92; }, unlock: { text: 'Evolve 3 weapons in one run', test: r => r.evos >= 3 } },
+    apply: p => { p.bCd = 0.92; } },
   { id: 'yuzu', name: 'Yuzu', role: 'Shrine fox', weapon: 'foxfire', bonus: 'Moves 8% faster', fin: 'Nine-Tail Blaze',
     hair: '#ffb37a', hair2: '#e08a4a', dress: '#ffffff', trim: '#ff5f5f', eye: '#ff9f5a', shoe: '#c03030', style: 'long', acc: 'foxears',
-    apply: p => { p.bSpd = 0.08; }, unlock: { text: 'Clear the Moonlit Shrine', test: r => r.win && r.stage === 4 } },
+    apply: p => { p.bSpd = 0.08; } },
   { id: 'lumi', name: 'Lumi', role: 'The secret star', weapon: 'comets', bonus: 'Deals 8% more damage', fin: 'Supernova Heart',
     hair: '#fff6d8', hair2: '#ffe9a0', dress: '#ffe27a', trim: '#ffffff', eye: '#b46bff', shoe: '#c79bff', style: 'twin', acc: 'halo',
-    apply: p => { p.bDmg = 0.08; }, unlock: { text: 'Reach Night 3', test: () => SAVE.maxNight >= 3 } });
+    apply: p => { p.bDmg = 0.08; } });
 const FINISHERS = { stella: 'Constellation Volley', ivy: 'Blooming Sanctuary', noctia: 'Final Chapter', tinka: 'Overclock Barrage', momo: 'Mega Star Smash' };
 for (const ch of CHARS) ch.fin = ch.fin || FINISHERS[ch.id];

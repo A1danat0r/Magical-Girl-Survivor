@@ -19,10 +19,11 @@
 <section id="hub" class="ov">
   <h1>Magical Girl Survivors</h1>
   <p class="sub">Five stages. Endless Nights. How far can your magic go?</p>
-  <div class="purse"><span id="hubDust"></span><span id="hubBest"></span></div>
+  <div class="purse"><span id="hubPetals" class="petals"></span><span id="hubDust"></span><span id="hubBest"></span></div>
   <div id="hubDaily" class="daily"></div>
   <div class="menu">
     <button id="goPlay" class="big">Play</button>
+    <button id="goSummon" class="toggle hot">Wish Pods</button>
     <button id="goGarden" class="toggle">Wish Garden</button>
     <button id="goGear" class="toggle">Gear</button>
     <button id="goRecords" class="toggle">Records</button>
@@ -43,6 +44,7 @@
   <h2>Choose your girl</h2>
   <p id="menuStage" class="sub"></p>
   <div id="chars" class="chars"></div>
+  <div id="starPanel" class="talents starpanel"></div>
   <div id="talents" class="talents"></div>
   <div class="row">
     <button class="toggle back2">Back</button>
@@ -59,14 +61,57 @@
   <button class="toggle back">Back</button>
 </section>
 
-<section id="gearScreen" class="ov hidden">
-  <h2>Gear</h2>
-  <div class="purse"><span id="gearDust"></span></div>
-  <div id="gearEq" class="gearEq"></div>
-  <p id="gearHint" class="hint"></p>
-  <div id="gearInv" class="gearInv"></div>
-  <div id="gearDetail" class="gearDetail"></div>
+<section id="gearScreen" class="ov hidden eqscreen">
+  <div class="eqTop">
+    <div class="eqHead"><button id="eqPrev" class="toggle" aria-label="Previous girl">◀</button><b id="eqName"></b><button id="eqNext" class="toggle" aria-label="Next girl">▶</button></div>
+    <div class="eqStage">
+      <canvas id="eqCv"></canvas>
+      <button class="slot sl" data-slot="ribbon"></button><button class="slot sr" data-slot="wand"></button>
+      <button class="slot sl lo" data-slot="outfit"></button><button class="slot sr lo" data-slot="brooch"></button>
+    </div>
+  </div>
+  <div class="eqBottom">
+    <div class="purse"><span id="gearDust"></span></div>
+    <div id="gearTabs" class="tabs"></div>
+    <div id="gearInv" class="gearInv"></div>
+    <div id="gearDetail" class="gearDetail"></div>
+    <p id="gearHint" class="hint"></p>
+    <button class="toggle back">Back</button>
+  </div>
+</section>
+
+<section id="summon" class="ov hidden">
+  <h2>Wish Pods</h2>
+  <p class="sub">Wish Petals come from playing: mostly from bosses. Nothing here costs real money.</p>
+  <div class="purse"><span id="sumPetals" class="petals"></span><span id="sumDust"></span></div>
+  <div class="pods">
+    <div class="pod">
+      <canvas class="podcv" data-pod="char"></canvas>
+      <h3>Character Pod</h3>
+      <small>Wishing for</small>
+      <div class="focus"><button id="fPrev" class="toggle" aria-label="Previous girl">◀</button><b id="fName"></b><button id="fNext" class="toggle" aria-label="Next girl">▶</button></div>
+      <small id="fInfo"></small>
+      <div class="row"><button class="big" data-pull="char" data-n="1">Wish ×1 · ❀10</button><button class="toggle" data-pull="char" data-n="10">Wish ×10 · ❀100</button></div>
+      <small id="charPity"></small>
+      <details><summary>Odds and how it works</summary><div id="charOdds" class="odds"></div></details>
+    </div>
+    <div class="pod">
+      <canvas class="podcv" data-pod="gear"></canvas>
+      <h3>Gear Pod</h3>
+      <small>Wands, outfits, ribbons and brooches.</small>
+      <div class="row"><button class="big" data-pull="gear" data-n="1">Wish ×1 · ❀10</button><button class="toggle" data-pull="gear" data-n="10">Wish ×10 · ❀100</button></div>
+      <small id="gearPity"></small>
+      <details><summary>Odds and how it works</summary><div id="gearOdds" class="odds"></div></details>
+    </div>
+  </div>
+  <p id="sumLast" class="hint"></p>
   <button class="toggle back">Back</button>
+</section>
+
+<section id="summonFx" class="hidden">
+  <canvas id="sfx"></canvas>
+  <button id="sumSkip" class="toggle">Skip</button>
+  <div id="sumRes" class="ov hidden"></div>
 </section>
 
 <section id="records" class="ov hidden">
@@ -82,6 +127,7 @@
   <div class="row">
     <button id="practice" class="toggle" aria-pressed="false">Practice mode: off</button>
   </div>
+  <p id="saveOrigin" class="hint"></p>
   <h3>Backup</h3>
   <p class="hint">Progress saves in this browser. Copy this code somewhere safe to restore it later or on another device.</p>
   <textarea id="saveCode" rows="3" aria-label="Backup code"></textarea>
@@ -136,10 +182,13 @@
 <script src="js/stages.js"></script>
 <script src="js/save.js"></script>
 <script src="js/draw.js"></script>
+<script src="js/poses.js"></script>
 <script src="js/weapons.js"></script>
 <script src="js/weapons2.js"></script>
+<script src="js/signature.js"></script>
 <script src="js/game.js"></script>
 <script src="js/gear.js"></script>
+<script src="js/summon.js"></script>
 <script src="js/hub.js"></script>
 </body>
 </html>

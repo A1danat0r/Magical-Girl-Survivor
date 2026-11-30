@@ -124,3 +124,72 @@ div.card { cursor: default; }
 .gi { min-height: 64px; border-radius: 14px; border: 2px solid var(--c); background: rgba(255, 255, 255, .07); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; line-height: 1.2; padding: 4px; }
 .gi b { font-size: 22px; } .gi.sel { box-shadow: 0 0 0 3px #fff; }
 .gearDetail { width: min(100%, 560px); text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+
+/* ---------- Wish Petals update: pods, summon reveal, stars, equipment ---------- */
+.petals { color: #ffb3d9; }
+.menu .hot { border-color: #ff9ad5; box-shadow: 0 0 14px rgba(255, 154, 213, .45); }
+.pods { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; width: min(100%, 760px); }
+.pod { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; border-radius: 22px; text-align: center;
+  background: rgba(255, 255, 255, .06); border: 2px solid rgba(255, 255, 255, .12); }
+.pod h3 { margin: 0; }
+.pod small { font-size: 13px; opacity: .85; }
+.podcv { position: static; width: 100%; height: 130px; }
+.focus { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.focus .toggle { min-width: 48px; min-height: 48px; padding: 4px; }
+.focus b { min-width: 5em; color: var(--gold); font-size: 18px; }
+.pod details { width: 100%; text-align: left; font-size: 14px; }
+.pod summary { min-height: 44px; display: flex; align-items: center; justify-content: center; color: var(--mint); cursor: pointer; }
+.odds ul { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 4px; }
+.odds li { border-left: 4px solid var(--c); padding-left: 8px; }
+.odds li b { color: var(--c); }
+.odds p { margin: 6px 0; opacity: .85; line-height: 1.35; }
+#summonFx { position: fixed; inset: 0; z-index: 20; background: #0c0818; }
+#sfx { position: absolute; inset: 0; width: 100%; height: 100%; }
+#sumSkip { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 2; min-height: 48px; background: rgba(0, 0, 0, .35); border: 2px solid rgba(255, 255, 255, .4); }
+#sumRes { z-index: 3; }
+.sumgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; width: min(100%, 720px); }
+.sumtile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px; border-radius: 16px; border: 2px solid var(--c);
+  background: rgba(255, 255, 255, .07); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 45%, transparent); text-align: center; font-size: 14px;
+  animation: tileIn .35s ease-out both; animation-delay: var(--d); }
+.sumtile canvas { position: static; width: 64px; height: 64px; }
+.sumtile b { font-size: 34px; color: var(--c); }
+.sumtile small { color: var(--c); font-weight: 600; }
+@keyframes tileIn { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sumtile { animation: none; } }
+.ch .stars { color: var(--gold); letter-spacing: -1px; font-size: 12px; }
+.starpanel .stars, .starpanel b { color: var(--gold); }
+.shardbar { position: relative; width: min(100%, 360px); height: 22px; border-radius: 11px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.shardbar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff9ad5, #ffe27a); }
+.shardbar span { position: relative; font-size: 13px; line-height: 22px; color: #2a1440; font-weight: 600; }
+.sigs { display: grid; gap: 6px; width: min(100%, 520px); text-align: left; }
+.sig { padding: 6px 10px; border-radius: 12px; background: rgba(255, 255, 255, .05); opacity: .6; font-size: 14px; display: flex; flex-direction: column; }
+.sig.on { opacity: 1; border: 2px solid var(--gold); background: rgba(255, 226, 122, .1); }
+.sig b { font-size: 14px; }
+/* equipment: girl and slots on top, bag below; everything in thumb reach */
+.eqscreen { justify-content: flex-start; padding: 10px 12px; gap: 8px; }
+.eqTop { width: min(100%, 560px); display: flex; flex-direction: column; gap: 4px; flex: 0 0 auto; }
+.eqHead { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.eqHead b { min-width: 9em; text-align: center; font-size: 18px; color: var(--gold); }
+.eqHead .toggle { min-width: 48px; padding: 4px; }
+.eqStage { position: relative; height: min(40vh, 320px); }
+#eqCv { position: absolute; inset: 0; width: 100%; height: 100%; }
+.slot { position: absolute; width: 30%; min-height: 64px; border-radius: 16px; border: 2px solid var(--c); background: rgba(20, 8, 36, .75);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; line-height: 1.15; padding: 4px; }
+.slot b { font-size: 22px; color: var(--c); } .slot span { font-weight: 600; } .slot small { color: var(--c); }
+.slot.sel { box-shadow: 0 0 0 3px #fff, 0 0 18px var(--c); }
+.slot.sl { left: 0; top: 6%; } .slot.sr { right: 0; top: 6%; } .slot.lo { top: auto; bottom: 6%; }
+.eqBottom { width: min(100%, 560px); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; width: 100%; justify-content: center; flex-wrap: wrap; }
+.tabs .toggle { min-height: 44px; padding: 4px 12px; font-size: 14px; }
+.tabs .toggle.on { border-color: var(--gold); color: var(--gold); }
+.gi.worn { background: rgba(255, 226, 122, .14); }
+.cmp { font-size: 14px; opacity: .9; } .cmp .up { color: #8df0a0; } .cmp .down { color: #ff9aa8; }
+/* both pods side by side so the choice is one glance on a phone */
+.pods { grid-template-columns: 1fr 1fr; gap: 8px; }
+.pod { padding: 10px 8px; gap: 6px; }
+.pod .row { flex-direction: column; width: 100%; gap: 8px; }
+.pod .row .big, .pod .row .toggle { width: 100%; font-size: 17px; padding: 8px 6px; }
+.podcv { height: 110px; }
+.focus { gap: 4px; } .focus b { min-width: 0; flex: 1; font-size: 16px; }
+.gearInv { max-height: 30vh; overflow-y: auto; }
+#sumRes { background: radial-gradient(ellipse at 50% 20%, #3a1f5a, #0c0818 80%); }

@@ -1,19 +1,18 @@
 // Home screens: hub, stage select, girl select with talents, Wish Garden, records, settings.
-const SCREENS = ['hub', 'stages', 'menu', 'garden', 'gearScreen', 'records', 'settings'];
+const SCREENS = ['hub', 'stages', 'menu', 'garden', 'gearScreen', 'summon', 'records', 'settings'];
 let screen = 'hub', selStage = 0, selNight = 1;
 function hideScreens() { for (const id of SCREENS) $(id).classList.add('hidden'); screen = null; }
 function showScreen(id) {
   hideScreens(); screen = id; $(id).classList.remove('hidden'); $(id).scrollTop = 0;
-  ({ hub: renderHub, stages: renderStages, menu: renderGirls, garden: renderGarden, records: renderRecords, settings: renderSettings, gearScreen: () => typeof renderGear === 'function' && renderGear() })[id]();
+  ({ hub: renderHub, stages: renderStages, menu: renderGirls, garden: renderGarden, records: renderRecords, settings: renderSettings, gearScreen: renderGear, summon: renderSummon })[id]();
 }
 const dust = n => '✦ ' + n.toLocaleString() + ' Stardust';
 
 function renderHub() {
-  $('hubDust').textContent = dust(SAVE.stardust);
+  $('hubDust').textContent = dust(SAVE.stardust); $('hubPetals').textContent = '❀ ' + SAVE.petals + ' Wish Petals';
   $('hubBest').textContent = 'Best: Night ' + SAVE.records.bestNight + ', ' + STAGES[SAVE.records.bestStage].name;
   const d = daily();
   $('hubDaily').innerHTML = `<b>Daily wish</b> ${esc(d.text)} · ${d.done ? 'granted!' : Math.min(d.prog, d.n) + ' / ' + d.n} <small>+200 Stardust</small>`;
-  $('goGear').classList.toggle('hidden', typeof renderGear !== 'function');
   if (!saveOK) $('hubDaily').innerHTML += '<br><small>This browser is not keeping saves. Use Settings to copy a backup code.</small>';
 }
 
@@ -34,14 +33,15 @@ $('nPrev').addEventListener('click', () => { selNight--; renderStages(); });
 $('nNext').addEventListener('click', () => { selNight++; renderStages(); });
 $('stageList').addEventListener('click', e => { const b = e.target.closest('.stage'); if (!b || b.disabled) return; selStage = +b.dataset.i; showScreen('menu'); });
 
-const locked = ch => ch.unlock && !SAVE.unlocked[ch.id];
+const locked = ch => !owned(ch.id);
+const starStr = n => '★'.repeat(n) + '☆'.repeat(MAX_STARS - n);
 function renderGirls() {
   if (locked(CHARS[charIdx])) charIdx = 0;
   $('menuStage').textContent = STAGES[selStage].name + ' · Night ' + selNight;
   $('chars').innerHTML = CHARS.map((ch, i) => {
     const gi = girlInfo(ch.id), lk = locked(ch);
     return `<button class="ch${i === charIdx ? ' sel' : ''}${lk ? ' locked' : ''}" data-i="${i}" ${lk ? 'disabled' : ''}><canvas width="152" height="152"></canvas><b>${ch.name}</b>` +
-      (lk ? `<span>Locked</span><small>${esc(ch.unlock.text)}</small>` : `<span>${ch.role} · ${WEAPONS[ch.weapon].name}</span><small>Level ${gi.lvl} · ${ch.bonus}</small>`) + `</button>`;
+      (lk ? `<span>Locked · ${gi.shards} / ${STAR_COST[0]} shards</span><small>Wish for her in the Character Pod</small>` : `<span class="stars">${starStr(gi.stars)}</span><span>${ch.role} · ${WEAPONS[ch.weapon].name}</span><small>${ch.bonus}</small>`) + `</button>`;
   }).join('');
   drawPortraits(); renderTalents();
 }
@@ -52,7 +52,11 @@ function drawPortraits() {
   });
 }
 function renderTalents() {
-  const ch = CHARS[charIdx];
+  const ch = CHARS[charIdx], gi = girlInfo(ch.id), S = SIG[ch.id], sb = starBonus(gi.stars), next = gi.stars < MAX_STARS ? STAR_COST[gi.stars] : 0;
+  $('starPanel').innerHTML = `<b>${ch.name} ${starStr(gi.stars)}</b> <small>Stars add +${Math.round(sb.dmg * 100)}% damage and +${sb.hp} health now.</small>` +
+    `<div class="shardbar"><i style="width:${next ? Math.min(100, gi.shards / next * 100) : 100}%"></i><span>${gi.stars >= MAX_STARS ? 'Max stars!' : gi.shards + ' / ' + next + ' shards to ' + (gi.stars + 1) + ' ★'}</span></div>` +
+    `<div class="row"><button id="starUp" class="toggle" ${canStarUp(ch.id) ? '' : 'disabled'}>${gi.stars >= MAX_STARS ? 'All 10 stars' : 'Star up'}</button></div>` +
+    `<div class="sigs">${S.tiers.map((tr, i) => `<div class="sig${gi.stars >= SIG_AT[i] ? ' on' : ''}"><b>${SIG_AT[i]} ★ ${tr[0]}</b><span>${tr[1]}</span></div>`).join('')}<small>Signature upgrades work only on ${esc(WEAPONS[ch.weapon].name)} in ${ch.name}'s hands.</small></div>`;
   $('talents').innerHTML = `<b>${ch.name}'s talents</b> <small>${dust(SAVE.stardust)}</small><div class="row">` + TALENTS.map(t => {
     const own = tal(ch.id, t.id);
     return `<button class="toggle tal" data-t="${t.id}" ${own || SAVE.stardust < t.cost ? 'disabled' : ''} aria-pressed="${!!own}">${t.name}: ${t.desc} · ${own ? 'owned' : t.cost}</button>`;
@@ -62,6 +66,7 @@ $('chars').addEventListener('click', e => {
   const b = e.target.closest('.ch'); if (!b || b.disabled) return;
   charIdx = +b.dataset.i; document.querySelectorAll('.ch').forEach((el, i) => el.classList.toggle('sel', i === charIdx)); renderTalents();
 });
+$('starPanel').addEventListener('click', e => { if (e.target.id === 'starUp' && starUp(CHARS[charIdx].id)) { Snd.init(); Snd.play('evolve'); renderGirls(); } });
 $('talents').addEventListener('click', e => { const b = e.target.closest('.tal'); if (!b) return; if (buyTalent(CHARS[charIdx].id, TALENTS.find(t => t.id === b.dataset.t))) { Snd.init(); Snd.play('pick'); renderTalents(); } });
 $('start').addEventListener('click', () => { if (!locked(CHARS[charIdx])) startGame(); });
 
@@ -87,7 +92,10 @@ function renderRecords() {
   $('recBook').innerHTML = evo.concat(fus).join('');
 }
 
-function renderSettings() { $('saveCode').value = exportCode(); $('saveMsg').textContent = ''; $('practice').textContent = 'Practice mode: ' + (practice ? 'triple XP' : 'off'); }
+function renderSettings() {
+  const m = SAVE.migrated;
+  $('saveOrigin').textContent = SAVE.origin === 'migrated' && m ? `This save was upgraded from an earlier version on ${m.date}: all ${m.girls} girls you had stay unlocked at 1 star, old girl levels became shards, your gear is kept, and you got a 50 Wish Petal gift. A copy of the old save is kept in this browser.` : 'New game: Stella starts alone; every other girl joins through the Character Pod.';
+  $('saveCode').value = exportCode(); $('saveMsg').textContent = ''; $('practice').textContent = 'Practice mode: ' + (practice ? 'triple XP' : 'off'); }
 $('practice').addEventListener('click', () => { practice = !practice; $('practice').setAttribute('aria-pressed', practice); renderSettings(); });
 $('copyCode').addEventListener('click', () => {
   $('saveCode').select();
@@ -103,6 +111,7 @@ $('resetSave').addEventListener('click', () => {
 $('goPlay').addEventListener('click', () => { Snd.init(); selNight = SAVE.maxNight; showScreen('stages'); });
 $('goGarden').addEventListener('click', () => showScreen('garden'));
 $('goGear').addEventListener('click', () => showScreen('gearScreen'));
+$('goSummon').addEventListener('click', () => showScreen('summon'));
 $('goRecords').addEventListener('click', () => showScreen('records'));
 $('goSettings').addEventListener('click', () => showScreen('settings'));
 document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () => showScreen('hub')));

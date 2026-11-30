@@ -1,5 +1,5 @@
 // Core loop: state, input, spawning, combat systems, rendering, HUD and menus.
-const BUILD = 'Build 10 (expansion 3: gear)';
+const BUILD = 'Build 11 (Wish Petals)';
 const cv = document.getElementById('c'), screenCtx = cv.getContext('2d', { alpha: false });
 let ctx = screenCtx;   // the drawing target; swapped to an off-screen buffer when buffered drawing is on   // opaque canvas: less compositor work on Android
 const $ = id => document.getElementById(id);
@@ -103,6 +103,7 @@ function addGem(x, y, v) {
 function addCoin(x, y, v) { gems.push({ x, y, v, coin: true, m: false, sp: 0, dead: false }); }
 function kill(e) {
   e.dead = true; kills++;
+  if (P.sigKill) P.sigKill(e);
   burst(e.x, e.y, e.pc, e.boss ? 80 : 6, e.boss ? 360 : 120);
   if (e.beh === 'split' && !e.small) for (let i = 0; i < 2; i++) { const c = spawn(e.type, e.x + rand(-12, 12), e.y + rand(-12, 12)); c.small = true; c.r *= 0.7; c.hp = c.max = e.max * 0.35; c.xp = 0; }
   if (e.beh === 'burst') for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ebullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95, r: 6, dmg: 6 * RUN.dmgMul, life: 3, color: '#ffb347', dead: false }); }
@@ -294,6 +295,7 @@ function updateBullets(dt) {
       if (b.dead || b.hit.has(e)) return;
       b.hit.add(e);
       hit(e, b.dmg, b.x - b.vx * 0.02, b.y - b.vy * 0.02, b.knock);
+      if (b.onHit) b.onHit(b, e);
       if (b.ex) explode(b.x, b.y, b.ex, b.exd || b.dmg * 0.6, b.color);
       if (b.popOnHit) { b.dead = true; if (b.pop) b.pop(b); return; }
       if (b.bounce > 0) {
@@ -314,7 +316,7 @@ function segHit(bm) {
     const rx = e.x - bm.x, ry = e.y - bm.y, t = rx * ex + ry * ey;
     if (t < 0 || t > bm.len) continue;
     const px = rx - ex * t, py = ry - ey * t, rr = bm.w / 2 + e.r;
-    if (px * px + py * py < rr * rr) hit(e, bm.dmg, bm.x, bm.y, bm.kind === 'nova' ? 50 : 20);
+    if (px * px + py * py < rr * rr) { hit(e, bm.dmg, bm.x, bm.y, bm.kind === 'nova' ? 50 : 20); if (bm.root) e.root = 0.6; }
   }
 }
 function updateMisc(dt) {
@@ -325,7 +327,8 @@ function updateMisc(dt) {
     bm.tt -= dt; if (bm.tt <= 0) { bm.tt = bm.tick; segHit(bm); }
   }
   for (const z of zones) {
-    z.life -= dt; if (z.life <= 0) { z.dead = true; continue; }
+    z.life -= dt; if (z.life <= 0) { z.dead = true; if (z.onEnd) z.onEnd(z); continue; }
+    if (z.seek) { const e = nearest(z.x, z.y, 320); if (e) { const dx = e.x - z.x, dy = e.y - z.y, l = Math.hypot(dx, dy) || 1; z.x += dx / l * z.seek * dt; z.y += dy / l * z.seek * dt; } }
     z.tt -= dt;
     if (z.tt <= 0) { z.tt += z.tick; query(z.x, z.y, z.r, e => { hit(e, z.dmg, z.x, z.y, 0); if (z.root) e.root = 0.45; if (z.slow) e.slow = 0.6; }); }
   }
@@ -500,7 +503,7 @@ function renderScene() {
     const p = 1 - s.t / s.max;
     ctx.strokeStyle = s.color; ctx.globalAlpha = 0.6; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
     ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-    ctx.globalAlpha = 0.18; ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * p, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.18; ctx.fillStyle = s.color; ctx.beginPath(); if (s.heart) heartPath(ctx, s.x, s.y, s.r * p * 0.9); else ctx.arc(s.x, s.y, s.r * p, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
   }
   for (const g of gems) if (vis(g.x, g.y, 10)) {
     if (g.coin) { ctx.fillStyle = '#ffd34f'; ctx.beginPath(); ctx.arc(g.x, g.y, 5, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff2a8'; ctx.beginPath(); ctx.arc(g.x - 1.5, g.y - 1.5, 2, 0, TAU); ctx.fill(); continue; }
@@ -577,6 +580,12 @@ function drawZone(z) {
   } else if (z.kind === 'spike') {
     c.globalAlpha = fade; c.fillStyle = z.color; for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + z.x, bx = z.x + Math.cos(a) * z.r * 0.5, by = z.y + Math.sin(a) * z.r * 0.5; c.beginPath(); c.moveTo(bx - 5, by + 4); c.lineTo(bx, by - 20 * grow); c.lineTo(bx + 5, by + 4); c.fill(); }
     c.globalAlpha = 1;
+  } else if (z.kind === 'gear') {
+    c.globalAlpha = fade; drawGear(z.x, z.y, z.r * 0.45 * grow, realT * 5, true); c.globalAlpha = 1;
+  } else if (z.kind === 'stardust') {
+    glowAt(c, z.x, z.y, z.r, '#ffe27a', 0.35 * fade); c.globalAlpha = fade; c.fillStyle = '#fff2a8';
+    for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + realT * 0.8; starPath(c, z.x + Math.cos(a) * z.r * 0.55, z.y + Math.sin(a) * z.r * 0.55, 4, 1.8); c.fill(); }
+    c.globalAlpha = 1;
   } else if (z.kind === 'cloud' || z.kind === 'steam') {
     c.globalAlpha = 0.35 * fade; c.fillStyle = z.color; for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + realT * 0.5; c.beginPath(); c.arc(z.x + Math.cos(a) * z.r * 0.45, z.y + Math.sin(a) * z.r * 0.35, z.r * 0.5 * grow, 0, TAU); c.fill(); }
     c.globalAlpha = 1;
@@ -599,6 +608,9 @@ function drawBullet(b) {
       c.beginPath(); c.moveTo(b.x - ux * 26, b.y - uy * 26); c.lineTo(b.x, b.y); c.stroke();
       glowAt(c, b.x, b.y, b.r * 3, b.color, 0.9); c.fillStyle = '#fff'; starPath(c, b.x, b.y, b.r, b.r * 0.45); c.fill(); break;
     }
+    case 'hammer': { c.save(); c.translate(b.x, b.y); c.rotate(realT * 12); glowAt(c, 0, 0, b.r * 2, '#ffb347', 0.5);
+      c.fillStyle = '#8a5a3a'; c.fillRect(-2, -b.r * 1.2, 4, b.r * 1.6); c.fillStyle = '#ffcf4a'; c.beginPath(); c.roundRect(-b.r, -b.r * 1.5, b.r * 2, b.r * 0.9, 3); c.fill();
+      c.fillStyle = '#ff5fa0'; starPath(c, 0, -b.r * 1.05, b.r * 0.35, b.r * 0.15); c.fill(); c.restore(); break; }
     case 'bolt': glowAt(c, b.x, b.y, 12, '#7ff0e0', 1); c.fillStyle = '#e8fffb'; c.beginPath(); c.arc(b.x, b.y, 2.5, 0, TAU); c.fill(); break;
     case 'shard': {
       c.fillStyle = `hsl(${(b.hue + realT * 200) % 360},100%,72%)`;
@@ -914,10 +926,10 @@ function toMenu() {
   for (const id of ['lvl', 'pause', 'end', 'chest']) $(id).classList.add('hidden');
   $('pbtn').classList.add('hidden'); $('tbtn').classList.add('hidden'); showScreen('hub');
 }
-// Permanent bonuses for a girl: Wish Garden, talents, girl level, gear (gear in hub.js).
+// Permanent bonuses for a girl: Wish Garden, her stars, talents, gear.
 function metaBonus(ch) {
-  const gi = girlInfo(ch.id), gb = typeof gearBonus === 'function' ? gearBonus() : {};
-  return { dmg: 0.04 * fl('star') + 0.01 * (gi.lvl - 1) + 0.05 * tal(ch.id, 'power') + (gb.dmg || 0), hp: 10 * fl('rose') + 15 * tal(ch.id, 'vital') + (gb.hp || 0),
+  const sb = starBonus(girlInfo(ch.id).stars), gb = typeof gearBonus === 'function' ? gearBonus() : {};
+  return { dmg: 0.04 * fl('star') + sb.dmg + 0.05 * tal(ch.id, 'power') + (gb.dmg || 0), hp: 10 * fl('rose') + sb.hp + 15 * tal(ch.id, 'vital') + (gb.hp || 0),
     cd: 0.03 * fl('moon') + (gb.cd || 0), speed: 0.03 * fl('wind') + (gb.speed || 0), pickup: 0.1 * fl('clover') + (gb.pickup || 0), area: 0, xp: gb.xp || 0 };
 }
 function startGame() {
@@ -929,7 +941,7 @@ function startGame() {
   P = { x: 0, y: 0, r: 14, ch, hp: 100, maxHp: 100, xp: 0, lvl: 1, need: needFor(1), fx: 1, fy: 0, dir: 1, moving: false,
     weapons: [{ id: ch.weapon, lvl: 1 + tal(ch.id, 'start'), cd: 0.3 }], pas: {}, bCd: 1, bArea: 0, bSpd: 0, bDmg: 0, bHp: 0, bRegen: 0, bonusDmg: 1, shield: 1, hurtT: 0, evos: [], evoIds: [], fusionIds: [], bXp: 0,
     meta: metaBonus(ch), revives: fl('wind2'), rerolls: fl('reroll'), banishes: fl('banish'), banned: new Set(), moonlit: 0, meter: 0, trans: 0 };
-  ch.apply(P); recalc(); P.hp = P.maxHp;
+  ch.apply(P); sigStart(); recalc(); P.hp = P.maxHp;
   if (typeof gearStart === 'function') gearStart();
   enemies = []; bullets = []; ebullets = []; zones = []; strikes = []; rings = []; beams = []; parts = []; gems = []; pickups = []; fx = []; hazards = []; beamsMoon = [];
   T = 0; kills = 0; shake = 0; flash = 0; eclipse = 0; slowmo = 0; camX = 0; camY = 0; pending = 0; spawnAcc = 0; coins = 0; bossKills = 0; eliteT = 0; moonT = 3; standT = 0;
@@ -943,15 +955,13 @@ function endGame(win) {
   $('pbtn').classList.add('hidden'); $('tbtn').classList.add('hidden');
   const r = { win, stage: RUN.stage, night: RUN.night, time: T, kills, coins, bosses: bossKills, evos: P.evos.length, evoIds: P.evoIds, fusionIds: P.fusionIds, hpFrac: P.hp / P.maxHp, girl: P.ch.id };
   const out = settleRun(r);
-  const drops = typeof gearDrops === 'function' ? gearDrops(r) : [];
   $('endTitle').textContent = win ? STAGE.win : 'Stardust fades...';
   $('endSub').textContent = win ? P.ch.name + ' cleared ' + STAGE.name + ' on Night ' + RUN.night + '.' : P.ch.name + ' was overwhelmed in ' + STAGE.name + '. Your Stardust still counts!';
   const tm = Math.floor(T), stars = win ? '★'.repeat(out.stars) + '☆'.repeat(3 - out.stars) : '';
   $('endStats').innerHTML = `<div><b>+${out.dust}</b>Stardust</div><div><b>${Math.floor(tm / 60)}:${String(tm % 60).padStart(2, '0')}</b>survived</div><div><b>${kills}</b>defeated</div>` +
     (win ? `<div><b>${stars}</b>stars</div>` : '') +
     `<div class="wide">${out.lines.filter(l => l[1]).map(l => esc(l[0]) + ' +' + l[1]).join(' · ')}</div>` +
-    (out.girlUp ? `<div class="wide">${esc(P.ch.name)} reached level ${out.girlUp}!</div>` : '') +
-    drops.map(d => `<div class="wide">New gear: ${esc(d)}</div>`).join('') +
+    `<div class="wide petal"><b>+${out.petals}</b> Wish Petals${out.petalLines.length ? ' · ' + out.petalLines.map(l => esc(l[0]) + ' +' + l[1]).join(' · ') : ''}<br><small>Spend them on the Wish Pods for new girls and gear.</small></div>` +
     out.unlocks.map(u => `<div class="wide hl">${esc(u)}</div>`).join('') +
     `<div class="wide">${P.evos.length ? 'Evolutions: ' + esc(P.evos.join(', ')) : 'No evolutions this run.'}</div>`;
   $('end').classList.remove('hidden');
@@ -974,6 +984,8 @@ function frame(now) {
   else if (state === 'evolve') { updateEvolve(rdt); updateParts(rdt); }
   render();
   if (screen === 'menu' && (portraitT += rdt) > 0.05) { portraitT = 0; drawPortraits(); }
+  if (screen === 'gearScreen' && typeof screenTickGear === 'function') screenTickGear();
+  if (screen === 'summon' && typeof screenTickSummon === 'function') screenTickSummon();
   requestAnimationFrame(frame);
 }
 $('shake').textContent = 'Screen shake: ' + (shakeOn ? 'on' : 'off');

@@ -1,6 +1,6 @@
 # Magical Girl Survivors
 
-A cute magical-girl survivor game for phones and browsers. Pick a girl, clear five stages (Starlit Grove, Crystal Caverns, Candy Cloud Kingdom, Clockwork Tower, Moonlit Shrine), then loop through Endless Nights that get harder every time. Spend Stardust in the Wish Garden, merge gear, evolve and fuse weapons, and transform for screen-filling magic.
+A cute magical-girl survivor game for phones and browsers. Pick a girl, clear five stages (Starlit Grove, Crystal Caverns, Candy Cloud Kingdom, Clockwork Tower, Moonlit Shrine), then loop through Endless Nights that get harder every time. Earn Wish Petals from bosses and spend them on the Character Pod (new girls and star shards) or the Gear Pod, spend Stardust in the Wish Garden, merge gear, evolve and fuse weapons, and transform for screen-filling magic. No real-money purchases.
 
 ## Play
 Open `index.html` in a browser (Chrome on Android works best). No build step, no dependencies.
@@ -12,6 +12,8 @@ Open `index.html` in a browser (Chrome on Android works best). No build step, no
 A run lasts about ten minutes: swarms at 2, 4, 7 and 9 minutes, the Nightmare Owl at 5:00, and the Withering Queen at 10:00. Defeat her to save the grove.
 
 ## Girls
+New games start with Stella; the other nine join through Character Pod shards (10 to join). Stars go up to 10, with signature weapon upgrades at 5, 7 and 10 stars. See `docs/HANDOVER.md` for odds and costs.
+
 | Girl | Role | Starting weapon | Bonus |
 |---|---|---|---|
 | Stella | Celestial archer | Starlight Arrows | Weapons recharge 8% faster |
@@ -47,7 +49,10 @@ Six weapon slots. A weapon at level 5 plus its charm offers an evolution card on
 - `js/weapons.js` — the twelve weapons and their evolutions
 - `js/game.js` — game loop, input, combat systems, stage terrain, Night twists, HUD, level-up, chests, evolution, fusion and transformation cinematics
 - `js/stages.js` — the five stages, their enemies and bosses, Night twists and scaling
-- `js/weapons2.js` — the 16 expansion weapons, 6 new charms, 6 fusions and 5 unlockable girls
-- `js/save.js` — saved progress: Stardust, Wish Garden, Nights and stars, records, daily wish, backup codes
-- `js/gear.js` — gear slots, rarities, upgrades and merging
+- `js/weapons2.js` — the 16 expansion weapons, 6 new charms, 6 fusions and the 5 expansion girls
+- `js/signature.js` — character stars and the 5/7/10-star signature weapon upgrades
+- `js/poses.js` — signature poses for the full-character reveal
+- `js/summon.js` — Wish Pods: odds, pity, pulls and the summon animation
+- `js/save.js` — saved progress (version 2): Stardust, Wish Petals, girl stars and shards, Wish Garden, Nights and stars, records, daily wish, backup codes, upgrade of older saves
+- `js/gear.js` — gear slots, rarities, upgrades, merging and the equipment screen
 - `js/hub.js` — home, stage select, girl select, Wish Garden, records and settings screens
