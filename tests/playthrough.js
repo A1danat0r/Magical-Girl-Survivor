@@ -7,7 +7,8 @@ const OUT = (process.env.OUT || '/tmp/');
     pg.on('pageerror', e => errs.push(e.message + ' ' + e.stack)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     await pg.goto('file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(500);
     if (ci === 0) await pg.screenshot({ path: OUT + 'a-menu.png' });
-    await pg.tap(`.ch[data-i="${ci}"]`); await pg.tap('#start');
+    await pg.evaluate(() => { for (const ch of CHARS) girlInfo(ch.id).stars = Math.max(1, girlInfo(ch.id).stars); selStage = 0; selNight = 1; showScreen('menu'); });   // all girls owned for this check
+    await pg.tap(`.ch[data-i="${ci}"]`); await pg.locator('#start').scrollIntoViewIfNeeded(); await pg.waitForTimeout(200); await pg.tap('#start', { timeout: 5000 });
     const dirs = ['d', 's', 'a', 'w'];
     for (let k = 0; k < 24; k++) {
       const key = dirs[k % 4]; await pg.keyboard.down(key);
@@ -23,7 +24,7 @@ const OUT = (process.env.OUT || '/tmp/');
   pg.on('pageerror', e => errs.push(e.message));
   await pg.goto('file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(500);
   await pg.screenshot({ path: OUT + 'c-land-menu.png' });
-  await pg.tap('#start'); await pg.evaluate(() => { __sg.step(300); __sg.P.xp = __sg.P.need; __sg.step(1); }); await pg.waitForTimeout(500);
+  await pg.evaluate(() => { selStage = 0; selNight = 1; showScreen('menu'); $('start').click(); }); await pg.evaluate(() => { __sg.step(300); __sg.P.xp = __sg.P.need; __sg.step(1); }); await pg.waitForTimeout(500);
   await pg.screenshot({ path: OUT + 'c-land-level.png' });
   console.log('ERRORS:', errs.length ? errs.join('\n') : 'none'); await b.close();
 })();

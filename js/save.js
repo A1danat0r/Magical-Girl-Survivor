@@ -1,4 +1,4 @@
-// Persistent progress: Stardust, Wish Garden, Nights, stars, records, girls, gear, daily wish.
+// Persistent progress: Stardust, Wish Petals, Wish Garden, Nights, stars, records, girl stars and shards, gear, daily wish.
 // Saved in this browser after every run and purchase; a backup code can be exported and imported.
 const SAVE_KEY = 'mgs-save-v1';
 const FLOWERS = [
@@ -25,21 +25,48 @@ const DAILY = [
   { k: 'bosses', n: 2, text: 'Defeat 2 bosses' },
 ];
 
+// Save version 2 (Wish Petals update): girls hold { stars, shards }; Stella is the only starter.
+const STARTERS_V1 = ['stella', 'ivy', 'noctia', 'tinka', 'momo'];
 function freshSave() {
-  return { v: 1, stardust: 0, flowers: {}, talents: {}, girls: {}, unlocked: {}, maxNight: 1, frontier: 0, stars: {},
+  return { v: 2, stardust: 0, petals: 20, flowers: {}, talents: {}, girls: { stella: { stars: 1, shards: 0 } }, maxNight: 1, frontier: 0, stars: {},
     records: { bestNight: 1, bestStage: 0, fastest: {}, mostKills: 0, runs: 0, clears: 0 }, book: { evo: {}, fusion: {} },
-    gear: { inv: [], eq: {}, next: 1 }, daily: null, twistSeed: (Math.random() * 1e9) | 0 };
+    gear: { inv: [], eq: {}, next: 1 }, daily: null, twistSeed: (Math.random() * 1e9) | 0,
+    pity: { char: 0, charEpic: 0, gear: 0, gearEpic: 0 }, focus: null, lastPull: null, origin: 'new' };
+}
+// Version 1 saves keep everything: every girl they could play stays unlocked at 1 star, old girl levels become
+// shards, gear is kept, and a 50-petal gift replaces the boss gear drops they would have earned.
+function migrateV1(s) {
+  const girls = {};
+  for (const id of new Set(STARTERS_V1.concat(Object.keys(s.unlocked || {})))) {
+    const lvl = (s.girls && s.girls[id] && s.girls[id].lvl) || 1;
+    girls[id] = { stars: 1, shards: Math.min(60, 3 * (lvl - 1)) };
+  }
+  const out = Object.assign(freshSave(), s, { v: 2, girls, petals: 50, origin: 'migrated',
+    migrated: { from: 1, girls: Object.keys(girls).length, date: todayStr() } });
+  delete out.unlocked;
+  return out;
+}
+function upgradeSave(s) {
+  if (s.v === 1) return migrateV1(s);
+  const out = Object.assign(freshSave(), s);
+  out.pity = Object.assign(freshSave().pity, s.pity || {});
+  return out;
 }
 let SAVE = freshSave(), saveOK = true;
 function loadSave() {
-  try { const s = localStorage.getItem(SAVE_KEY); if (s) SAVE = Object.assign(freshSave(), JSON.parse(s)); } catch (_) { saveOK = false; }
+  try {
+    const raw = localStorage.getItem(SAVE_KEY); if (!raw) return;
+    const s = JSON.parse(raw);
+    if (s.v === 1) { try { localStorage.setItem(SAVE_KEY + '-backup', raw); } catch (_) { } }   // keep the old save untouched beside the new one
+    SAVE = upgradeSave(s); if (s.v === 1) writeSave();
+  } catch (_) { saveOK = false; }
 }
 function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); saveOK = true; } catch (_) { saveOK = false; } }
 function exportCode() { return btoa(unescape(encodeURIComponent(JSON.stringify(SAVE)))); }
 function importCode(code) {
   const s = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-  if (!s || s.v !== 1 || typeof s.stardust !== 'number') throw new Error('Not a Magical Girl Survivors backup code');
-  SAVE = Object.assign(freshSave(), s); writeSave();
+  if (!s || (s.v !== 1 && s.v !== 2) || typeof s.stardust !== 'number') throw new Error('Not a Magical Girl Survivors backup code');
+  SAVE = upgradeSave(s); writeSave();
 }
 
 const fl = id => SAVE.flowers[id] || 0;
@@ -52,8 +79,23 @@ function buyTalent(girl, t) {
   if (tal(girl, t.id) || SAVE.stardust < t.cost) return false;
   SAVE.stardust -= t.cost; (SAVE.talents[girl] = SAVE.talents[girl] || {})[t.id] = 1; writeSave(); return true;
 }
-function girlInfo(id) { return SAVE.girls[id] || (SAVE.girls[id] = { lvl: 1, xp: 0 }); }
-const girlNeed = l => 20 * l;
+// Stars: 10 shards unlock a girl (1 star). Up to 5 stars is quick (55 shards in all, a handful of runs);
+// stars 6 to 10 are the long-term grind (750 more, with the last star alone 320). 805 shards in all.
+const STAR_COST = [10, 8, 10, 12, 15, 40, 70, 120, 200, 320];   // STAR_COST[s] = shards to go from s to s+1 stars
+const MAX_STARS = 10, OVERFLOW_DUST = 25;
+function girlInfo(id) { const g = SAVE.girls[id] || (SAVE.girls[id] = { stars: 0, shards: 0 }); if (g.stars === undefined) { g.stars = 0; g.shards = 0; } return g; }
+const owned = id => girlInfo(id).stars >= 1;
+function shardsToMax(id) { const g = girlInfo(id); let n = -g.shards; for (let s = g.stars; s < MAX_STARS; s++) n += STAR_COST[s]; return Math.max(0, n); }
+// Add shards; a locked girl joins as soon as she has 10. Shards past what 10 stars need become Stardust.
+function addShards(id, n) {
+  const g = girlInfo(id), keep = Math.min(n, shardsToMax(id)), dust = (n - keep) * OVERFLOW_DUST;
+  g.shards += keep; SAVE.stardust += dust;
+  let joined = false;
+  if (g.stars === 0 && g.shards >= STAR_COST[0]) { g.shards -= STAR_COST[0]; g.stars = 1; joined = true; }
+  return { kept: keep, dust, joined };
+}
+const canStarUp = id => { const g = girlInfo(id); return g.stars >= 1 && g.stars < MAX_STARS && g.shards >= STAR_COST[g.stars]; };
+function starUp(id) { if (!canStarUp(id)) return false; const g = girlInfo(id); g.shards -= STAR_COST[g.stars]; g.stars++; writeSave(); return true; }
 
 // Night and stage access: every stage of a cleared Night is open; in the newest Night, stages open in order.
 function stageOpen(n, s) { return n < SAVE.maxNight || (n === SAVE.maxNight && s <= SAVE.frontier); }
@@ -93,17 +135,16 @@ function settleRun(r) {
   if (r.night > rec.bestNight || (r.night === rec.bestNight && r.stage > rec.bestStage)) { rec.bestNight = r.night; rec.bestStage = r.stage; }
   for (const e of r.evoIds) SAVE.book.evo[e] = 1;
   for (const f of r.fusionIds || []) SAVE.book.fusion[f] = 1;
-  // girl experience
-  const gi = girlInfo(r.girl); gi.xp += Math.floor(r.time / 6) + Math.floor(r.kills / 50);
-  while (gi.lvl < 50 && gi.xp >= girlNeed(gi.lvl)) { gi.xp -= girlNeed(gi.lvl); gi.lvl++; out.girlUp = gi.lvl; }
+  // Wish Petals: bosses are the main source; a clear, new stars and time survived add a little.
+  const pb = r.bosses * (10 + 2 * (r.night - 1)), pw = r.win ? 5 : 0, pt = Math.floor(r.time / 180), ps = 5 * (out.newStars || 0);
+  out.petals = pb + pw + pt + ps; out.petalLines = [['Bosses', pb], ['Stage clear', pw], ['Time survived', pt], ['New stars', ps]].filter(l => l[1]);
   // daily wish
   const d = daily();
   if (!d.done) {
     d.prog += { kills: r.kills, evos: r.evos, clears: r.win ? 1 : 0, minutes: Math.floor(r.time / 60), bosses: r.bosses }[d.k] || 0;
-    if (d.prog >= d.n) { d.done = true; SAVE.stardust += 200; out.unlocks.push('Daily wish granted: +200 Stardust'); }
+    if (d.prog >= d.n) { d.done = true; SAVE.stardust += 200; out.petals += 10; out.petalLines.push(['Daily wish', 10]); out.unlocks.push('Daily wish granted: +200 Stardust and +10 Wish Petals'); }
   }
-  // girl unlocks
-  for (const ch of CHARS) if (ch.unlock && !SAVE.unlocked[ch.id] && ch.unlock.test(r)) { SAVE.unlocked[ch.id] = 1; out.unlocks.push(ch.name + ' joins you!'); }
+  SAVE.petals += out.petals;
   writeSave();
   return out;
 }

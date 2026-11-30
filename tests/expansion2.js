@@ -33,7 +33,7 @@ const OUT = process.env.OUT || '/tmp/';
   await pg.screenshot({ path: OUT + 'w2-fusion.png' });
   // transformations for all girls
   const tr = await pg.evaluate(() => {
-    const out = []; for (const ch of CHARS) SAVE.unlocked[ch.id] = 1;
+    const out = []; for (const ch of CHARS) girlInfo(ch.id).stars = Math.max(1, girlInfo(ch.id).stars);
     for (let i = 0; i < CHARS.length; i++) {
       window.__god = false; selStage = i % 5; charIdx = i; startGame();
       __sg.step(200, 1 / 30); P.meter = METER; render();

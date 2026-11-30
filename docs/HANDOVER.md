@@ -170,3 +170,62 @@ A tiny flicker remains in Firefox, and the owner chose to test in Chrome only.
 - [ ] Do a balance pass from the Playtest notes, covering Stardust income, boss health, Night scaling and evolution strength.
 - [ ] Keep run rewards if the page closes mid-run (today they are lost).
 - [ ] Possible next creative round, for Maya to propose: gear sets, more twists, new stages.
+
+## Build 11: Wish Petals update
+
+Status: on the `wish-petals` branch in a pull request, tested on a simulated phone only. Not yet published to the playable Claude link (still Build 10); the Android APK version 2 already contains it.
+
+**Currency.** Wish Petals (❀) are earned only by playing; no real-money purchases exist. A run pays 10 + 2 × (Night − 1) per boss defeated, plus 5 for a clear, 1 per 3 minutes survived, 5 per new star and 10 for the daily wish. A Night 1 clear pays about 43. Boss gear drops are gone; Stardust keeps its upgrade role (Wish Garden, talents, gear upgrades and merges).
+
+**Wish Pods screen** (hub → Wish Pods): a Character Pod and a Gear Pod side by side. One wish costs 10 petals; ×10 costs 100 and carries a guarantee. Odds, costs and pity are written on the screen.
+
+| Character Pod | Chance | Result |
+| --- | --- | --- |
+| Common | 60% | 3 shards |
+| Rare | 28% | 6 shards |
+| Epic | 9% | 12 shards |
+| Legendary | 2.4% | 25 shards |
+| Mythic | 0.6% | Full character |
+
+- Pity: a full character is guaranteed by the 90th wish (measured about 1.4% effective); an Epic bundle at least every 10 wishes, and every ×10 includes one.
+- Half of all shard bundles go to the girl the player is "wishing for"; the rest go to any girl still short of 10 stars.
+- A full character brings the wished-for girl (or another locked girl) with 20 bonus shards; a duplicate becomes 40 shards. Shards beyond what 10 stars need become 25 Stardust each, so nothing is wasted.
+- Gear Pod: Common 50%, Uncommon 30%, Rare 14%, Epic 4.5%, Legendary 1.2%, Mythic 0.3% (Lucky Sprout nudges the rare end up). Epic or better at least every 30 wishes; every ×10 has a Rare or better. Better pieces are worn automatically. Gear merging and upgrades are unchanged; gear duplicates are never character shards.
+
+**Girls and stars.** New games start with Stella only; every other girl joins with 10 shards. Star costs after joining: 8, 10, 12, 15 to reach 5 stars (55 shards in all, smooth: simulated average 1.3 Night 1 clears to unlock the first wished-for girl and 4.6 to reach 5 stars), then 40, 70, 120, 200, 320 for stars 6 to 10 (the long grind; 805 shards in all). Each star above 1 adds +3% damage and +5 health. Run-XP girl levels are gone.
+
+**Signature upgrades** at 5, 7 and 10 stars change how the girl's own starting weapon attacks. They apply only in her hands, and keep working after evolution and inside fusions (js/signature.js wraps the weapon update and modifies what it fires).
+
+| Girl | 5 stars | 7 stars | 10 stars |
+| --- | --- | --- | --- |
+| Stella | Twin Star: arrows split on first hit | Great Arrow every 4th volley | Starfall Bow: six falling stars every 3 s |
+| Ivy | Creeping Briar: patches creep to the next foe | Thorn Lash: rooting whips every 2.5 s | Overgrowth: rooted kills sprout patches |
+| Noctia | Hungry Curse: circles chase foes | Page Storm: six homing pages every 2 s | Final Chapter: circles detonate |
+| Tinka | Ricochet Bolts | Focus Fire on the toughest foe every 6 s | Gear Fortress: gear mines every 4 s |
+| Momo | Aftershock rings on every swing | Hammer Toss boomerang every 3 s | Superstar Slam every 5th swing |
+| Gemma | Prism Split | Crystal Garden spikes every 3rd hit | Diamond Halo of six shard turrets |
+| Coco | Sugar Trail slow zones | Sweet Return sprinkle bursts | Candy Carousel: two orbiting canes |
+| Ada | Clock Hand sweep every 2.6 s | Time Lock: enemy shots vanish in her field | Stopped Moment: screen freeze every 9 s |
+| Yuzu | Kitsune Burst on hit | Fox Leap: flames chain | Nine Tails volley every 4 s |
+| Lumi | Wish Trail stardust pools | Shooting Star Rain splits | Supernova Heart every 10 s, heals |
+
+**Summon animation.** The pod rumbles, light leaks through its seams, the shake grows and the colour turns to the top reward's rarity, then one smooth burst (rays for Epic and better; no strobing). A full character gets a silhouette, a circular unveil, her signature pose (js/poses.js, all ten girls) and her name sweeping in on a ribbon. Skip is always available; reduced motion shortens it and removes shaking. Rewards are spent, rolled and saved before the animation starts, so skip or reload never loses or repeats them; the screen shows the last wish after a reload.
+
+**Equipment screen.** The girl stands in the top half with her four slots around her and lines to the hair (ribbon), hand (wand), dress (outfit) and chest (brooch). The bag of the selected slot sits below, with a "worn → this" comparison, Wear, Upgrade and Merge 3. Gear stays shared by all girls.
+
+**Saves.** Save version 2. A version 1 save is upgraded in place, without losing anything: every girl it could play stays unlocked at 1 star, old girl levels become shards (3 per level), gear and Stardust are kept, a 50-petal gift is added, and the original is copied to `mgs-save-v1-backup` in the same browser. Old backup codes still import. Settings states whether a save is a new game or an upgraded one.
+
+**Tests.** `tests/wishpetals.js` (30 checks, all pass) covers new and migrated saves, petal payouts, 100,000-wish odds and pity, ×10 guarantees, early-unlock pacing, full and duplicate results, star costs, all ten girls at 1/5/7/10 stars, signatures with evolution and fusion, gear pulls, merge, upgrade, the equipment screen, the animation, skip, reload mid-animation and reduced motion. `gear`, `expansion`, `expansion2` and `playthrough` were updated for the new unlock system and pass. `playthrough` had already been failing on main since the expansion, because it tapped a menu hidden behind the home screen.
+
+**Not checked by a person yet:** feel and balance on a real phone, the reveal art on Android, and whether 43 petals per clear feels right.
+
+## Android app (APK)
+
+The private Claude link cannot be wrapped in an app: logged out it shows only "Sign in to view this page", and Claude sign-in generally does not work inside an embedded app view. So the APK bundles the game files instead and runs offline; nothing was made public.
+
+- Package `com.mgs.magicalgirlsurvivors`, version 1 = "1.0 (Build 10)", game files byte-identical to the playable link and `main`.
+- Delivered privately to the owner as MagicalGirlSurvivors-v1.apk.
+- Version 2 = "1.1 (Build 11)", the Wish Petals update from the `wish-petals` branch, same key and package; delivered the same way as MagicalGirlSurvivors-v2.apk. It installs over v1 and upgrades the app's save to version 2 on first launch, keeping the old save as a backup.
+- The build kit, signing key and rebuild script live outside the repository on the build machine, with its own README. Keep the key: every update must use the same key and package to install over the old one.
+- The app keeps its own save. Browser or Claude-page saves do not carry over automatically: copy the backup code from Settings in the browser and load it in the app.
+- Tested: build, signature (v2 and v3), package contents, and the bundled game at the app's internal address in simulated Chrome (full run, save kept across reload, backup code). No emulator (no hardware acceleration here) and no real-phone test yet.

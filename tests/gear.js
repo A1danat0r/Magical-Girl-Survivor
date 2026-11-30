@@ -1,4 +1,4 @@
-// Build 10 checks: gear screen, drops after a run, equip, upgrade, merge, gear bonuses in a run.
+// Gear checks (updated for Build 11): gear screen, Gear Pod pulls, equip, upgrade, merge, gear bonuses in a run.
 const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
 const OUT = process.env.OUT || '/tmp/';
 (async () => {
@@ -7,7 +7,7 @@ const OUT = process.env.OUT || '/tmp/';
   await pg.goto('file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(400);
   await pg.tap('#goGear'); await pg.waitForTimeout(200);
   const r = await pg.evaluate(() => {
-    SAVE.stardust = 5000; const drops = gearDrops({ bosses: 2, win: true, night: 7 });
+    SAVE.stardust = 5000; SAVE.petals = 30; const drops = doPull('gear', 3).map(resultText);
     for (let i = 0; i < 3; i++) addGear('wand', 2);
     const before = GEAR().inv.length, it = GEAR().inv.find(i => i.slot === 'wand' && i.rar === 2), nu = doMerge(it);
     gearSel = nu.id; renderGear();

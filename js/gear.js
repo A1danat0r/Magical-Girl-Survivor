@@ -1,4 +1,4 @@
-// Gear: four slots, six rarities, levels, merging three copies into the next rarity, drops from bosses.
+// Gear: four slots, six rarities, levels, merging three copies into the next rarity. New pieces come from the Gear Pod (summon.js).
 const GEAR_SLOTS = [
   { id: 'wand',   name: 'Wand',   g: '⚚', stat: 'damage', special: 'Every 10th hit casts a free starburst' },
   { id: 'outfit', name: 'Outfit', g: '♕', stat: 'health', special: 'Taking damage drops a healing petal' },
@@ -41,15 +41,6 @@ function addGear(slot, rar) {
   }
   return it;
 }
-// After a run: one piece per boss defeated plus one for a clear, at most 3. Rarity rises every 3 Nights.
-function gearDrops(r) {
-  const n = Math.min(3, r.bosses + (r.win ? 1 : 0)), base = Math.floor((r.night - 1) / 3), luck = 0.03 * fl('lucky'), out = [];
-  for (let i = 0; i < n; i++) {
-    const x = Math.random(), rar = Math.min(5, base + (x > 0.98 - luck ? 3 : x > 0.88 - luck ? 2 : x > 0.6 - luck ? 1 : 0));
-    const it = addGear(pick(GEAR_SLOTS).id, rar); out.push(gearName(it) + ' (' + gearStatText(it) + ')');
-  }
-  writeSave(); return out;
-}
 const upCost = it => 40 * it.lvl * (it.rar + 1);
 function mergeSet(it) { return GEAR().inv.filter(i => i.slot === it.slot && i.rar === it.rar); }
 const mergeCost = it => it.rar >= 3 ? 250 * (it.rar - 2) : 0;
@@ -64,30 +55,71 @@ function doMerge(it) {
   writeSave(); return nu;
 }
 
-let gearSel = null;
+// ---------- Equipment screen: the girl on top with her four slots, the bag below ----------
+let gearSel = null, eqSlot = 'wand', eqGirl = 0;
+const GEAR_ANCHOR = { ribbon: [-6, -29], wand: [11, -1], outfit: [-7, 6], brooch: [0, -6] };   // body point in girl units
+const statVal = it => it ? { wand: 3, outfit: 8, ribbon: 2, brooch: 2 }[it.slot] * gearPower(it) : 0;
+const statUnit = slot => ({ wand: '% damage', outfit: ' health', ribbon: '% speed', brooch: '% recharge' }[slot]);
+const fmtStat = (slot, v) => (slot === 'outfit' ? Math.round(v) : v.toFixed(1)) + statUnit(slot);
+function ownedGirls() { return CHARS.filter(ch => owned(ch.id)); }
 function renderGear() {
   const g = GEAR();
   if (!g.starter) { g.starter = 1; for (const s of GEAR_SLOTS) addGear(s.id, 0); writeSave(); }
+  const girls = ownedGirls(); eqGirl = (eqGirl + girls.length) % girls.length;
+  $('eqName').textContent = girls[eqGirl].name + ' ' + '★'.repeat(girlInfo(girls[eqGirl].id).stars);
   $('gearDust').textContent = dust(SAVE.stardust);
-  const tile = (it, extra = '') => `<button class="gi${gearSel === it.id ? ' sel' : ''}" data-id="${it.id}" style="--c:${RARITY[it.rar].color}"><b>${G(slotDef(it.slot).g)}</b>${RARITY[it.rar].name}<br>Lv ${it.lvl}${extra}</button>`;
-  $('gearEq').innerHTML = GEAR_SLOTS.map(s => { const it = equipped(s.id); return it ? tile(it, '<br><small>worn</small>') : `<div class="gi" style="--c:#555"><b>${G(s.g)}</b>${s.name}<br>empty</div>`; }).join('');
-  $('gearHint').textContent = 'Bosses drop gear. Three of the same slot and rarity merge into the next rarity. Epic and better pieces add a special power.';
-  const order = GEAR_SLOTS.map(s => s.id);
-  $('gearInv').innerHTML = g.inv.slice().sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot) || b.rar - a.rar || b.lvl - a.lvl).map(it => tile(it)).join('');
-  const it = g.inv.find(i => i.id === gearSel);
-  if (!it) { $('gearDetail').innerHTML = '<p class="hint">Tap a piece to see it.</p>'; return; }
-  const eq = equipped(it.slot) === it, ms = mergeSet(it).length;
-  $('gearDetail').innerHTML = `<b style="color:${RARITY[it.rar].color}">${gearName(it)} · level ${it.lvl}</b><span>${gearStatText(it)}${it.rar >= 3 ? ' · ' + slotDef(it.slot).special : ''}</span>
-    <div class="row"><button class="toggle" data-act="equip" ${eq ? 'disabled' : ''}>${eq ? 'Worn' : 'Wear'}</button>
-    <button class="toggle" data-act="up" ${it.lvl >= 10 || SAVE.stardust < upCost(it) ? 'disabled' : ''}>${it.lvl >= 10 ? 'Max level' : 'Upgrade · ' + upCost(it)}</button>
-    <button class="toggle" data-act="merge" ${canMerge(it) ? '' : 'disabled'}>Merge 3 (${ms} owned)${mergeCost(it) ? ' · ' + mergeCost(it) : ''}</button></div>`;
+  document.querySelectorAll('#gearScreen .slot').forEach(b => {
+    const sd = slotDef(b.dataset.slot), it = equipped(sd.id);
+    b.classList.toggle('sel', sd.id === eqSlot);
+    b.style.setProperty('--c', it ? RARITY[it.rar].color : '#555');
+    b.innerHTML = `<b>${G(sd.g)}</b><span>${sd.name}</span><small>${it ? RARITY[it.rar].name + ' · Lv ' + it.lvl : 'empty'}</small>`;
+  });
+  $('gearHint').textContent = 'Gear is shared by every girl. Get more from the Gear Pod with Wish Petals; three of the same slot and rarity merge into the next rarity.';
+  $('gearTabs').innerHTML = GEAR_SLOTS.map(s => `<button class="toggle${s.id === eqSlot ? ' on' : ''}" data-slot="${s.id}" aria-pressed="${s.id === eqSlot}">${G(s.g)} ${s.name} (${g.inv.filter(i => i.slot === s.id).length})</button>`).join('');
+  const eq = equipped(eqSlot), list = g.inv.filter(i => i.slot === eqSlot).sort((a, b) => b.rar - a.rar || b.lvl - a.lvl);
+  $('gearInv').innerHTML = list.length ? list.map(it => `<button class="gi${gearSel === it.id ? ' sel' : ''}${eq === it ? ' worn' : ''}" data-id="${it.id}" style="--c:${RARITY[it.rar].color}"><b>${G(slotDef(it.slot).g)}</b>${RARITY[it.rar].name}<br>Lv ${it.lvl}${eq === it ? '<br><small>worn</small>' : ''}</button>`).join('')
+    : '<p class="hint">No pieces for this slot yet. Try the Gear Pod.</p>';
+  const it = g.inv.find(i => i.id === gearSel && i.slot === eqSlot) || eq;
+  if (!it) { $('gearDetail').innerHTML = '<p class="hint">Tap a piece to compare it.</p>'; return; }
+  gearSel = it.id;
+  const worn = eq === it, ms = mergeSet(it).length, dv = statVal(it) - statVal(eq);
+  const cmp = worn ? '<span class="cmp">This is the piece she is wearing.</span>'
+    : `<span class="cmp">Worn: ${eq ? gearName(eq) + ' Lv ' + eq.lvl + ', ' + fmtStat(eqSlot, statVal(eq)) : 'nothing'} → this: ${fmtStat(eqSlot, statVal(it))} <b class="${dv >= 0 ? 'up' : 'down'}">${dv >= 0 ? '▲ +' : '▼ '}${fmtStat(eqSlot, dv)}</b>${it.rar >= 3 && !(eq && eq.rar >= 3) ? ' · adds its special power' : ''}${eq && eq.rar >= 3 && it.rar < 3 ? ' · loses the special power' : ''}</span>`;
+  $('gearDetail').innerHTML = `<b style="color:${RARITY[it.rar].color}">${gearName(it)} · level ${it.lvl}</b><span>${gearStatText(it)}${it.rar >= 3 ? ' · ' + slotDef(it.slot).special : ''}</span>${cmp}
+    <div class="row"><button class="toggle" data-act="equip" ${worn ? 'disabled' : ''}>${worn ? 'Worn' : 'Wear'}</button>
+    <button class="toggle" data-act="up" ${it.lvl >= 10 || SAVE.stardust < upCost(it) ? 'disabled' : ''}>${it.lvl >= 10 ? 'Max level' : 'Upgrade · ' + upCost(it) + ' Stardust'}</button>
+    <button class="toggle" data-act="merge" ${canMerge(it) ? '' : 'disabled'}>${it.rar >= 5 ? 'Top rarity' : 'Merge 3 (' + ms + ' owned)' + (mergeCost(it) ? ' · ' + mergeCost(it) : '')}</button></div>`;
 }
-$('gearEq').addEventListener('click', e => { const b = e.target.closest('.gi[data-id]'); if (b) { gearSel = +b.dataset.id; renderGear(); } });
+// The girl with lines from each slot button to the part of her it dresses; redrawn each frame while open.
+function drawEquip() {
+  const cv = $('eqCv'); if (!cv || !cv.clientWidth) return;
+  const dpr = Math.min(3, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  const girls = ownedGirls(), ch = girls[(eqGirl + girls.length) % girls.length], s = Math.min(h / 62, w / 70), cx = w / 2, cy = h * 0.62;
+  glowAt(c, cx, cy - 10 * s, 34 * s, ch.trim, 0.35);
+  drawGirl(c, cx, cy, s, ch, realT, 1, false);
+  const box = cv.getBoundingClientRect();
+  document.querySelectorAll('#gearScreen .slot').forEach(b => {
+    const id = b.dataset.slot, it = equipped(id), r = b.getBoundingClientRect(), [ax, ay] = GEAR_ANCHOR[id];
+    const px = cx + ax * s, py = cy + ay * s, bx = clamp(px, r.left - box.left, r.right - box.left), by = r.top - box.top + r.height / 2;
+    const col = it ? RARITY[it.rar].color : '#666', sel = id === eqSlot;
+    c.strokeStyle = col; c.globalAlpha = sel ? 0.95 : 0.4; c.lineWidth = sel ? 2.5 : 1.5; c.setLineDash(sel ? [] : [4, 5]);
+    c.beginPath(); c.moveTo(r.left < box.left + w / 2 ? r.right - box.left : r.left - box.left, by); c.lineTo(px, py); c.stroke(); c.setLineDash([]);
+    glowAt(c, px, py, (sel ? 16 : 10) + (sel ? Math.sin(realT * 4) * 3 : 0), col, sel ? 0.9 : 0.5);
+    c.fillStyle = col; c.beginPath(); c.arc(px, py, sel ? 4 : 3, 0, TAU); c.fill(); c.globalAlpha = 1;
+  });
+}
+function screenTickGear() { if (screen === 'gearScreen') drawEquip(); }
+document.querySelectorAll('#gearScreen .slot').forEach(b => b.addEventListener('click', () => { eqSlot = b.dataset.slot; gearSel = null; renderGear(); }));
+$('gearTabs').addEventListener('click', e => { const b = e.target.closest('button[data-slot]'); if (b) { eqSlot = b.dataset.slot; gearSel = null; renderGear(); } });
+$('eqPrev').addEventListener('click', () => { eqGirl--; renderGear(); });
+$('eqNext').addEventListener('click', () => { eqGirl++; renderGear(); });
 $('gearInv').addEventListener('click', e => { const b = e.target.closest('.gi[data-id]'); if (b) { gearSel = +b.dataset.id; renderGear(); } });
 $('gearDetail').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return; const g = GEAR(), it = g.inv.find(i => i.id === gearSel); if (!it) return;
   Snd.init();
-  if (b.dataset.act === 'equip') g.eq[it.slot] = it.id;
+  if (b.dataset.act === 'equip') { g.eq[it.slot] = it.id; Snd.play('pick'); }
   if (b.dataset.act === 'up' && it.lvl < 10 && SAVE.stardust >= upCost(it)) { SAVE.stardust -= upCost(it); it.lvl++; Snd.play('pick'); }
   if (b.dataset.act === 'merge') { const nu = doMerge(it); if (nu) { gearSel = nu.id; Snd.play('evolve'); } }
   writeSave(); renderGear();
