@@ -38,9 +38,17 @@ function gearBonus() {
   return b;
 }
 function gearStart() {
+  starterKit();
   const w = equipped('wand'), o = equipped('outfit'), br = equipped('brooch');
   P.gearWand = !!(w && w.rar >= 3); P.gearOutfit = !!(o && o.rar >= 3); P.hitN = 0;
   if (br && br.rar >= 3) { const id = pick(Object.keys(PASSIVES)); P.pas[id] = 1; recalc(); }
+}
+// New players get a common starter kit in their first girl's weapon set (Build 13; before, the kit had no set).
+function starterKit() {
+  const g = GEAR(); if (g.starter) return;
+  g.starter = 1; const set = (ownedGirls()[0] || CHARS[0]).weapon;
+  for (const s of GEAR_SLOTS) addGear(s.id, 0, set);
+  writeSave();
 }
 function addGear(slot, rar, set) {
   const g = GEAR(), it = { id: g.next++, slot, rar, lvl: 1 }; if (set) it.set = set; g.inv.push(it);
@@ -74,7 +82,7 @@ const fmtStat = (slot, v) => (slot === 'outfit' ? Math.round(v) : v.toFixed(1)) 
 function ownedGirls() { return CHARS.filter(ch => owned(ch.id)); }
 function renderGear() {
   const g = GEAR();
-  if (!g.starter) { g.starter = 1; for (const s of GEAR_SLOTS) addGear(s.id, 0); writeSave(); }
+  starterKit();
   const girls = ownedGirls(); eqGirl = (eqGirl + girls.length) % girls.length;
   $('eqName').textContent = girls[eqGirl].name + ' ' + '★'.repeat(girlInfo(girls[eqGirl].id).stars);
   $('gearDust').textContent = dust(SAVE.stardust);
@@ -85,6 +93,7 @@ function renderGear() {
     b.innerHTML = `<b>${G(sd.g)}</b><span>${sd.name}</span><small>${it ? RARITY[it.rar].name + ' · Lv ' + it.lvl : 'empty'}</small>`;
   });
   $('gearHint').innerHTML = 'Gear is shared by every girl. Three of the same slot and rarity merge into the next rarity.<br>' + setSummary();
+  const lg = SAVE.legacyGear; if (lg) $('gearHint').innerHTML += `<br><small>Update: ${lg.pieces} old piece${lg.pieces > 1 ? 's' : ''} without a weapon set ${lg.pieces > 1 ? 'were' : 'was'} turned into ✦ ${lg.dust.toLocaleString()} Stardust (${esc(lg.date)}).</small>`;
   $('gearTabs').innerHTML = GEAR_SLOTS.map(s => `<button class="toggle${s.id === eqSlot ? ' on' : ''}" data-slot="${s.id}" aria-pressed="${s.id === eqSlot}">${G(s.g)} ${s.name} (${g.inv.filter(i => i.slot === s.id).length})</button>`).join('');
   const eq = equipped(eqSlot), list = g.inv.filter(i => i.slot === eqSlot).sort((a, b) => b.rar - a.rar || b.lvl - a.lvl);
   $('gearInv').innerHTML = list.length ? list.map(it => `<button class="gi${gearSel === it.id ? ' sel' : ''}${eq === it ? ' worn' : ''}" data-id="${it.id}" style="--c:${RARITY[it.rar].color}"><b>${G(slotDef(it.slot).g)}</b>${RARITY[it.rar].name}<br>Lv ${it.lvl}${it.set && WEAPONS[it.set] ? `<br><small class="gset" style="color:${WEAPONS[it.set].color}">${G(WEAPONS[it.set].g)} ${esc(GSET[it.set].name)}</small>` : ''}${eq === it ? '<br><small>worn</small>' : ''}</button>`).join('')
@@ -107,7 +116,7 @@ function renderGear() {
 // The girl with lines from each slot button to the part of her it dresses; redrawn each frame while open.
 function drawEquip() {
   const cv = $('eqCv'); if (!cv || !cv.clientWidth) return;
-  const dpr = Math.min(3, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+  const dpr = maxDPR(), w = cv.clientWidth, h = cv.clientHeight;
   if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
   const girls = ownedGirls(), ch = girls[(eqGirl + girls.length) % girls.length], s = Math.min(h / 62, w / 70), cx = w / 2, cy = h * 0.62;
@@ -117,7 +126,7 @@ function drawEquip() {
   document.querySelectorAll('#gearScreen .slot').forEach(b => {
     const id = b.dataset.slot, it = equipped(id), r = b.getBoundingClientRect(), [ax, ay] = GEAR_ANCHOR[id];
     const px = cx + ax * s, py = cy + ay * s, bx = clamp(px, r.left - box.left, r.right - box.left), by = r.top - box.top + r.height / 2;
-    const col = it ? RARITY[it.rar].color : '#666', sel = id === eqSlot;
+    const col = it ? RARITY[it.rar].color : '#666666', sel = id === eqSlot;
     c.strokeStyle = col; c.globalAlpha = sel ? 0.95 : 0.4; c.lineWidth = sel ? 2.5 : 1.5; c.setLineDash(sel ? [] : [4, 5]);
     c.beginPath(); c.moveTo(r.left < box.left + w / 2 ? r.right - box.left : r.left - box.left, by); c.lineTo(px, py); c.stroke(); c.setLineDash([]);
     glowAt(c, px, py, (sel ? 16 : 10) + (sel ? Math.sin(realT * 4) * 3 : 0), col, sel ? 0.9 : 0.5);

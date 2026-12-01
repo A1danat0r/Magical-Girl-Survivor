@@ -219,3 +219,41 @@ div.card { cursor: default; }
 .gsinfo { display: block; text-align: left; line-height: 1.35; }
 .setline { display: block; border-left: 3px solid var(--c, #888); padding-left: 8px; margin: 4px 0; font-size: 13px; }
 .gi .gset { font-size: 10px; display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Build 13: weapon and charm slots on the level-up screen, evolution partners as icons */
+.loadout { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.lrow { display: flex; gap: 5px; align-items: center; justify-content: center; }
+.lrow em { font-style: normal; font-size: 12px; opacity: .75; width: 58px; text-align: right; margin-right: 2px; }
+.ls { position: relative; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-size: 19px; color: var(--c);
+  background: rgba(20, 8, 40, .7); border: 1.5px solid var(--c); }
+.ls.empty { border: 1.5px dashed rgba(255, 255, 255, .25); }
+.ls.evo { border-width: 2.5px; box-shadow: 0 0 8px var(--c); }
+.ls sub { position: absolute; right: 2px; bottom: 0; font-size: 10px; color: #fff; font-weight: 600; }
+.card small.evl { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; opacity: .9; }
+.chip { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; font-size: 14px; color: var(--c);
+  background: rgba(20, 8, 40, .6); border: 1px solid rgba(255, 255, 255, .2); opacity: .55; }
+.chip.on { opacity: 1; border-color: var(--c); box-shadow: 0 0 6px var(--c); }
+/* missions and the Starlight Pass */
+.mbody { width: min(100%, 560px); display: flex; flex-direction: column; gap: 8px; }
+.mbody h3 { margin: 10px 0 0; } .mbody h3 small { font-weight: 400; opacity: .7; font-size: 13px; }
+.mrow { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: rgba(20, 8, 40, .6); border: 1.5px solid rgba(255, 255, 255, .15); text-align: left; }
+.mrow.done { border-color: var(--mint); } .mrow .tx { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.mrow .rw { flex: none; text-align: center; color: var(--gold); font-weight: 600; }
+.mbar { display: block; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .12); overflow: hidden; } .mbar.tall { height: 12px; margin: 6px 0 2px; }
+.mbar i { display: block; height: 100%; background: linear-gradient(90deg, #ff7ab8, #b46bff); }
+.passhead { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 16px; background: rgba(20, 8, 40, .65); border: 2px solid #ffe27a; }
+.passhead .big { margin-top: 6px; }
+.tiers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.tier { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-radius: 10px; background: rgba(20, 8, 40, .55); border: 1.5px solid rgba(255, 255, 255, .15); font-size: 13px; opacity: .7; }
+.tier b { font-size: 12px; opacity: .8; } .tier.big { border-color: #ffe27a; } .tier.ready { opacity: 1; border-color: var(--mint); box-shadow: 0 0 8px var(--mint); } .tier.got { opacity: .4; }
+#hubDaily { cursor: pointer; }
+/* bestiary */
+#bStages { flex: none; overflow: visible; flex-wrap: wrap; justify-content: center; }   /* a scrolling flex row was squeezed to zero height in the column layout */ #bStages .toggle { font-size: 13px; padding: 6px 10px; }
+.blist { width: min(100%, 600px); display: flex; flex-direction: column; gap: 6px; } .blist h3 { margin: 10px 0 0; } .blist h3 small { font-weight: 400; opacity: .7; font-size: 13px; }
+.beast { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 14px; background: rgba(20, 8, 40, .6); border: 1.5px solid var(--c, rgba(255,255,255,.15)); text-align: left; }
+.beast canvas { position: static; flex: none; width: 64px; height: 64px; } .beast .tx { display: flex; flex-direction: column; gap: 3px; }
+.beast em { font-style: normal; font-size: 12px; color: var(--gold); margin-left: 4px; } .beast.unseen { opacity: .6; border-style: dashed; }
+.stats2 { display: flex; flex-wrap: wrap; gap: 4px 12px; font-weight: 600; } .stats2 .st i { font-style: normal; font-weight: 400; opacity: .7; font-size: 12px; margin-right: 4px; }
+.beast small { opacity: .8; }
+/* developer options */
+.devpanel { width: min(100%, 560px); padding: 10px; border-radius: 14px; border: 2px dashed #ffb347; background: rgba(60, 30, 10, .4); }
+.devpanel select { font: inherit; padding: 6px; border-radius: 8px; }

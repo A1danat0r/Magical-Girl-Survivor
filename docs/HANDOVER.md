@@ -2,7 +2,9 @@
 
 As of 2026-12-01. A copy of the private handover doc, with personal details left out.
 
-**Latest:** Build 12 (playtest fixes and weapon gear sets) is merged to `main` (pull request #5) and live on the playable link. It is also in Android app version 3, which the owner approved. See "Build 12" below and `docs/PLAYTEST-NOTES.md`.
+**Latest:** Build 13 (boss pools, missions and the Starlight Pass, bestiary, 2x speed, developer options) is built and tested on a simulated phone on branch `build13`. It is not merged or published to the playable link; that waits for the owner's review. Build 12 is on `main` and live on the playable link. See "Build 13" below.
+
+**Build 13 playtest (app version 4):** the bestiary's stage buttons were hidden by a layout bug, so only Stage 1 could be viewed. This is fixed on the branch and in app version 5; app version 4 still has the bug. The tester's notes for the next build are in `docs/PLAYTEST-NOTES.md` and in the open items below.
 
 ## Status at a glance
 
@@ -118,7 +120,7 @@ Everything below is bought or earned between runs.
 
 ## Code structure
 
-Classic scripts that share globals, loaded in this order: util, data, stages, save, draw, poses, weapons, weapons2, signature, gearsets, game, gear, summon, hub. Always publish all of the files together.
+Classic scripts that share globals, loaded in this order: util, data, stages, bosses, save, draw, poses, weapons, weapons2, signature, gearsets, game, gear, summon, missions, bestiary, hub. Always publish all of the files together.
 
 | File | Holds |
 | --- | --- |
@@ -127,7 +129,8 @@ Classic scripts that share globals, loaded in this order: util, data, stages, sa
 | js/util.js | Math helpers, tile hash, sweep, glow sprites (#rrggbb colours only), Snd synth |
 | js/data.js | The original girls, charms, enemies, boss and swarm times |
 | js/stages.js | New enemies and bosses, STAGES, TWISTS, Night and stage scaling, terrain |
-| js/save.js | Save and backup code, Wish Garden, talents, daily wish, settleRun |
+| js/bosses.js | Build 13 boss pools (5 minibosses + 5 main bosses per stage), attack patterns, threat score and tempo, boss looks |
+| js/save.js | Save and backup code, Wish Garden, talents, settleRun, bestiary seeding for older saves |
 | js/draw.js | All art, drawn in code: girls, monsters, bosses, each stage's ground and decor, chests |
 | js/weapons.js | The 12 original weapons |
 | js/weapons2.js | New charms, the 16 data-driven weapons (genUpdate), fusions, the 5 new girls |
@@ -137,7 +140,9 @@ Classic scripts that share globals, loaded in this order: util, data, stages, sa
 | js/gear.js | Gear slots, rarities, merge, upgrade and attune, gear screen |
 | js/poses.js | Signature poses for the full-character reveal |
 | js/summon.js | Wish Pods: odds, pity, pulls, the Gear Pod's set focus, the summon animation |
-| js/hub.js | Hub, stage select, girl select, garden, records, settings |
+| js/missions.js | Build 13 daily and weekly missions and the free Starlight Pass |
+| js/bestiary.js | Build 13 bestiary screen |
+| js/hub.js | Hub, stage select, girl select, garden, records, settings, developer options |
 
 The game stays fast on phones in a few ways:
 
@@ -179,6 +184,16 @@ A tiny flicker remains in Firefox, and the owner chose to test in Chrome only.
 - [ ] Playtest Build 12: Stage 1 with Puffcaps, Stages 3 and 4 with the new shooters, Stage 5, gear set strength, damage numbers.
 - [ ] Character shard prices: deliberately unchanged; revisit after more playtesting.
 - [ ] Possible next creative round, for Maya to propose: more twists, new stages.
+- [ ] Review Build 13 (branch `build13`); merge and publish only with the owner's yes.
+- [ ] Playtest Build 13: boss variety and fairness per stage, mission and pass reward amounts, 2x speed on the phone.
+- [ ] Check on the phone whether Phone saver keeps it cooler, and whether the 2× pixel cap looks soft. Turn it off in Settings to compare.
+- [ ] Next build, from the Build 13 playtest (details in `docs/PLAYTEST-NOTES.md`):
+  - fuller mechanics text for every enemy in the bestiary;
+  - teleports, recorded but with no change requested: Shadow Foxes show where they will reappear, but give no tell before they vanish ("not really a huge issue at the moment"). Masked Kitsune and Lady Tsukuyomi have no landing marker;
+  - Paper Lanterns: 8 flames each, and the 2:00 Moonlit Shrine swarm is 34 lanterns (up to 272 flames); the tester suggests 6;
+  - test Phone saver on the real phone;
+  - keep the highlighting of owned items and upgrades, which the tester loves.
+- [ ] Stage 5 minibosses: Twin Moon Foxes measure far more dangerous than the four new ones (see Build 13). Decide whether to tone the foxes down or raise the others.
 
 ## Build 11: Wish Petals update
 
@@ -280,6 +295,121 @@ Every new Gear Pod piece belongs to one weapon's set; half of all pieces come fr
 | Lantern Light | Festival | Every 2 seconds a paper lantern floats out and bursts on a foe. | Lanterns come in threes and the glow reaches 15% further. |
 | Moon Blade | Lunar Tide | Crescents swing back to you like boomerangs. | Crescents leave a trail of moonlight that hurts foes. |
 
+## Build 13: boss pools, missions and the Starlight Pass
+
+Status: on branch `build13`, tested on a simulated phone only. Not merged or published to the playable link. Every number below is a placeholder to tune after playtesting. Not added, on purpose: a screen shake or flash on critical hits (not approved).
+
+### Boss pools
+
+Each stage has 5 minibosses (at 5:00) and 5 main bosses (at 10:00). Each run picks one of each at random. The first of each pool is the original boss, unchanged. Data, patterns and looks are in `js/bosses.js`.
+
+- **Attack patterns:** ring:n, double (two offset rings), spiral, aimed:n (a fan), flower, wall (a marching line with a two-shot gap), rain (slow shots falling in from a circle around her), orbit (curving shots), mines (shots that slow to a stop), burst (an orb that splits into 10), dash, teleport (lands 240 px from her, then a small ring), summon:foe:count.
+- **Comparable threat.** Busier bullet patterns come with fewer minions, and simple patterns with more. Two steps keep each stage's pools even:
+  1. A threat score (`bossThreat`) sets a first attack tempo for each boss.
+  2. Each new boss's tempo was then calibrated in simulated 50-second fights (a player circling at 170 px, Night 1) until the damage she took per second was close to the stage's original boss (`BOSS_TUNE`).
+- **Calibration results:** most new bosses land within about 15% of their stage's original. Quartz Bat King and Licorice Lasher got lower touch damage (16 and 20) because their charges did the damage. Pendulum Knight (79%) and Quartz Bat King (120%) are the furthest off. The originals keep a tempo of 1.
+- **Stage 5 minibosses:** Twin Moon Foxes (the original pair) measured about 55 damage per second, far above every other miniboss. The four new Shrine minibosses sit at about 37 to 64% of the foxes. They were not raised to match, because Stage 5 is already the hardest. It is an open question whether to tone the foxes down.
+- **Looks:** one cute body (round, tall, wide or cloud) with a themed accessory, a second colour and eyes. They are drawn in code like everything else.
+
+{table}
+
+### Level-up screen
+
+- The level-up screen shows six weapon slots and six charm slots, styled like the in-run weapon slots. They replace the "New charm (3 of 6)" text.
+- Cards show evolution partners as icons. A weapon card shows its charm. A charm card shows every weapon it evolves. Partners she already holds are lit. Each icon has its name as a label for screen readers.
+
+### 2x game speed
+
+The toggle is in the pause menu and in Settings, and the setting is remembered. The world updates twice per frame; menus, the chest and the evolution animations stay at normal speed. The in-run display shows "2× speed". Run times and records count game time.
+
+### Missions and the Starlight Pass (`js/missions.js`)
+
+All of this is earned by playing; there are no purchases. Rewards are Wish Petals for the existing Wish Pods, so the targeted Gear Pod decides the gear set, not the missions.
+
+- **Daily:** 3 missions from a pool of 10, each worth +15 petals and +60 pass XP. Finishing all three gives +20 petals more.
+- **Weekly:** 5 missions from a pool of 9 (weeks start on Monday), each worth +40 petals and +250 pass XP.
+- **Pass XP from playing:** every run gives 5 pass XP per minute survived.
+- **Starlight Pass:** free, 28-day seasons starting on Mondays from 30 November 2026.
+  - 30 tiers of 400 XP each.
+  - Tier rewards: 25 petals plus 200 Stardust; every fifth tier 100 petals; the last tier 200 petals. A whole season is worth 1,300 petals and 4,800 Stardust.
+  - Tiers are claimed on the Missions screen. Anything unclaimed when a season ends is given automatically.
+- **Rough income** if someone finishes everything: 1,820 petals a season from daily missions (65 a day), 800 from weekly missions and 1,300 from the pass. That is about 3,900 petals a season, roughly 39 ten-wishes, or about 140 petals a day. For comparison, a Night 1 clear pays about 43 petals. This may be too generous; tune it after play.
+- Missions count when a run ends (wishes count right away). The old single daily wish is gone; its save field is kept but unused.
+
+### Bestiary (`js/bestiary.js`)
+
+- **Contents:** every foe, miniboss and main boss of each stage. Foes show health at the start and at 10:00 of a run, plus touch damage and speed. Bosses show health, touch damage, shot damage, speed, attack patterns and summons.
+- **Night scaling:** choose any Night up to the highest reached.
+- **Unmet entries:** foes and bosses not met yet show as a silhouette and "???".
+- **Older saves:** they count every foe of the stages already reached, and the original bosses of stages already cleared, as met.
+
+### Developer options
+
+- **Opening:** tap the build number on the home screen seven times; the options then show in Settings, under a backup warning.
+- **Options:**
+  - +1,000 Wish Petals;
+  - +10,000 Stardust;
+  - +50 shards for every girl;
+  - reset wish pity;
+  - +1,000 pass XP;
+  - finish all missions;
+  - reveal the bestiary;
+  - force the next run's miniboss or main boss (used only on that boss's stage).
+- **Effects:** these change the real save. Each use is counted in `devGrants` in the save. "Hide developer options" turns them off again.
+
+### Legacy gear (approved by the owner)
+
+- **Removal:** gear pieces without a weapon set are removed once, when a save loads: the old starter kit and pieces from before Build 12. Pieces in a weapon set always stay, common ones included.
+- **Refund:** each removed piece refunds its salvage value (20 × (rarity + 1)) plus all the Stardust spent upgrading it. For example, an Epic level 4 piece refunds 1,040.
+- **Empty slots:** a slot whose worn piece was removed stays empty until a new piece fills it.
+- **Where it shows:** the save records what happened (`legacyGear`). The Gear screen and Settings both mention it.
+- **New players:** they get a common starter kit in their first girl's weapon set (Stella: Shooting Star, for Starlight Arrows). All four pieces are worn, so the four-piece set bonus is active from the first run. Existing players do not get a new kit.
+- **Bug fixed along the way:** an empty gear slot drew its glow with a short colour code (`#666`), which the glow code cannot read. Before this build no slot was ever empty.
+
+### Phone saver (overheating report)
+
+**Report:** the phone gets hot during long play.
+
+**Findings:**
+- **Script time is small:** on a simulated Pixel 7 the game's script takes under 2 ms a frame, even late in a run with six evolved weapons.
+- **The heat is most likely the GPU,** from three causes:
+  1. Drawing the full screen at up to 3× pixel density (about 2.4 million pixels a frame on a 2.6× phone).
+  2. No frame-rate cap, so a 90 or 120 Hz screen redraws up to twice as often as a 60 Hz one.
+  3. Animating the full game world at full rate behind every menu, the pause screen and level-up cards.
+- **Not measured:** a simulated phone cannot measure GPU load or temperature, so the effect on the real phone is not verified.
+
+**Change: "Phone saver"** (pause menu and Settings, on by default, remembered):
+
+- **Pixel cap:** at most 2× pixel density, about 40% fewer pixels on a 2.6× phone. This applies to the game, the chest, gear and wish canvases.
+- **Frame cap:** at most 60 frames a second in play, evolutions and chests. Skipped screen refreshes do no work.
+- **Menus:** 30 frames a second behind menus, the pause screen, level-up cards and results.
+- **Off:** turning it off restores the old behaviour (3× and every refresh). 2× game speed runs the world update twice per frame, so it costs a little more.
+
+**Test:** with Phone saver on, the simulated phone drew 60 frames a second in play and 30 paused, and 59 paused with it off.
+
+### Tests
+
+`tests/build13.js`: 43 checks covering:
+
+- the boss pools and random picks, every pattern, all 50 bosses fighting, and boss arrival times;
+- 2x speed;
+- the level-up slots and icons;
+- missions, the pass and season rollover;
+- the bestiary and save seeding;
+- developer options;
+- the legacy gear removal and refund, and the starter kit;
+- Phone saver;
+- a full run.
+
+The older suites run as regression checks. `build12.js` and `wishpetals.js` were updated where Build 13 intentionally changed behaviour:
+
+- the charm counter text;
+- mission petals on the results screen;
+- the starter kit's set;
+- old set-less gear becoming Stardust.
+
+The Build 7 flicker-era scripts (`buffered.js`, `flicker.js`, `jitter.js` and others) look for a home-screen Start button that an earlier build replaced. They fail the same way on `main`.
+
 ## Android app (APK)
 
 The private Claude link cannot be wrapped in an app: logged out it shows only "Sign in to view this page", and Claude sign-in generally does not work inside an embedded app view. So the APK bundles the game files instead and runs offline; nothing was made public.
@@ -288,6 +418,8 @@ The private Claude link cannot be wrapped in an app: logged out it shows only "S
 - Delivered privately to the owner as MagicalGirlSurvivors-v1.apk.
 - Version 2 = "1.1 (Build 11)", the Wish Petals update from the `wish-petals` branch, same key and package; delivered the same way as MagicalGirlSurvivors-v2.apk. It installs over v1 and upgrades the app's save to version 2 on first launch, keeping the old save as a backup.
 - Version 3 = "1.2 (Build 12)", the playtest fixes and weapon gear sets from the `playtest-dec1` branch, same key and package; delivered the same way as MagicalGirlSurvivors-v3.apk. It installs over v2 and keeps the app's save.
+- Version 4 = "1.3 (Build 13)", built from the uncommitted `build13` branch for testing, same key and package; delivered the same way as MagicalGirlSurvivors-v4.apk. It installs over version 3. On first launch it removes the app save's gear without a set and refunds Stardust.
+- Version 5 = "1.3.1 (Build 13, bestiary fix)": the same as version 4 plus the bestiary stage-button fix, same key and package; delivered as MagicalGirlSurvivors-v5.apk.
 - The build kit, signing key and rebuild script live outside the repository on the build machine, with its own README. Keep the key: every update must use the same key and package to install over the old one.
 - The app keeps its own save. Browser or Claude-page saves do not carry over automatically: copy the backup code from Settings in the browser and load it in the app.
 - Tested: build, signature (v2 and v3), package contents, and the bundled game at the app's internal address in simulated Chrome (full run, save kept across reload, backup code). No emulator (no hardware acceleration here) and no real-phone test yet.

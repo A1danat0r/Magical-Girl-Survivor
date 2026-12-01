@@ -73,7 +73,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
     return { total: ids.length, held: Object.keys(P.pas).length, offeredNew }; });
   ok('with six charms no new charm is ever offered, by level-up or chest (12 exist)', r.held === 6 && r.offeredNew === 0 && r.total > 6, r);
   r = await pg.evaluate(() => { P.pas = { moon: 1 }; recalc(); let c = null; for (let i = 0; i < 200 && !c; i++) c = makeChoices().find(x => x.t === 'p' && !P.pas[x.id]); return c ? cardHTML(c, 0).match(/New charm[^<]*/)[0] : null; });
-  ok('new charm cards say how many of six you hold', /2 of 6/.test(r || ''), r);
+  ok('new charm cards are labelled New charm (Build 13 shows the six charm slots instead of an "n of 6" counter)', r === 'New charm', r);
 
   // ---------- 4. Weapon breakdown ----------
   await start(0, "P.weapons.push({ id: 'bell', lvl: 3, cd: 0, t0: 0 });");
