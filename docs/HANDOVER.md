@@ -1,6 +1,8 @@
 # Magical Girl Survivors – Handover for Maya
 
-As of 2026-11-29. A copy of the private handover doc, with personal details left out.
+As of 2026-12-01. A copy of the private handover doc, with personal details left out.
+
+**Latest:** Build 11 (Wish Petals) is merged and live on the playable link. Build 12 (playtest fixes and weapon gear sets) is built and tested on a simulated phone, on branch `playtest-dec1`. It is not committed, merged or published yet; that waits for review. See "Build 12" below and `docs/PLAYTEST-NOTES.md`.
 
 ## Status at a glance
 
@@ -116,7 +118,7 @@ Everything below is bought or earned between runs.
 
 ## Code structure
 
-Classic scripts that share globals, loaded in this order: util, data, stages, save, draw, weapons, weapons2, game, gear, hub. Always publish all of the files together.
+Classic scripts that share globals, loaded in this order: util, data, stages, save, draw, poses, weapons, weapons2, signature, gearsets, game, gear, summon, hub. Always publish all of the files together.
 
 | File | Holds |
 | --- | --- |
@@ -130,7 +132,11 @@ Classic scripts that share globals, loaded in this order: util, data, stages, sa
 | js/weapons.js | The 12 original weapons |
 | js/weapons2.js | New charms, the 16 data-driven weapons (genUpdate), fusions, the 5 new girls |
 | js/game.js | Loop, touch joystick, spawner, boss AI, combat, terrain, level-ups, chests, transformation, HUD, results |
-| js/gear.js | Gear slots, rarities, drops, merge and upgrade, gear screen |
+| js/signature.js | Girl stars and the 5/7/10-star signature weapon upgrades |
+| js/gearsets.js | A gear set for every weapon (Build 12): 2-piece and 4-piece effects |
+| js/gear.js | Gear slots, rarities, merge, upgrade and attune, gear screen |
+| js/poses.js | Signature poses for the full-character reveal |
+| js/summon.js | Wish Pods: odds, pity, pulls, the Gear Pod's set focus, the summon animation |
 | js/hub.js | Hub, stage select, girl select, garden, records, settings |
 
 The game stays fast on phones in a few ways:
@@ -169,7 +175,10 @@ A tiny flicker remains in Firefox, and the owner chose to test in Chrome only.
 - [ ] Decide on GitHub Pages plus a manifest and service worker for an installable, offline, full-screen app. This needs the owner's yes.
 - [ ] Do a balance pass from the Playtest notes, covering Stardust income, boss health, Night scaling and evolution strength.
 - [ ] Keep run rewards if the page closes mid-run (today they are lost).
-- [ ] Possible next creative round, for Maya to propose: gear sets, more twists, new stages.
+- [ ] Review Build 12, then commit, push and open a pull request. Publish it only with the owner's yes.
+- [ ] Playtest Build 12: Stage 1 with Puffcaps, Stages 3 and 4 with the new shooters, Stage 5, gear set strength, damage numbers.
+- [ ] Character shard prices: deliberately unchanged; revisit after more playtesting.
+- [ ] Possible next creative round, for Maya to propose: more twists, new stages.
 
 ## Build 11: Wish Petals update
 
@@ -219,6 +228,56 @@ Status: on the `wish-petals` branch in a pull request, tested on a simulated pho
 
 **Not checked by a person yet:** feel and balance on a real phone, the reveal art on Android, and whether 43 petals per clear feels right.
 
+## Build 12: playtest fixes and weapon gear sets
+
+From the 1 December 2026 playtest. Every request, the crash report and the findings are recorded in `docs/PLAYTEST-NOTES.md`. Tests: `tests/build12.js` (48 checks).
+
+- **Freeze fix:** a level-up and a chest in the same moment used to open both screens at once and lock the game. Now only one is open at a time, and the rest wait their turn.
+- **Solid scenery:** trees (Starlit Grove), lollipops (Candy Cloud Kingdom) and stone lanterns (Moonlit Shrine). Positions come from the same hash as the painted floor (`solidAt` in stages.js).
+- **Six-charm cap.**
+- **Pause menu:** a "Weapon damage" tab (name, icon, damage, DPS, active time) beside the Evolution book. Every weapon tags what it fires (`src`); `curSrc` says whose attack is being processed.
+- **Health bar** drawn on top of everything in the world.
+- **Damage numbers and enemy health bars,** each with a setting (pause menu and Settings).
+- **Treasure chest opening animation.**
+- **New ranged foes:** Puffcap (Stage 1), Cupcake Popper (Stage 3), Cuckoo Gunner (Stage 4), each capped in number.
+- **Moonlit Shrine:** Shadow Fox blinks now warn and land further away; spawns are 25% further out.
+- **Shard prices:** unchanged on purpose.
+
+### Weapon gear sets
+
+Every new Gear Pod piece belongs to one weapon's set; half of all pieces come from the set chosen on the Gear Pod. Two worn pieces of the same set (gear is shared by every girl) change how that weapon attacks. All four add the 4-piece effect and +15% damage for that weapon. Sets work for any girl who picks the weapon up, in base and evolved form and inside fusions: `gsWrap` wraps each weapon's update, like the signature upgrades. Older pieces have no set; "Attune" on the Gear screen moves a piece into the chosen set for 120 × (rarity + 1) Stardust. Merging keeps the set of the piece you merge from.
+
+| Weapon | Set | 2 pieces | 4 pieces (also +15% damage for that weapon) |
+| --- | --- | --- | --- |
+| Starlight Arrows | Shooting Star | Arrows home in gently and pierce 2 more foes. | An arrow that defeats a foe fires a fresh arrow at the next one. |
+| Thorn Vines | Rosebriar | Every vine patch flings 4 thorns outward as it sprouts. | Vine patches are 30% bigger and last 50% longer. |
+| Curse Grimoire | Hexbound | Curse circles pull foes toward their centre. | Foes defeated inside a curse circle release a homing curse page. |
+| Gear Drones | Tinker's Toolkit | One more drone at every level, drones fire 20% faster and their bolts pierce a foe. | A second extra drone, bolts ricochet to another foe, and evolved lasers are 30% wider. |
+| Magic Hammer | Earthshaker | Every swing sends a shockwave rolling outward. | Swings leave a glittering crater that keeps hurting foes. |
+| Orbital Ribbons | Streamer | Every 2 seconds each ribbon flings a silk dart outward. | Silk darts home in and slice through 4 foes. |
+| Prismatic Shards | Prism Heart | Shards bounce 3 more times and speed up with every bounce. | Each shard splits off a mini shard on its first two bounces. |
+| Heart Wand | Sweetheart | Hearts fly out and loop back to you like boomerangs. | Hearts are 30% bigger and every 15 foes they pass through heal 1 health. |
+| Bubble Barrier | Soda Pop | Bubbles drift toward foes instead of floating at random. | Popped bubbles leave a fizzy puddle that slows and hurts foes. |
+| Sakura Storm | Hanami | Petals pierce 3 more foes and spiral out wider. | Every 4th burst adds a full ring of 12 petals. |
+| Wishing Comets | Wishing Well | Each comet scatters three little sparks where it lands. | Comet craters leave a patch of stardust that keeps hurting foes. |
+| Star Bell | Carillon | Every chime also sends out 6 music notes. | The chime reaches 25% further and the notes home in. |
+| Crystal Prism Laser | Refraction | Each beam forks into two side beams. | Beams freeze foes in place for a moment. |
+| Geode Grenade | Amethyst | Each geode bursts into 5 crystal shards. | Geode bursts are 30% bigger and their shards ricochet twice more. |
+| Echo Chime | Resonance | Every wave rings twice: an echo follows close behind. | Waves slow every foe they touch. |
+| Crystal Spikes | Geode Heart | Spike patches creep toward the nearest foe. | Spike patches shatter in a crystal burst when they end. |
+| Candy Cane Boomerang | Peppermint | Canes leave a trail of peppermint swirls that hurt foes. | Canes are 40% bigger and fly 25% further. |
+| Gumball Blaster | Jawbreaker | Gumballs ricochet to another foe twice. | One gumball in four is a giant jawbreaker that smashes through 6 foes. |
+| Cotton Cloud | Candy Floss | Cotton clouds drift after foes and are 25% bigger (the evolved cloud grows 15%). | Every 1.5 seconds a candy drizzle falls on a foe near you. |
+| Sprinkle Rain | Hundreds and Thousands | Sprinkles leave foes sticky and slow. | One sprinkle in four is a big rainbow sprinkle with double the blast. |
+| Pocket Watch | Stopped Clock | Every 3 seconds the watch stops time: foes in its field freeze for a second. | Slowed or frozen foes take 20% more damage from everything, and the field is 15% wider. |
+| Cog Saw | Buzzsaw | Every 2.5 seconds a saw flies off and ricochets between foes. | One more saw circles you. |
+| Steam Vent | Pressure Valve | Steam lingers as a slowing mist. | One more steam burst every time. |
+| Spring Punch | Homing Glove | Punches aim at the nearest foe instead of straight ahead. | Punches burst in a shockwave when they land. |
+| Fox Fire | Kitsune | Each flame splits into two little flames on its first hit. | One more flame every volley. |
+| Paper Talisman | Binding Seal | Seals leave a binding circle that holds foes in place. | Seals pass through 2 foes, bursting on each. |
+| Lantern Light | Festival | Every 2 seconds a paper lantern floats out and bursts on a foe. | Lanterns come in threes and the glow reaches 15% further. |
+| Moon Blade | Lunar Tide | Crescents swing back to you like boomerangs. | Crescents leave a trail of moonlight that hurts foes. |
+
 ## Android app (APK)
 
 The private Claude link cannot be wrapped in an app: logged out it shows only "Sign in to view this page", and Claude sign-in generally does not work inside an embedded app view. So the APK bundles the game files instead and runs offline; nothing was made public.
@@ -226,6 +285,7 @@ The private Claude link cannot be wrapped in an app: logged out it shows only "S
 - Package `com.mgs.magicalgirlsurvivors`, version 1 = "1.0 (Build 10)", game files byte-identical to the playable link and `main`.
 - Delivered privately to the owner as MagicalGirlSurvivors-v1.apk.
 - Version 2 = "1.1 (Build 11)", the Wish Petals update from the `wish-petals` branch, same key and package; delivered the same way as MagicalGirlSurvivors-v2.apk. It installs over v1 and upgrades the app's save to version 2 on first launch, keeping the old save as a backup.
+- Version 3 = "1.2 (Build 12)", the playtest fixes and weapon gear sets from the `playtest-dec1` branch, same key and package; delivered the same way as MagicalGirlSurvivors-v3.apk. It installs over v2 and keeps the app's save.
 - The build kit, signing key and rebuild script live outside the repository on the build machine, with its own README. Keep the key: every update must use the same key and package to install over the old one.
 - The app keeps its own save. Browser or Claude-page saves do not carry over automatically: copy the backup code from Settings in the browser and load it in the app.
 - Tested: build, signature (v2 and v3), package contents, and the bundled game at the app's internal address in simulated Chrome (full run, save kept across reload, backup code). No emulator (no hardware acceleration here) and no real-phone test yet.

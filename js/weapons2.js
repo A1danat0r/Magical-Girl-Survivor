@@ -11,7 +11,7 @@ Object.assign(PASSIVES, {
 
 function genUpdate(w, dt) {
   const d = WEAPONS[w.id], p = w.evo ? d.E : d.B, L = w.lvl, sc = w.evo ? 1 : 1 + 0.3 * (L - 1);
-  const dmg = p.dmg * sc, n = (p.n || 1) + (w.evo ? 0 : Math.floor((L - 1) / 2)) + (p.type === 'orbit' || p.type === 'aura' ? 0 : P.extra);
+  const dmg = p.dmg * sc, n = (p.n || 1) + (w.evo ? 0 : Math.floor((L - 1) / 2)) + (p.type === 'orbit' || p.type === 'aura' ? 0 : P.extra) + gsExtra(w.id);   // gear sets can add one
   if (p.type === 'orbit') {
     const cnt = n + (w.evo ? 0 : P.extra), R = p.R * P.area; w.ang = (w.ang || 0) + dt * p.spd; w.pts = [];
     for (let i = 0; i < cnt; i++) { const a = w.ang + i * TAU / cnt, x = P.x + Math.cos(a) * R, y = P.y + Math.sin(a) * R; w.pts.push([x, y]);
@@ -19,7 +19,7 @@ function genUpdate(w, dt) {
     return;
   }
   if (p.type === 'aura') {
-    w.R = p.R * P.area * (w.evo ? 1 : 1 + 0.08 * (L - 1)); w.cd = (w.cd || 0) - dt; if (w.cd > 0) return; w.cd = p.tick;
+    w.R = p.R * P.area * (w.evo ? 1 : 1 + 0.08 * (L - 1)) * (1 + gsAura(w.id)); w.cd = (w.cd || 0) - dt; if (w.cd > 0) return; w.cd = p.tick;
     query(P.x, P.y, w.R, e => { hit(e, dmg, P.x, P.y, 0); if (p.slow) e.slow = 0.7; if (p.root) e.root = 0.4; });
     if (p.heal) heal(p.heal);
     return;

@@ -107,7 +107,7 @@ defW('drones', {
   desc: 'Hovering gear drones circle her and fire bolts.', up: 'More damage, faster fire, an extra drone at 2 and 4.',
   evo: 'Clockwork Constellation', evoDesc: 'A constellation of drones joined by light, firing piercing lasers.',
   update(w, dt) {
-    const L = w.lvl, E = w.evo, n = (E ? 5 : 1 + Math.floor(L / 2)) + P.extra, R = E ? 100 : 62;
+    const L = w.lvl, E = w.evo, n = (E ? 5 : 1 + Math.floor(L / 2)) + P.extra + gsExtra('drones'), R = E ? 100 : 62;   // Tinker's Toolkit adds drones
     w.ang = (w.ang || 0) + dt * (E ? 1.2 : 2);
     w.ds = w.ds || [];
     while (w.ds.length < n) w.ds.push({ cd: Math.random(), x: P.x, y: P.y });
@@ -119,7 +119,7 @@ defW('drones', {
       if (d.cd > 0) return;
       const e = nearest(d.x, d.y, E ? 560 : 460);
       if (!e) { d.cd = 0.2; return; }
-      d.cd = cdv(E ? 0.5 : 1.05 - 0.08 * L);
+      d.cd = cdv(E ? 0.5 : 1.05 - 0.08 * L) * gsCd('drones');
       const ang = Math.atan2(e.y - d.y, e.x - d.x);
       if (E) beams.push({ x: d.x, y: d.y, a: ang, len: 560, w: 7, life: 0.16, max: 0.16, tick: 9, tt: 0, dmg: 20, color: '#7ff0e0', kind: 'laser' });
       else fireAt(ang, 480, { x: d.x, y: d.y, r: 4, dmg: 6 + 2.5 * L, life: 1.1, kind: 'bolt', color: '#7ff0e0', knock: 30 });

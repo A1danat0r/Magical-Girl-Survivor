@@ -46,14 +46,17 @@ function pullChar(forceEpic) {
   const id = shardTarget(), r = addShards(id, o.shards);
   return { pod: 'char', rar: o.rar, girl: id, shards: o.shards, joined: r.joined, dust: r.dust };
 }
+// The Gear Pod wishes for one weapon's set: half of all pieces belong to it, the rest to a random set.
+function gearFocus() { if (!SAVE.gearFocus || !GSET[SAVE.gearFocus]) SAVE.gearFocus = CHARS[charIdx] ? CHARS[charIdx].weapon : 'arrows'; return SAVE.gearFocus; }
+const SET_FOCUS_SHARE = 0.5;
 function pullGear(forceRare) {
   const pity = SAVE.pity; pity.gear++; pity.gearEpic++;
   let rar = roll(gearOdds());
   if (pity.gearEpic >= GEAR_EPIC_PITY) rar = Math.max(rar, 3);
   if (forceRare) rar = Math.max(rar, 2);
   if (rar >= 3) pity.gearEpic = 0;
-  const before = SAVE.stardust, it = addGear(pick(GEAR_SLOTS).id, rar), kept = GEAR().inv.includes(it);
-  return { pod: 'gear', rar, slot: it.slot, gid: it.id, worn: kept && GEAR().eq[it.slot] === it.id, salvaged: !kept, dust: SAVE.stardust - before };
+  const before = SAVE.stardust, it = addGear(pick(GEAR_SLOTS).id, rar, Math.random() < SET_FOCUS_SHARE ? gearFocus() : pick(Object.keys(GSET))), kept = GEAR().inv.includes(it);
+  return { pod: 'gear', rar, slot: it.slot, set: it.set, gid: it.id, worn: kept && GEAR().eq[it.slot] === it.id, salvaged: !kept, dust: SAVE.stardust - before };
 }
 // The only place rewards are granted: spend, roll, apply, save. Returns the results for the animation.
 function doPull(pod, n) {
@@ -76,7 +79,7 @@ function resultText(r) {
     if (r.full) return r.isNew ? `${charName(r.girl)} joins you! +${r.shards} bonus shards` : `${charName(r.girl)} again: +${r.shards} shards`;
     return `${charName(r.girl)} +${r.shards} shards` + (r.joined ? ' · joins you!' : '') + (r.dust ? ` · ${r.dust} Stardust (she is at 10 stars)` : '');
   }
-  return `${RARITY[r.rar].name} ${slotDef(r.slot).name}` + (r.salvaged ? ` · bag full, became ${r.dust} Stardust` : r.worn ? ' · now worn' : '');
+  return `${RARITY[r.rar].name} ${slotDef(r.slot).name}` + (r.set && GSET[r.set] ? ' · ' + GSET[r.set].name : '') + (r.salvaged ? ` · bag full, became ${r.dust} Stardust` : r.worn ? ' · now worn' : '');
 }
 
 // ---------- Wish Pods screen ----------
@@ -88,16 +91,20 @@ function renderSummon() {
   $('fInfo').textContent = gi.stars === 0 ? `Locked · ${gi.shards} / ${STAR_COST[0]} shards to join` : gi.stars >= MAX_STARS ? '10 stars! Her shards now become Stardust. Pick another girl.' : `${gi.stars} ★ · ${gi.shards} / ${STAR_COST[gi.stars]} shards to the next star`;
   document.querySelectorAll('[data-pull]').forEach(b => { const n = +b.dataset.n; b.disabled = SAVE.petals < (n === 10 ? PULL10_COST : PULL_COST); });
   $('charPity').textContent = `Full character guaranteed within ${CHAR_PITY - SAVE.pity.char} wishes · Epic bundle within ${CHAR_EPIC_PITY - SAVE.pity.charEpic}`;
+  const gf = gearFocus(), GS = GSET[gf];
+  $('gsFocus').innerHTML = WEAPON_IDS.filter(id => GSET[id]).map(id => `<option value="${id}"${id === gf ? ' selected' : ''}>${esc(GSET[id].name)} · ${esc(WEAPONS[id].name)}</option>`).join('');
+  $('gsInfo').innerHTML = `<b>2 pieces:</b> ${esc(GS.two)}<br><b>4 pieces:</b> ${esc(GS.four)} +15% damage. <i>Worn now: ${gsCounts()[gf] || 0}/4</i>`;
   $('gearPity').textContent = `Epic or better guaranteed within ${GEAR_EPIC_PITY - SAVE.pity.gearEpic} wishes · ×10 always has a Rare or better`;
   const names = ['3 shards', '6 shards', '12 shards', '25 shards', 'Full character'];
   $('charOdds').innerHTML = `<ul>${CHAR_ODDS.map((o, i) => `<li style="--c:${RARITY[o.rar].color}"><b>${RARITY[o.rar].name}</b> ${names[i]} · ${pct(o.p)}</li>`).join('')}</ul>
     <p>Half of all shard bundles go to the girl you are wishing for; the rest go to any girl still short of 10 stars. 10 shards bring a new girl into your team. Stars 2 to 5 cost ${STAR_COST.slice(1, 5).join(', ')} shards; stars 6 to 10 cost ${STAR_COST.slice(5).join(', ')}. Big signature upgrades arrive at 5, 7 and 10 stars.</p>
     <p>A full character brings a new girl with ${FULL_NEW_BONUS} bonus shards (your wished-for girl first, if she is locked). If she is already with you it becomes ${FULL_DUP_SHARDS} shards. Shards for a girl at 10 stars become ${OVERFLOW_DUST} Stardust each, so nothing is wasted. ×10 costs ${PULL10_COST} and always includes an Epic or better bundle.</p>`;
   $('gearOdds').innerHTML = `<ul>${gearOdds().map((p, i) => `<li style="--c:${RARITY[i].color}"><b>${RARITY[i].name}</b> ${pct(p)}</li>`).join('')}</ul>
-    <p>Each wish gives one piece for a random slot (wand, outfit, ribbon or brooch). Better pieces are worn automatically. Three of the same slot and rarity merge into the next rarity on the Gear screen.${fl('lucky') ? ' Lucky Sprout is improving these odds.' : ''}</p>`;
+    <p>Each wish gives one piece for a random slot (wand, outfit, ribbon or brooch). Half of all pieces belong to the weapon set you are wishing for; the rest belong to a random weapon's set. Better pieces are worn automatically. Three of the same slot and rarity merge into the next rarity on the Gear screen.${fl('lucky') ? ' Lucky Sprout is improving these odds.' : ''}</p>`;
   const lp = SAVE.lastPull;
   $('sumLast').innerHTML = lp ? `<b>Last wish (${lp.pod === 'char' ? 'Character' : 'Gear'} Pod):</b> ${lp.res.map(r => `<span style="color:${RARITY[r.rar].color}">${esc(resultText(r))}</span>`).join(' · ')}` : '';
 }
+$('gsFocus').addEventListener('change', e => { if (GSET[e.target.value]) { SAVE.gearFocus = e.target.value; writeSave(); renderSummon(); } });
 $('fPrev').addEventListener('click', () => { const i = CHARS.indexOf(focusGirl()); SAVE.focus = CHARS[(i + CHARS.length - 1) % CHARS.length].id; writeSave(); renderSummon(); });
 $('fNext').addEventListener('click', () => { const i = CHARS.indexOf(focusGirl()); SAVE.focus = CHARS[(i + 1) % CHARS.length].id; writeSave(); renderSummon(); });
 document.querySelectorAll('[data-pull]').forEach(b => b.addEventListener('click', () => {

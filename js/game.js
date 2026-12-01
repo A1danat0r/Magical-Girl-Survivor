@@ -1,5 +1,5 @@
 // Core loop: state, input, spawning, combat systems, rendering, HUD and menus.
-const BUILD = 'Build 11 (Wish Petals)';
+const BUILD = 'Build 12 (Playtest fixes and weapon gear sets)';
 const cv = document.getElementById('c'), screenCtx = cv.getContext('2d', { alpha: false });
 let ctx = screenCtx;   // the drawing target; swapped to an off-screen buffer when buffered drawing is on   // opaque canvas: less compositor work on Android
 const $ = id => document.getElementById(id);
@@ -19,7 +19,13 @@ let state = 'menu';            // menu | play | level | pause | evolve | end
 let P = null, charIdx = 0, practice = false;
 let enemies = [], bullets = [], ebullets = [], zones = [], strikes = [], rings = [], beams = [], parts = [], gems = [], pickups = [], fx = [];
 let shakeOn = true, lightFx = false, buffered = /Firefox/i.test(navigator.userAgent);
-try { shakeOn = localStorage.getItem('sg-shake') !== 'off'; lightFx = localStorage.getItem('sg-fx') === 'light'; const b = localStorage.getItem('sg-buf'); if (b) buffered = b === 'on'; } catch (_) { }
+let dmgNums = true, enemyBars = true;   // settings: floating damage numbers, health bars over hurt foes
+try { shakeOn = localStorage.getItem('sg-shake') !== 'off'; lightFx = localStorage.getItem('sg-fx') === 'light'; const b = localStorage.getItem('sg-buf'); if (b) buffered = b === 'on';
+  dmgNums = localStorage.getItem('sg-dnum') !== 'off'; enemyBars = localStorage.getItem('sg-ebar') !== 'off'; } catch (_) { }
+// Damage attribution for the pause-menu breakdown: the weapon whose attack is being processed right now.
+// Everything a weapon creates is tagged with its id (src), so explosions and splits count for it too.
+let curSrc = null, dmgTexts = [];
+const MAX_CHARMS = 6;   // charms are capped like the six weapon slots
 let T = 0, realT = 0, kills = 0, shake = 0, flash = 0, eclipse = 0, slowmo = 0, camX = 0, camY = 0;
 let pending = 0, spawnAcc = 0, stirDone = false, owlDone = false, queenDone = false, swarmIdx = 0, winT = 0, banner = null, evoState = null, choices = [], cardsReadyAt = 0;
 // Run context: which stage and Night, multipliers, twists, and per-run counters.
@@ -68,11 +74,25 @@ function randEnemy(x, y, R) {
 // ---------- Combat helpers ----------
 function hit(e, d, ox, oy, f = 0) {
   if (e.dead) return;
-  d *= P.dmgMul * (P.moonlit > 0 ? 1.3 : 1) * (e.armor || 1); if (P.crit && Math.random() < P.crit) d *= 2; f *= P.knockMul; e.hp -= d;   // no colour flash: under constant aura damage it read as blinking
+  d *= P.dmgMul * (P.moonlit > 0 ? 1.3 : 1) * (e.armor || 1) * srcMul(curSrc) * (P.vulnSlow && (e.slow > 0 || e.root > 0) ? P.vulnSlow : 1);
+  let crit = false; if (P.crit && Math.random() < P.crit) { d *= 2; crit = true; }
+  f *= P.knockMul; const dealt = Math.min(d, Math.max(0, e.hp)); e.hp -= d;   // no colour flash: under constant aura damage it read as blinking
+  if (curSrc) P.dmgBy[curSrc] = (P.dmgBy[curSrc] || 0) + dealt;
+  if (dmgNums) dmgNum(e, dealt, crit);
   if (f && !e.boss && !e.heavy) { const dx = e.x - ox, dy = e.y - oy, l = Math.hypot(dx, dy) || 1; e.kx += dx / l * f; e.ky += dy / l * f; }
   Snd.play('hit');
   if (P.gearWand && ++P.hitN % 10 === 0) { const x = e.x, y = e.y; setTimeout(() => { if (P && state === 'play') explode(x, y, 55, 12, '#ffe27a', 40); }, 0); }   // Epic wand starburst
   if (e.hp <= 0) kill(e);
+}
+// Per-weapon damage bonus from a full gear set (gearsets.js); fusions use the better of their two parts.
+function srcMul(id) { return id && P.gmul ? P.gmul[id] || 1 : 1; }
+// Damage numbers: each foe shows at most one number every 0.25 s (adding up the hits in between), so a
+// crowd under an aura doesn't turn into a wall of text.
+function dmgNum(e, d, crit) {
+  e.dnA = (e.dnA || 0) + d; if (crit) e.dnC = true;
+  if ((e.dnT || 0) > realT && e.hp > 0) return;
+  if (e.dnA >= 1 && dmgTexts.length < (lightFx ? 40 : 90)) dmgTexts.push({ x: (e.rx ?? e.x) + rand(-6, 6), y: (e.ry ?? e.y) - e.r - 4, v: Math.round(e.dnA), crit: !!e.dnC, t: 0 });
+  e.dnA = 0; e.dnC = false; e.dnT = realT + 0.25;
 }
 function explode(x, y, r, d, color, f = 60) {
   query(x, y, r, e => hit(e, d, x, y, f));
@@ -82,9 +102,10 @@ function explode(x, y, r, d, color, f = 60) {
 }
 function hurtMul() { return P.trans > 0 ? 0 : P.shield * (1 - 0.06 * (P.pas.lantern || 0)); }
 function heal(n) { P.hp = Math.min(P.maxHp, P.hp + n); }
-function mkZone(o) { o.life *= P.dur; o.tt = 0; o.max = o.life; o.dead = false; return o; }
+function mkZone(o) { if (!o.src) o.src = curSrc; o.life *= P.dur; o.tt = 0; o.max = o.life; o.dead = false; return o; }
 function shoot(o) {
   const b = Object.assign({ x: P.x, y: P.y, vx: 0, vy: 0, r: 5, dmg: 5, pierce: 0, life: 1, kind: 'dot', color: '#ffffff', knock: 40, bounce: 0, ex: 0, curl: 0, trail: 0, tt: 0, dead: false }, o);
+  if (!b.src) b.src = curSrc;
   b.hit = new Set(); b.vx *= P.projSpd; b.vy *= P.projSpd; b.life *= P.projSpd; b.life0 = b.life;
   if (bullets.length < 650) bullets.push(b);
   return b;
@@ -148,28 +169,32 @@ function spawn(type, x, y) {
   const d = ETYPES[type], hm = d.boss ? RUN.nightHp : (1 + T / 90) * RUN.hpMul;   // boss health is set per stage; only Nights scale it
   const fast = d.flyer && RUN.twists.includes('restless') ? 1.3 : 1;
   const e = { type, x, y, hp: d.hp * hm, max: d.hp * hm, spd: d.spd * (d.boss ? 1 : 1 + Math.min(T / 600, 0.35)) * fast, dmg: d.dmg * RUN.dmgMul, r: d.r, xp: d.xp, pc: d.pc,
-    boss: !!d.boss, final: !!d.final, name: d.name, beh: d.beh, pat: d.pat, pi: 0, kx: 0, ky: 0, flash: -1, root: 0, slow: 0, ph: Math.random() * TAU, ht: {}, cd: 2.5 + Math.random(), cd2: 6, bt: Math.random() * 2, dead: false };
+    boss: !!d.boss, final: !!d.final, name: d.name, beh: d.beh, pat: d.pat, pi: 0, kx: 0, ky: 0, flash: -1, root: 0, slow: 0, ph: Math.random() * TAU, ht: {}, cd: 2.5 + Math.random(), cd2: 6, bt: Math.random() * 2, side: Math.random() < 0.5 ? -1 : 1, flyer: !!d.flyer, dead: false };
   if (d.beh === 'armor') e.armor = 0.5;
   if (d.beh === 'shield') { e.armor = 0.6; e.heavy = true; }
   if (d.beh === 'tank' || d.boss) e.heavy = true;
   enemies.push(e); return e;
 }
 function makeElite(e) { e.elite = true; e.hp = e.max = e.max * 12; e.r *= 1.5; e.dmg *= 1.5; e.heavy = true; e.name = 'Elite ' + e.name; return e; }
+// Foes appear just off screen. Moonlit Shrine spawns them 25% further out (STAGE.far) for breathing room.
+const spawnR = () => (Math.hypot(W / Z, H / Z) / 2 + 40) * (STAGE.far || 1);
 function edgeSpot() {
-  const a = Math.random() * TAU, R = Math.hypot(W / Z, H / Z) / 2 + 40;
+  const a = Math.random() * TAU, R = spawnR();
   return [P.x + Math.cos(a) * R, P.y + Math.sin(a) * R];
 }
+let aliveOf = {};
 function pickType() {
-  const pool = STAGE.enemies.filter(([, t0]) => T >= t0); let r = Math.random() * pool.reduce((a, p) => a + p[2], 0);
+  const pool = STAGE.enemies.filter(([t, t0]) => T >= t0 && !(ETYPES[t].max && (aliveOf[t] || 0) >= ETYPES[t].max)); let r = Math.random() * pool.reduce((a, p) => a + p[2], 0);
   for (const [type, , w] of pool) { r -= w; if (r <= 0) return type; }
   return pool[0][0];
 }
 function spawner(dt) {
   const rate = (queenDone ? 0.6 : 1) * (1 + T / 22) * RUN.spawnMul;
   spawnAcc += rate * dt;
+  if (spawnAcc >= 1) { aliveOf = {}; for (const e of enemies) if (!e.dead) aliveOf[e.type] = (aliveOf[e.type] || 0) + 1; }
   while (spawnAcc >= 1) {
     spawnAcc--; if (enemies.length >= MAXE) continue;
-    const type = pickType(), [x, y] = edgeSpot();
+    const type = pickType(), [x, y] = edgeSpot(); aliveOf[type] = (aliveOf[type] || 0) + 1;
     if (ETYPES[type].beh === 'swarm') { for (let i = 0; i < 5; i++) spawn(type, x + rand(-30, 30), y + rand(-30, 30)); spawnAcc -= 2; }
     else if (ETYPES[type].beh === 'turret') { const a = Math.random() * TAU, d = rand(240, 340); spawn(type, P.x + Math.cos(a) * d, P.y + Math.sin(a) * d); }
     else spawn(type, x, y);
@@ -178,7 +203,7 @@ function spawner(dt) {
   if (eliteT >= (RUN.twists.includes('elitehour') ? 60 : 120)) { eliteT = 0; const [x, y] = edgeSpot(); makeElite(spawn(pickType() === 'sentry' ? STAGE.enemies[0][0] : pickType(), x, y)); showBanner('An elite appears!', 'Defeat it for a treasure chest'); }
   if (swarmIdx < SWARMS.length && T >= SWARMS[swarmIdx]) {
     swarmIdx++; showBanner('A swarm closes in!');
-    const n = 28 + swarmIdx * 6, R = Math.max(W, H) / Z / 2 + 30, type = STAGE.swarm[swarmIdx % 2];
+    const n = 28 + swarmIdx * 6, R = (Math.max(W, H) / Z / 2 + 30) * (STAGE.far || 1), type = STAGE.swarm[swarmIdx % 2];
     for (let i = 0; i < n; i++) { const a = i * TAU / n; spawn(type, P.x + Math.cos(a) * R, P.y + Math.sin(a) * R); }
   }
   const bossIn = t => { const n = t === 'foxes' ? 2 : 1; for (let i = 0; i < n; i++) { const [x, y] = edgeSpot(); spawn(t, x, y); } showBanner(ETYPES[t].name + '!', ETYPES[t].final ? 'Defeat the stage boss to clear ' + STAGE.name : 'A mid-boss arrives'); Snd.play('boss'); };
@@ -197,7 +222,7 @@ function bossAI(e, dt, ux, uy) {
   else if (p === 'spiral') for (let arm = 0; arm < 3; arm++) for (let i = 0; i < 6; i++) eshot(e.x, e.y, e.ph + arm * TAU / 3 + i * 0.12, 130 + i * 18, base + 2, col);
   else if (p === 'aimed') { const a0 = Math.atan2(uy, ux); for (let i = -2; i <= 2; i++) eshot(e.x, e.y, a0 + i * 0.18, 210, base, col); }
   else if (p === 'dash') { e.kx = ux * 560; e.ky = uy * 560; e.cd = 1.6; }
-  else if (p.startsWith('summon:')) { const t = p.slice(7); for (let i = 0; i < 8; i++) { const a = i * TAU / 8; spawn(t, P.x + Math.cos(a) * 380, P.y + Math.sin(a) * 380); } e.cd = 3; }
+  else if (p.startsWith('summon:')) { const t = p.slice(7); for (let i = 0; i < 8; i++) { const a = i * TAU / 8; spawn(t, P.x + Math.cos(a) * 380 * (STAGE.far || 1), P.y + Math.sin(a) * 380 * (STAGE.far || 1)); } e.cd = 3; }
 }
 function oldBossAI(e, dt, ux, uy) {
   e.cd -= dt;
@@ -220,7 +245,7 @@ function oldBossAI(e, dt, ux, uy) {
   }
 }
 function updateEnemies(dt) {
-  const recycle = Math.hypot(W / Z, H / Z) / 2 + 320, dec = Math.exp(-8 * dt);
+  const recycle = spawnR() + 280, dec = Math.exp(-8 * dt);
   for (const e of enemies) {
     if (e.dead) continue;
     const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
@@ -233,11 +258,26 @@ function updateEnemies(dt) {
       case 'poison': if (e.bt <= 0) { e.bt = 1.6; hazards.push({ x: e.x, y: e.y, r: 24, life: 3, max: 3, dps: 8 * RUN.dmgMul, color: '#b8f27a', dead: false }); } break;
       case 'turret': sp = 0; if (e.bt <= 0) { e.bt = 2.2; eshot(e.x, e.y, Math.atan2(uy, ux), 170, 8, '#ffd27a'); } break;
       case 'dive': if (e.bt <= 0) { e.bt = 3; e.kx = ux * 380; e.ky = uy * 380; } break;
-      case 'blink': if (e.bt <= 0 && d < 500) { e.bt = 3.6; burst(e.x, e.y, '#ff9f5a', 8, 120); const a = Math.random() * TAU; e.x = P.x + Math.cos(a) * 130; e.y = P.y + Math.sin(a) * 130; e.rx = e.x; e.ry = e.y; } break;
+      // Shadow Fox: vanishes, and 0.45 s later reappears 165 px from her (was 130 px with no warning). A
+      // marker shows where it will land, and it can't hurt her while it is gone.
+      case 'blink':
+        if (e.bl > 0) { sp = 0; e.bl -= dt; if (e.bl <= 0) { e.hide = false; e.x = e.bx; e.y = e.by; e.rx = e.x; e.ry = e.y; burst(e.x, e.y, '#ff9f5a', 8, 120); } break; }
+        if (e.bt <= 0 && d < 500) { e.bt = 3.6; burst(e.x, e.y, '#ff9f5a', 8, 120); const a = Math.random() * TAU; e.bx = P.x + Math.cos(a) * 165; e.by = P.y + Math.sin(a) * 165; e.bl = 0.45; e.hide = true; sp = 0; }
+        break;
+      case 'spore': if (e.bt <= 0 && d < 420) { e.bt = 4.2; e.ph += 0.6; for (let i = 0; i < 5; i++) eshot(e.x, e.y, e.ph + i * TAU / 5, 75, 6, '#ff8fc8'); e.puff = 0.3; } break;
+      case 'lob': if (d < 200) { mx = -ux; my = -uy; } else if (d < 250) sp = 0; if (e.bt <= 0 && d < 460) { e.bt = 2.8; const a = Math.atan2(uy, ux); for (const o of [-0.28, 0, 0.28]) eshot(e.x, e.y, a + o, 135, 7, '#ff9ad5'); e.puff = 0.3; } break;
+      case 'gunner': {
+        const want = d > 290 ? 1 : d < 220 ? -1 : 0; mx = -uy * e.side * 0.8 + ux * want * 0.7; my = ux * e.side * 0.8 + uy * want * 0.7;
+        const l = Math.hypot(mx, my) || 1; mx /= l; my /= l;
+        if (e.bt <= 0 && d < 480) { e.bt = 3.2; e.burst = 3; e.bT = 0; }
+        if (e.burst > 0 && (e.bT -= dt) <= 0) { e.burst--; e.bT = 0.16; eshot(e.x, e.y, Math.atan2(uy, ux), 175, 6, '#7ff0e0'); e.puff = 0.15; }
+        break; }
     }
     e.x += (mx * sp + e.kx) * dt; e.y += (my * sp + e.ky) * dt; e.kx *= dec; e.ky *= dec;
+    if (!e.boss && !e.flyer) pushOutOfSolids(e, e.r * 0.8);
+    if (e.puff > 0) e.puff -= dt;
     if (STAGE.gimmick === 'crystals' && !e.boss) terrainNear(e.x, e.y, t => { const ox = e.x - t.x, oy = e.y - t.y, dd = Math.hypot(ox, oy) || 1, m = t.r + e.r - dd; if (m > 0) { e.x += ox / dd * m; e.y += oy / dd * m; } }, 'crystals');
-    if (d < e.r + P.r) { P.hp -= e.dmg * dt * hurtMul(); P.hurtT = 0.15; Snd.play('hurt'); }
+    if (d < e.r + P.r && !e.hide) { P.hp -= e.dmg * dt * hurtMul(); P.hurtT = 0.15; Snd.play('hurt'); }
     if (e.boss && e.pat) bossAI(e, dt, ux, uy);
     if (d > recycle) { const [x, y] = edgeSpot(); e.x = x; e.y = y; }   // bosses too, so they can't be outrun
   }
@@ -282,6 +322,7 @@ function smoothDraw(dt) {
 function updateBullets(dt) {
   for (const b of bullets) {
     if (b.dead) continue;
+    curSrc = b.src || null;
     b.life -= dt;
     if (b.life <= 0) { b.dead = true; if (b.pop) b.pop(b); continue; }
     if (b.curl) { const c = Math.cos(b.curl * dt), s = Math.sin(b.curl * dt), vx = b.vx * c - b.vy * s; b.vy = b.vx * s + b.vy * c; b.vx = vx; }
@@ -308,6 +349,7 @@ function updateBullets(dt) {
       if (--b.pierce < 0) b.dead = true;
     });
   }
+  curSrc = null;
 }
 function segHit(bm) {
   const ex = Math.cos(bm.a), ey = Math.sin(bm.a);
@@ -322,27 +364,34 @@ function segHit(bm) {
 function updateMisc(dt) {
   for (const bm of beams) {
     bm.life -= dt; if (bm.life <= 0) { bm.dead = true; continue; }
+    curSrc = bm.src || null;
     if (bm.follow) { bm.x = P.x; bm.y = P.y; }
     if (bm.spin) bm.a += bm.spin * dt;
     bm.tt -= dt; if (bm.tt <= 0) { bm.tt = bm.tick; segHit(bm); }
   }
   for (const z of zones) {
+    curSrc = z.src || null;
     z.life -= dt; if (z.life <= 0) { z.dead = true; if (z.onEnd) z.onEnd(z); continue; }
     if (z.seek) { const e = nearest(z.x, z.y, 320); if (e) { const dx = e.x - z.x, dy = e.y - z.y, l = Math.hypot(dx, dy) || 1; z.x += dx / l * z.seek * dt; z.y += dy / l * z.seek * dt; } }
     z.tt -= dt;
-    if (z.tt <= 0) { z.tt += z.tick; query(z.x, z.y, z.r, e => { hit(e, z.dmg, z.x, z.y, 0); if (z.root) e.root = 0.45; if (z.slow) e.slow = 0.6; }); }
+    if (z.tt <= 0) { z.tt += z.tick; query(z.x, z.y, z.r, (e, dx, dy) => { hit(e, z.dmg, z.x, z.y, 0); if (z.root) e.root = 0.45; if (z.slow) e.slow = 0.6;
+      if (z.pull && !e.heavy) { const l = Math.hypot(dx, dy) || 1; e.kx -= dx / l * z.pull; e.ky -= dy / l * z.pull; }   // Hexbound set
+      if (e.dead && z.onKill) z.onKill(z, e); }); }
   }
   for (const s of strikes) {
+    curSrc = s.src || null;
     s.t -= dt;
     if (s.t <= 0) { s.dead = true; explode(s.x, s.y, s.r, s.dmg, s.color, 120); burst(s.x, s.y, '#fff2a8', 6, 200, 'star'); if (s.after) s.after(s); }
   }
   for (const r of rings) {
     r.r += r.sp * dt; if (r.r >= r.maxR) { r.dead = true; continue; } if (r.r <= 0) continue;   // staggered rings start below zero
+    curSrc = r.src || null;
     query(r.x, r.y, r.r, (e, dx, dy) => {
       if (r.hit.has(e)) return;
-      if (Math.hypot(dx, dy) > r.r - 34 - e.r) { r.hit.add(e); hit(e, r.dmg, r.x, r.y, 320); }
+      if (Math.hypot(dx, dy) > r.r - 34 - e.r) { r.hit.add(e); hit(e, r.dmg, r.x, r.y, 320); if (r.slow) e.slow = 1.2; }
     });
   }
+  curSrc = null;
   for (const b of ebullets) {
     b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.life <= 0) { b.dead = true; continue; }
@@ -367,11 +416,12 @@ function updateMisc(dt) {
     }
   }
   for (const p of pickups) {
+    if (!p.sol) { p.sol = true; pushOutOfSolids(p, 22); }   // never drop a chest inside a tree
     if ((p.x - P.x) ** 2 + (p.y - P.y) ** 2 < (P.r + 18) ** 2) {
       p.dead = true;
       if (p.k === 'heart') { heal(35); burst(P.x, P.y, '#ff7a9c', 14, 160); }
       else if (p.k === 'petal') { heal(10); burst(P.x, P.y, '#ffb3d9', 8, 120); }
-      else if (p.k === 'chest') openChest();
+      else if (p.k === 'chest') { if (state === 'play') openChest(); else P.chestQ++; }   // a second chest waits its turn
       else { for (const g of gems) g.m = true; burst(P.x, P.y, '#ffe27a', 14, 160, 'star'); }
       Snd.play('pick');
     }
@@ -385,7 +435,8 @@ function updateParts(dt) {
     if (p.k === 'petal') p.vy += 20 * dt;
   }
   for (const f of fx) { f.t += dt; if (f.t >= f.max) f.dead = true; }
-  sweep(parts); sweep(fx);
+  for (const n of dmgTexts) { n.t += dt; n.y -= 32 * dt; if (n.t >= 0.7) n.dead = true; }
+  sweep(parts); sweep(fx); sweep(dmgTexts);
 }
 
 // ---------- Input ----------
@@ -432,6 +483,7 @@ function update(dt) {
   if (STAGE.gimmick === 'sticky') terrainNear(P.x, P.y, t => { if ((t.x - P.x) ** 2 + (t.y - P.y) ** 2 < t.r * t.r) spd = P.speed * 0.55; }, 'sticky');
   if (P.moving) { P.x += ix * spd * dt; P.y += iy * spd * dt; const l = Math.hypot(ix, iy); P.fx = ix / l; P.fy = iy / l; if (Math.abs(ix) > 0.15) P.dir = ix < 0 ? -1 : 1; }
   if (STAGE.gimmick === 'conveyor') terrainNear(P.x, P.y, t => { if (Math.abs(P.x - t.x) < t.w / 2 && Math.abs(P.y - t.y) < t.h / 2) { P.x += t.dx * 95 * dt; P.y += t.dy * 95 * dt; } }, 'conveyor');
+  pushOutOfSolids(P, P.r);   // trees, lollipops and stone lanterns are solid
   if (STAGE.gimmick === 'crystals') terrainNear(P.x, P.y, t => { const ox = P.x - t.x, oy = P.y - t.y, dd = Math.hypot(ox, oy) || 1, m = t.r + P.r - dd; if (m > 0) { P.x += ox / dd * m; P.y += oy / dd * m; } }, 'crystals');
   heal(P.regen * dt);
   P.petalCd = (P.petalCd || 0) - dt; if (P.gearOutfit && P.hurtT > 0.1 && P.petalCd <= 0) { P.petalCd = 4; pickups.push({ k: 'petal', x: P.x + rand(-60, 60), y: P.y + rand(-60, 60), dead: false }); }
@@ -442,14 +494,19 @@ function update(dt) {
   updateEnemies(dt);
   buildGrid(); separate(); smoothDraw(dt);
   eclipse = Math.max(0, eclipse - dt * 2);
-  for (const w of P.weapons) WEAPONS[w.id].update(w, dt);
+  for (const w of P.weapons) {   // tag what each weapon fires so its damage counts for it
+    curSrc = w.id; const n0 = [bullets.length, zones.length, strikes.length, rings.length, beams.length];
+    WEAPONS[w.id].update(w, dt);
+    [bullets, zones, strikes, rings, beams].forEach((a, i) => { for (let k = n0[i]; k < a.length; k++) if (!a[k].src) a[k].src = w.id; });
+  }
+  curSrc = null;
   updateBullets(dt); updateMisc(dt); updateParts(dt);
   for (const a of [enemies, bullets, ebullets, zones, strikes, rings, beams, gems, pickups, hazards]) sweep(a);
   if (banner && (banner.t -= dt) <= 0) banner = null;
   if (window.__god) P.hp = P.maxHp;   // automated tests only
   if (P.hp <= 0) { if (P.revives > 0) { P.revives--; P.hp = P.maxHp * 0.3; flash = 0.8; buildGrid(); query(P.x, P.y, 400, e => { if (!e.boss) kill(e); }); showBanner('Second Wind!', 'Back on your feet'); } else { P.hp = 0; endGame(false); return; } }
   if (winT > 0 && (winT -= dt) <= 0) { endGame(true); return; }
-  if (pending > 0) openLevel();
+  if (pending > 0 && state === 'play') openLevel();   // never on top of a chest (that overlap froze the game)
 }
 
 // ---------- Rendering ----------
@@ -519,14 +576,12 @@ function renderScene() {
     p.k === 'heart' || p.k === 'petal' ? heartPath(ctx, p.x, y, p.k === 'petal' ? 6 : 9) : starPath(ctx, p.x, y, 11, 5); ctx.fill();
   }
   for (const w of P.weapons) { const d = WEAPONS[w.id]; if (d.draw) d.draw(w); }
-  for (const e of enemies) if (vis(e.x, e.y, e.r * 2)) { if (e.elite) glowAt(ctx, e.rx ?? e.x, e.ry ?? e.y, e.r * 2.4, '#ffe27a', 0.6); drawEnemy(e, realT); }
+  for (const e of enemies) if (e.hide) { const k = 1 - e.bl / 0.45; ctx.strokeStyle = '#ff9f5a'; ctx.globalAlpha = 0.4 + 0.5 * k; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(e.bx, e.by, e.r * (2.2 - 1.2 * k), 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
+  for (const e of enemies) if (!e.hide && vis(e.x, e.y, e.r * 2)) { if (e.elite) glowAt(ctx, e.rx ?? e.x, e.ry ?? e.y, e.r * 2.4, '#ffe27a', 0.6); drawEnemy(e, realT); }
   if (P.moonlit > 0) glowAt(ctx, P.x, P.y - 8, 40, '#fff2c8', 0.5);
   if (P.hurtT > 0) glowAt(ctx, P.x, P.y - 8, 34, '#ff3f6a', 0.5 * Math.min(1, P.hurtT / 0.15));
   if (P.trans > 0) glowAt(ctx, P.x, P.y - 10, 52, P.ch.hair, 0.7 + 0.2 * Math.sin(realT * 10));
   drawGirl(ctx, P.x, P.y, P.trans > 0 ? 1.4 : 1.15, P.ch, realT, P.dir, P.moving);
-  const bw = 34, hpP = clamp(P.hp / P.maxHp, 0, 1);
-  ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(P.x - bw / 2, P.y + 22, bw, 4.5);
-  ctx.fillStyle = hpP > 0.35 ? '#7dff9a' : '#ff5f7a'; ctx.fillRect(P.x - bw / 2, P.y + 22, bw * hpP, 4.5);
   for (const w of P.weapons) { const d = WEAPONS[w.id]; if (d.drawTop) d.drawTop(w); }
 
   ctx.globalCompositeOperation = 'lighter';
@@ -548,6 +603,22 @@ function renderScene() {
   ctx.globalCompositeOperation = 'lighter';
   for (const p of parts) drawPart(p);
   ctx.globalCompositeOperation = 'source-over';
+  if (enemyBars) for (const e of enemies) if (!e.boss && !e.hide && e.hp < e.max && vis(e.x, e.y, e.r)) {
+    const x = e.rx ?? e.x, y = (e.ry ?? e.y) + e.r + 5, w = Math.max(18, e.r * 1.6), f = clamp(e.hp / e.max, 0, 1);
+    ctx.fillStyle = 'rgba(20,8,40,.7)'; ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, 5); ctx.fillStyle = e.elite ? '#ffe27a' : '#ff7aa8'; ctx.fillRect(x - w / 2, y, w * f, 3);
+  }
+  if (dmgNums && dmgTexts.length) {
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    for (const n of dmgTexts) { const a = Math.min(1, (0.7 - n.t) * 4), sc = n.crit ? 1.35 : 1, pop = 1 + 0.4 * Math.max(0, 1 - n.t * 8);
+      ctx.globalAlpha = a; ctx.font = `700 ${Math.round(12 * sc * pop)}px Fredoka, sans-serif`; ctx.lineWidth = 3; ctx.strokeStyle = '#2a1440'; ctx.strokeText(n.v, n.x, n.y);
+      ctx.fillStyle = n.crit ? '#ffe27a' : '#ffffff'; ctx.fillText(n.v, n.x, n.y); }
+    ctx.globalAlpha = 1;
+  }
+  // Her health bar is drawn last in the world, so no weapon effect or crowd can hide it.
+  { const bw = 38, hpP = clamp(P.hp / P.maxHp, 0, 1), by = P.y + 22;
+    ctx.fillStyle = 'rgba(20,8,40,.85)'; ctx.beginPath(); ctx.roundRect(P.x - bw / 2 - 1.5, by - 1.5, bw + 3, 8, 3); ctx.fill();
+    ctx.fillStyle = hpP > 0.35 ? '#7dff9a' : '#ff5f7a'; ctx.beginPath(); ctx.roundRect(P.x - bw / 2, by, Math.max(0.01, bw * hpP), 5, 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(P.x - bw / 2 - 1.5, by - 1.5, bw + 3, 8, 3); ctx.stroke(); }
 
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (eclipse > 0) drawEclipse();
@@ -634,6 +705,8 @@ function drawBullet(b) {
     case 'gum': c.fillStyle = `hsl(${(b.spin * 57) % 360},90%,70%)`; c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(b.x - b.r * 0.3, b.y - b.r * 0.3, b.r * 0.3, 0, TAU); c.fill(); break;
     case 'punch': { const a = Math.atan2(b.vy, b.vx); c.save(); c.translate(b.x, b.y); c.rotate(a); c.fillStyle = b.color; c.beginPath(); c.roundRect(-b.r, -b.r * 0.8, b.r * 1.8, b.r * 1.6, b.r * 0.5); c.fill();
       c.strokeStyle = '#a0a0b0'; c.lineWidth = 3; c.beginPath(); for (let k = 0; k < 4; k++) { c.moveTo(-b.r - k * 6, -5); c.lineTo(-b.r - k * 6 - 3, 5); } c.stroke(); c.restore(); break; }
+    case 'note': glowAt(c, b.x, b.y, b.r * 2.2, b.color, 0.7); c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(b.x, b.y, b.r * 0.55, b.r * 0.42, -0.4, 0, TAU); c.fill(); c.fillRect(b.x + b.r * 0.4, b.y - b.r * 1.4, 1.8, b.r * 1.4); break;
+    case 'saw': c.globalCompositeOperation = 'source-over'; drawGear(b.x, b.y, b.r * 0.75, realT * 14, false); c.globalCompositeOperation = 'lighter'; break;
     case 'foxfire': glowAt(c, b.x, b.y, b.r * 3, b.color, 1); c.fillStyle = '#fff6e0'; c.beginPath(); c.arc(b.x, b.y, b.r * 0.5, 0, TAU); c.fill(); break;
     case 'talisman': c.save(); c.translate(b.x, b.y); c.rotate(b.spin + realT * 6); c.fillStyle = '#fff4e0'; c.fillRect(-b.r * 0.6, -b.r, b.r * 1.2, b.r * 2); c.fillStyle = '#ff5f5f'; c.fillRect(-b.r * 0.3, -b.r * 0.6, b.r * 0.6, b.r * 1.2); c.restore(); break;
     case 'crescent': { const a = Math.atan2(b.vy, b.vx); glowAt(c, b.x, b.y, b.r * 1.6, b.color, 0.6); c.fillStyle = b.color; c.beginPath(); c.arc(b.x, b.y, b.r, a - 1.3, a + 1.3); c.arc(b.x - Math.cos(a) * b.r * 0.4, b.y - Math.sin(a) * b.r * 0.4, b.r * 0.85, a + 1.2, a - 1.2, true); c.fill(); break; }
@@ -770,7 +843,7 @@ function updateEvolve(rdt) {
     fx.push({ k: 'ring', x: P.x, y: P.y, r: 700, t: 0, max: 0.8, color: s.color });
     sweep(enemies);
   }
-  if (s.t >= 2.7) { const tr = s.trans; evoState = null; state = 'play'; slowmo = 0.7; if (tr) { P.trans = 15; showBanner(P.ch.fin + '!', '15 seconds of transformed power'); } if (pending > 0) openLevel(); }
+  if (s.t >= 2.7) { const tr = s.trans; evoState = null; state = 'play'; slowmo = 0.7; if (tr) { P.trans = 15; showBanner(P.ch.fin + '!', '15 seconds of transformed power'); } resumePlay(); }
 }
 function drawEvolve() {
   const c = ctx, s = evoState, t = s.t, px = W / 2 + (P.x - camX) * Z, py = H / 2 + (P.y - camY) * Z;
@@ -805,7 +878,10 @@ addEventListener('keydown', e => { if (e.key.toLowerCase() === 't') startTransfo
 function doFuse(id) {
   const f = FUSIONS.find(x => x.id === id), a = P.weapons.find(w => w.id === f.a), b = P.weapons.find(w => w.id === f.b);
   P.weapons = P.weapons.filter(w => w !== a && w !== b);
-  P.weapons.push({ id: 'fusion_' + f.id, lvl: MAX_WLVL, evo: true, fused: true, parts: [a, b], cd: 0 });
+  const fid = 'fusion_' + f.id;
+  P.weapons.push({ id: fid, lvl: MAX_WLVL, evo: true, fused: true, parts: [a, b], cd: 0, t0: Math.min(a.t0 ?? 0, b.t0 ?? 0) });
+  P.dmgBy[fid] = (P.dmgBy[a.id] || 0) + (P.dmgBy[b.id] || 0);   // the breakdown carries the parts' damage over
+  if (P.gmul) P.gmul[fid] = Math.max(srcMul(a.id), srcMul(b.id));
   P.fusionIds.push(f.id); P.evos.push(f.name);
   evoState = { t: 0, name: f.name, from: 'Fusion! ' + WEAPONS[f.a].evo + ' + ' + WEAPONS[f.b].evo, color: f.color, done: false };
   state = 'evolve'; joy.on = false; Snd.play('evolve');
@@ -818,7 +894,8 @@ function makeChoices() {
   const pool = [];
   for (const w of P.weapons) if (!w.evo && !w.fused && w.lvl < MAX_WLVL) pool.push({ t: 'w', id: w.id, wt: 3 });
   if (P.weapons.length < MAX_WEAPONS) for (const id of WEAPON_IDS) if (!P.weapons.some(w => w.id === id || (w.parts && w.parts.some(q => q.id === id))) && !P.banned.has('w:' + id)) pool.push({ t: 'w', id, wt: 1.3 });
-  for (const id in PASSIVES) if ((P.pas[id] || 0) < MAX_PLVL && !P.banned.has('p:' + id)) pool.push({ t: 'p', id, wt: P.weapons.some(w => WEAPONS[w.id] && WEAPONS[w.id].pas === id && !w.evo) ? 2.4 : 1.1 });
+  const nCharms = Object.keys(P.pas).length;
+  for (const id in PASSIVES) if ((P.pas[id] || 0) < MAX_PLVL && (P.pas[id] || nCharms < MAX_CHARMS) && !P.banned.has('p:' + id)) pool.push({ t: 'p', id, wt: P.weapons.some(w => WEAPONS[w.id] && WEAPONS[w.id].pas === id && !w.evo) ? 2.4 : 1.1 });
   while (out.length < 3 && pool.length) {
     let r = Math.random() * pool.reduce((a, b) => a + b.wt, 0), i = 0;
     for (; i < pool.length - 1; i++) { r -= pool[i].wt; if (r <= 0) break; }
@@ -839,7 +916,7 @@ function cardHTML(c, i) {
     tag = w ? 'Level ' + (w.lvl + 1) + (w.lvl + 1 === MAX_WLVL ? ' (max)' : '') : 'New weapon';
     desc = w ? d.up : d.desc; extra = 'Evolves with ' + PASSIVES[d.pas].name + ' into ' + d.evo;
   } else if (c.t === 'p') {
-    const d = PASSIVES[c.id], l = P.pas[c.id] || 0; g = d.g; color = d.color; name = d.name; tag = l ? 'Level ' + (l + 1) : 'New charm'; desc = d.desc;
+    const d = PASSIVES[c.id], l = P.pas[c.id] || 0; g = d.g; color = d.color; name = d.name; tag = l ? 'Level ' + (l + 1) : 'New charm (' + (Object.keys(P.pas).length + 1) + ' of ' + MAX_CHARMS + ')'; desc = d.desc;
     extra = 'Evolves ' + WEAPON_IDS.filter(id => WEAPONS[id].pas === c.id).map(id => WEAPONS[id].name).join(' and ');
   } else { g = '♨'; color = '#ffc9a8'; name = 'Sweet Treat'; tag = 'Snack break'; desc = 'Restore 40 health and gain 4% damage.'; extra = 'Everything else is maxed!'; }
   return `<button class="${cls}" data-i="${i}" style="--c:${color}"><span class="ic">${G(g)}</span><span class="tx"><i>${esc(tag)}</i><b>${esc(name)}</b><span>${esc(desc)}</span><small>${esc(extra)}</small></span></button>`;
@@ -874,10 +951,16 @@ function choose(i) {
   if (c.t === 'fuse') { doFuse(c.id); return; }
   applyChoice(c);
   Snd.play('pick');
-  if (pending > 0) openLevel(); else state = 'play';
+  resumePlay();
+}
+// After any card, chest or cinematic: show the next waiting level-up, then the next waiting chest, then play.
+function resumePlay() {
+  if (pending > 0) { openLevel(); return; }
+  if (P.chestQ > 0) { P.chestQ--; openChest(); return; }
+  state = 'play'; $('pbtn').classList.remove('hidden');
 }
 function applyChoice(c) {
-  if (c.t === 'w') { const w = P.weapons.find(x => x.id === c.id); if (w) w.lvl++; else P.weapons.push({ id: c.id, lvl: 1, cd: 0.3 }); }
+  if (c.t === 'w') { const w = P.weapons.find(x => x.id === c.id); if (w) w.lvl++; else P.weapons.push({ id: c.id, lvl: 1, cd: 0.3, t0: T }); }
   else if (c.t === 'p') { P.pas[c.id] = (P.pas[c.id] || 0) + 1; recalc(); }
   else if (c.t === 'evo') { const w = P.weapons.find(x => x.id === c.id); w.evo = true; if (w.id === 'bubbles') P.shield = 0.6; P.evos.push(WEAPONS[c.id].evo); P.evoIds.push(c.id); }
   else { heal(40); P.bonusDmg += 0.04; recalc(); }
@@ -887,13 +970,63 @@ function openChest() {
   const r = Math.random(), luck = fl('lucky') * 0.04, n = r < 0.08 + luck ? 5 : r < 0.45 + luck * 2 ? 3 : 1, got = [];
   for (let i = 0; i < n; i++) {
     const opts = makeChoices().filter(c => c.t !== 'treat' && c.t !== 'fuse'); const c = opts[0] || { t: 'treat' };
-    applyChoice(c); got.push(c);
+    got.push(cardHTML(c, i)); applyChoice(c);   // card text first, so it shows the level each upgrade reached
   }
   coins += 3 * n;
-  $('chestList').innerHTML = got.map((c, i) => cardHTML(c, i).replace('<button', '<div').replace('</button>', '</div>')).join('');
-  state = 'chest'; joy.on = false; $('chest').classList.remove('hidden'); $('pbtn').classList.add('hidden'); Snd.play('level');
+  // Rewards are already applied above; the animation only shows them, so skipping or closing loses nothing.
+  $('chestList').innerHTML = got.map((h, i) => h.replace('<button', '<div').replace('style="--c:', `style="--d:${i * 0.18}s;--c:`).replace('</button>', '</div>')).join('');
+  state = 'chest'; joy.on = false; $('chest').classList.remove('hidden'); $('pbtn').classList.add('hidden');
+  startChestFx(n);
 }
-$('chestOk').addEventListener('click', () => { if (state !== 'chest') return; $('chest').classList.add('hidden'); $('pbtn').classList.remove('hidden'); state = 'play'; });
+function closeChest() { if (state !== 'chest') return; chestFx = null; $('chest').classList.add('hidden'); resumePlay(); }
+$('chestOk').addEventListener('click', () => { if (chestFx && !chestFx.open) { chestFx.t = chestFx.reveal; return; } closeChest(); });
+$('chestCv').addEventListener('click', () => { if (chestFx && !chestFx.open) chestFx.t = chestFx.reveal; });
+
+// ---------- Treasure chest opening (like the Wish Pod reveal, but short: the run is waiting) ----------
+let chestFx = null;
+const CHEST_COL = { 1: '#7fb8ff', 3: '#c79bff', 5: '#ffd27a' };
+function startChestFx(n) {
+  const rm = typeof reducedMotion === 'function' && reducedMotion();
+  chestFx = { n, t: 0, rm, reveal: rm ? 0.35 : 1.15 + 0.12 * n, open: false, col: CHEST_COL[n] || '#ffd27a', sp: [] };
+  $('chest').classList.remove('open'); $('chestOk').textContent = 'Open!'; $('chestTitle').textContent = 'Treasure!';
+  Snd.play('chest');
+}
+function chestTick(rdt) {
+  const s = chestFx; if (!s) return;
+  s.t += rdt;
+  if (!s.open && s.t >= s.reveal) {
+    s.open = true; $('chest').classList.add('open'); $('chestOk').textContent = 'Collect';
+    $('chestTitle').textContent = s.n === 1 ? 'One upgrade!' : s.n + ' upgrades!'; Snd.play(s.n >= 5 ? 'evolve' : 'level');
+    if (!s.rm) for (let i = 0; i < 24 + s.n * 10; i++) { const a = Math.random() * TAU, v = rand(80, 320); s.sp.push({ x: 0, y: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, life: rand(0.6, 1.2) }); }
+  }
+  const cv = $('chestCv'), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+  const dpr = Math.min(3, devicePixelRatio || 1); if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  const k = Math.min(w / 160, h / 110), cx = w / 2, cy = h * 0.62;
+  const drop = s.rm ? 1 : Math.min(1, s.t / 0.3), bounce = 1 - (1 - drop) ** 3;
+  const e = s.open ? 1 : clamp((s.t - 0.3) / Math.max(0.1, s.reveal - 0.3), 0, 1);
+  if (s.open) {   // light rays and a soft bloom, no strobing
+    const p = Math.min(1, (s.t - s.reveal) / 0.5);
+    c.save(); c.translate(cx, cy - 10 * k); c.rotate(s.t * 0.5); c.globalAlpha = 0.28 * (1 - p * 0.4); c.fillStyle = s.col;
+    const rays = s.n >= 5 ? 16 : s.n >= 3 ? 12 : 8;
+    for (let i = 0; i < rays; i++) { c.rotate(TAU / rays); c.beginPath(); c.moveTo(0, 0); c.lineTo(-6 * k, -90 * k); c.lineTo(6 * k, -90 * k); c.fill(); }
+    c.restore(); c.globalAlpha = 1;
+    glowAt(c, cx, cy - 10 * k, (20 + 50 * p) * k, s.col, 0.8);
+  } else glowAt(c, cx, cy - 6 * k, (12 + 26 * e) * k, e > 0.5 ? s.col : '#ffffff', 0.35 + 0.45 * e);
+  const wob = s.open || s.rm || !shakeOn ? 0 : Math.sin(s.t * (20 + 20 * e)) * 0.12 * e;
+  c.save(); c.translate(cx, cy - (1 - bounce) * 60 * k); c.rotate(wob); c.scale(k * 2.2, k * 2.2);
+  const lid = s.open ? -Math.min(1, (s.t - s.reveal) / 0.2) * 1.1 : 0;
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, 12, 16, 5, 0, 0, TAU); c.fill();
+  c.fillStyle = '#c0457f'; c.beginPath(); c.roundRect(-14, -6, 28, 18, 4); c.fill();
+  c.fillStyle = '#ffe27a'; c.fillRect(-2.5, -6, 5, 18);
+  if (s.open) glowAt(c, 0, -6, 18, s.col, 0.9);
+  c.save(); c.translate(-15, -6); c.rotate(lid); c.fillStyle = '#ff7ab8'; c.beginPath(); c.roundRect(0, -8, 30, 10, 5); c.fill(); c.fillStyle = '#ffe27a'; c.fillRect(12.5, -8, 5, 10); c.restore();
+  c.fillStyle = '#ffe27a'; c.beginPath(); c.arc(0, -3, 3.5, 0, TAU); c.fill();
+  c.restore();
+  for (const p of s.sp) { p.life -= rdt; p.x += p.vx * rdt; p.y += p.vy * rdt; p.vy += 200 * rdt; if (p.life > 0) { c.globalAlpha = Math.min(1, p.life * 2); c.fillStyle = Math.random() < 0.5 ? s.col : '#ffffff'; starPath(c, cx + p.x * k / 1.4, cy - 10 * k + p.y * k / 1.4, 4, 1.8); c.fill(); } }
+  c.globalAlpha = 1;
+  if (!s.open) { c.fillStyle = 'rgba(255,255,255,.8)'; c.font = '600 14px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText(s.t > 0.4 ? 'Tap to open' : '', cx, h - 8); }
+}
 $('cards').addEventListener('click', e => { const b = e.target.closest('.card'); if (b) choose(+b.dataset.i); });
 
 // ---------- Menus (home screens live in hub.js) ----------
@@ -902,6 +1035,28 @@ $('resume').addEventListener('click', togglePause);
 $('shake').addEventListener('click', () => { shakeOn = !shakeOn; $('shake').textContent = 'Screen shake: ' + (shakeOn ? 'on' : 'off'); try { localStorage.setItem('sg-shake', shakeOn ? 'on' : 'off'); } catch (_) { } });
 $('buf').addEventListener('click', () => { buffered = !buffered; $('buf').textContent = 'Buffered drawing: ' + (buffered ? 'on' : 'off'); try { localStorage.setItem('sg-buf', buffered ? 'on' : 'off'); } catch (_) { } });
 $('fx').addEventListener('click', () => { lightFx = !lightFx; $('fx').textContent = 'Effects: ' + (lightFx ? 'light' : 'full'); try { localStorage.setItem('sg-fx', lightFx ? 'light' : 'full'); } catch (_) { } });
+function setDmgNums(on) { dmgNums = on; if (!on) dmgTexts = []; try { localStorage.setItem('sg-dnum', on ? 'on' : 'off'); } catch (_) { } syncToggles(); }
+function setEnemyBars(on) { enemyBars = on; try { localStorage.setItem('sg-ebar', on ? 'on' : 'off'); } catch (_) { } syncToggles(); }
+function syncToggles() {
+  for (const id of ['dnum', 'dnum2']) { const b = $(id); if (b) { b.textContent = 'Damage numbers: ' + (dmgNums ? 'on' : 'off'); b.setAttribute('aria-pressed', dmgNums); } }
+  for (const id of ['ebar', 'ebar2']) { const b = $(id); if (b) { b.textContent = 'Enemy health bars: ' + (enemyBars ? 'on' : 'off'); b.setAttribute('aria-pressed', enemyBars); } }
+}
+for (const id of ['dnum', 'dnum2']) $(id).addEventListener('click', () => setDmgNums(!dmgNums));
+for (const id of ['ebar', 'ebar2']) $(id).addEventListener('click', () => setEnemyBars(!enemyBars));
+// Pause menu tabs: weapon damage breakdown, and the evolution book.
+let pauseTab = 'dmg';
+function showPauseTab(t) { pauseTab = t; document.querySelectorAll('#pause [data-ptab]').forEach(b => { b.classList.toggle('on', b.dataset.ptab === t); b.setAttribute('aria-pressed', b.dataset.ptab === t); }); $('pDmg').classList.toggle('hidden', t !== 'dmg'); $('book').classList.toggle('hidden', t !== 'book'); }
+document.querySelectorAll('#pause [data-ptab]').forEach(b => b.addEventListener('click', () => showPauseTab(b.dataset.ptab)));
+const fmtNum = v => v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? Math.round(v / 1000) + 'k' : v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(Math.round(v));
+const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function weaponBreakdown() {
+  const rows = P.weapons.map(w => { const d = WEAPONS[w.id], dmg = P.dmgBy[w.id] || 0, act = Math.max(1, T - (w.t0 ?? 0));
+    return { w, d, dmg, act, dps: dmg / act, name: w.fused || w.evo ? d.evo : d.name }; });
+  const total = rows.reduce((a, r) => a + r.dmg, 0) || 1, top = Math.max(1, ...rows.map(r => r.dmg));
+  return `<div class="dmgrow head"><span></span><span>Weapon</span><span>Damage</span><span>DPS</span><span>Active</span></div>` + rows.map(r =>
+    `<div class="dmgrow" style="--c:${r.d.color}"><span class="ic">${G(r.d.g)}</span><span class="nm"><b>${esc(r.name)}</b><i style="width:${(100 * r.dmg / top).toFixed(1)}%"></i><small>${r.w.fused ? 'Fusion' : r.w.evo ? 'Evolved' : 'Level ' + r.w.lvl} · ${Math.round(100 * r.dmg / total)}% of damage</small></span><span>${fmtNum(r.dmg)}</span><span>${fmtNum(r.dps)}</span><span>${fmtTime(r.act)}</span></div>`).join('') +
+    `<p class="hint">DPS is damage per second since she picked the weapon up. Fusions include their two parts' damage. Gear set bonuses: ${P.gsetText || 'none'}.</p>`;
+}
 $('sound').addEventListener('click', () => { Snd.muted = !Snd.muted; $('sound').textContent = 'Sound: ' + (Snd.muted ? 'off' : 'on'); });
 $('quit').addEventListener('click', () => { $('pause').classList.add('hidden'); endGame(false); });
 $('again').addEventListener('click', () => startGame());
@@ -915,6 +1070,7 @@ function togglePause() {
       const st = w ? (w.evo ? ' · evolved!' : ' · Lv ' + w.lvl + (P.pas[d.pas] ? ', charm held' : '')) : '';
       return `<div class="${cls}" style="--c:${d.color}"><span class="ic">${G(d.g)}</span><span><b>${d.evo}</b>${d.name} + ${PASSIVES[d.pas].name}${st}</span></div>`;
     }).join('');
+    $('pDmg').innerHTML = weaponBreakdown(); showPauseTab(pauseTab);
     $('perf').textContent = BUILD + ' · ' + (/Firefox/i.test(navigator.userAgent) ? 'Firefox' : 'not Firefox') + ' · ' + frameStats();
     $('pause').classList.remove('hidden'); $('pbtn').classList.add('hidden');
   } else if (state === 'pause') {
@@ -923,7 +1079,7 @@ function togglePause() {
 }
 function toMenu() {
   state = 'menu'; P = null; RUN = null;
-  for (const id of ['lvl', 'pause', 'end', 'chest']) $(id).classList.add('hidden');
+  for (const id of ['lvl', 'pause', 'end', 'chest']) $(id).classList.add('hidden'); chestFx = null;
   $('pbtn').classList.add('hidden'); $('tbtn').classList.add('hidden'); showScreen('hub');
 }
 // Permanent bonuses for a girl: Wish Garden, her stars, talents, gear.
@@ -939,10 +1095,12 @@ function startGame() {
   STAGE = STAGES[selStage];
   RUN = { stage: selStage, night: selNight, twists: twistsFor(selNight), nightHp: nm.hp, hpMul: nm.hp * sm.hp, dmgMul: nm.dmg * sm.dmg, spawnMul: nm.spawn };
   P = { x: 0, y: 0, r: 14, ch, hp: 100, maxHp: 100, xp: 0, lvl: 1, need: needFor(1), fx: 1, fy: 0, dir: 1, moving: false,
-    weapons: [{ id: ch.weapon, lvl: 1 + tal(ch.id, 'start'), cd: 0.3 }], pas: {}, bCd: 1, bArea: 0, bSpd: 0, bDmg: 0, bHp: 0, bRegen: 0, bonusDmg: 1, shield: 1, hurtT: 0, evos: [], evoIds: [], fusionIds: [], bXp: 0,
+    weapons: [{ id: ch.weapon, lvl: 1 + tal(ch.id, 'start'), cd: 0.3, t0: 0 }], dmgBy: {}, chestQ: 0, pas: {}, bCd: 1, bArea: 0, bSpd: 0, bDmg: 0, bHp: 0, bRegen: 0, bonusDmg: 1, shield: 1, hurtT: 0, evos: [], evoIds: [], fusionIds: [], bXp: 0,
     meta: metaBonus(ch), revives: fl('wind2'), rerolls: fl('reroll'), banishes: fl('banish'), banned: new Set(), moonlit: 0, meter: 0, trans: 0 };
   ch.apply(P); sigStart(); recalc(); P.hp = P.maxHp;
   if (typeof gearStart === 'function') gearStart();
+  gsStart();
+  dmgTexts = []; chestFx = null; curSrc = null;
   enemies = []; bullets = []; ebullets = []; zones = []; strikes = []; rings = []; beams = []; parts = []; gems = []; pickups = []; fx = []; hazards = []; beamsMoon = [];
   T = 0; kills = 0; shake = 0; flash = 0; eclipse = 0; slowmo = 0; camX = 0; camY = 0; pending = 0; spawnAcc = 0; coins = 0; bossKills = 0; eliteT = 0; moonT = 3; standT = 0;
   stirDone = false; owlDone = false; queenDone = false; swarmIdx = 0; winT = 0; banner = null; evoState = null;
@@ -951,7 +1109,8 @@ function startGame() {
   state = 'play'; showBanner(STAGE.name + (selNight > 1 ? ' · Night ' + selNight : ''), ch.name + ', transform! Drag anywhere to move');
 }
 function endGame(win) {
-  state = 'end'; joy.on = false;
+  state = 'end'; joy.on = false; chestFx = null;
+  for (const id of ['lvl', 'chest', 'pause']) $(id).classList.add('hidden');   // a chest or level-up open in the same frame must not stay on top
   $('pbtn').classList.add('hidden'); $('tbtn').classList.add('hidden');
   const r = { win, stage: RUN.stage, night: RUN.night, time: T, kills, coins, bosses: bossKills, evos: P.evos.length, evoIds: P.evoIds, fusionIds: P.fusionIds, hpFrac: P.hp / P.maxHp, girl: P.ch.id };
   const out = settleRun(r);
@@ -982,6 +1141,7 @@ function frame(now) {
   shake = Math.max(0, shake - 30 * rdt); flash = Math.max(0, flash - 1.5 * rdt);
   if (state === 'play') { let dt = Math.min(rdt, 0.033); if (slowmo > 0) { slowmo -= rdt; dt *= 0.45; } update(dt); }
   else if (state === 'evolve') { updateEvolve(rdt); updateParts(rdt); }
+  else if (state === 'chest') chestTick(rdt);
   render();
   if (screen === 'menu' && (portraitT += rdt) > 0.05) { portraitT = 0; drawPortraits(); }
   if (screen === 'gearScreen' && typeof screenTickGear === 'function') screenTickGear();
@@ -991,9 +1151,10 @@ function frame(now) {
 $('shake').textContent = 'Screen shake: ' + (shakeOn ? 'on' : 'off');
 $('fx').textContent = 'Effects: ' + (lightFx ? 'light' : 'full');
 $('buf').textContent = 'Buffered drawing: ' + (buffered ? 'on' : 'off');
-$('build').textContent = BUILD;
+$('build').textContent = BUILD; syncToggles();
 requestAnimationFrame(frame);
 // Test hook for automated checks; harmless in play.
 window.__sg = { get state() { return state; }, get P() { return P; }, get T() { return T; }, choose, startGame, get enemies() { return enemies; }, get choices() { return choices; }, set cardsReadyAt(v) { cardsReadyAt = v; },
   get groundPaints() { return groundPaints; }, build: BUILD,
-  step(n, dt = 1 / 30) { for (let i = 0; i < n; i++) { if (state === 'play') update(dt); else if (state === 'evolve') { updateEvolve(dt); updateParts(dt); } else if (state === 'level') { cardsReadyAt = 0; choose(0); } else if (state === 'chest') { $('chest').classList.add('hidden'); state = 'play'; } else break; } render(); } };
+  step(n, dt = 1 / 30) { for (let i = 0; i < n; i++) { if (state === 'play') update(dt); else if (state === 'evolve') { updateEvolve(dt); updateParts(dt); } else if (state === 'level') { cardsReadyAt = 0; choose(0); } else if (state === 'chest') closeChest(); else break; } render(); },
+  get dmgTexts() { return dmgTexts; }, closeChest, resumePlay, weaponBreakdown };

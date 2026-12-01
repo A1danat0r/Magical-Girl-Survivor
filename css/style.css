@@ -193,3 +193,29 @@ div.card { cursor: default; }
 .focus { gap: 4px; } .focus b { min-width: 0; flex: 1; font-size: 16px; }
 .gearInv { max-height: 30vh; overflow-y: auto; }
 #sumRes { background: radial-gradient(ellipse at 50% 20%, #3a1f5a, #0c0818 80%); }
+
+/* ---------- Build 12: chest opening, pause breakdown, weapon sets ---------- */
+#chestCv { position: static; inset: auto; width: min(100%, 360px); height: 200px; flex: none; cursor: pointer; transition: height .3s; }
+#chest.open #chestCv { height: 96px; }
+#chest .card { min-height: 0; padding: 8px 12px; }
+#chest .card small { display: none; }
+#chest .cards { display: none; }
+#chest.open .cards { display: flex; }
+#chest.open .cards .card { animation: chestIn .45s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: var(--d, 0s); }
+@keyframes chestIn { from { opacity: 0; transform: translateY(24px) scale(.8); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #chest.open .cards .card { animation: none; } }
+.ptabs { margin-top: 4px; }
+.ptabs .toggle.on { background: rgba(255, 154, 213, .3); border-color: #ff9ad5; }
+.dmgtab { width: min(100%, 640px); display: flex; flex-direction: column; gap: 6px; }
+.dmgrow { display: grid; grid-template-columns: 34px 1fr 64px 54px 50px; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 12px;
+  background: rgba(255, 255, 255, .07); font-size: 14px; text-align: right; }
+.dmgrow.head { background: none; font-size: 12px; opacity: .75; padding-bottom: 0; }
+.dmgrow .ic { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; color: var(--c); background: rgba(20, 8, 40, .6); border: 1.5px solid var(--c); }
+.dmgrow .nm { text-align: left; display: flex; flex-direction: column; min-width: 0; }
+.dmgrow .nm b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dmgrow .nm i { display: block; height: 4px; border-radius: 2px; background: var(--c); margin: 3px 0 2px; min-width: 2px; }
+.dmgrow .nm small { opacity: .75; font-size: 11px; }
+#gsFocus { max-width: 100%; font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 10px; background: rgba(20, 8, 40, .8); color: #fff; border: 1.5px solid #ffd27a; }
+.gsinfo { display: block; text-align: left; line-height: 1.35; }
+.setline { display: block; border-left: 3px solid var(--c, #888); padding-left: 8px; margin: 4px 0; font-size: 13px; }
+.gi .gset { font-size: 10px; display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -17,4 +17,7 @@ Chromium needs libnspr4, libnss3 and libasound, which are not installed system-w
 - `buffered.js` — buffered drawing gives the same picture as direct drawing.
 - `firefox_ua.js` — with a Firefox user agent, buffered drawing switches on by itself.
 
+- `wishpetals.js` — Build 11: petals, both Wish Pods, odds and pity, stars and signature upgrades, the summon animation, save upgrade.
+- `build12.js` — Build 12: the chest + level-up freeze (and other simultaneous events), solid scenery, the six-charm cap, the weapon damage breakdown, the health bar on top, damage numbers and enemy health bars, the chest animation, all 28 weapon gear sets, the new ranged foes and the Moonlit Shrine spawn distance.
+
 Simulated-phone results are not real-device verification.
