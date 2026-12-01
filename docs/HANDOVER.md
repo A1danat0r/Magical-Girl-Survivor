@@ -2,7 +2,7 @@
 
 As of 2026-12-01. A copy of the private handover doc, with personal details left out.
 
-**Latest:** Build 11 (Wish Petals) is merged and live on the playable link. Build 12 (playtest fixes and weapon gear sets) is built and tested on a simulated phone, on branch `playtest-dec1`. It is not committed, merged or published yet; that waits for review. See "Build 12" below and `docs/PLAYTEST-NOTES.md`.
+**Latest:** Build 12 (playtest fixes and weapon gear sets) is merged to `main` (pull request #5) and live on the playable link. It is also in Android app version 3, which the owner approved. See "Build 12" below and `docs/PLAYTEST-NOTES.md`.
 
 ## Status at a glance
 
@@ -175,14 +175,14 @@ A tiny flicker remains in Firefox, and the owner chose to test in Chrome only.
 - [ ] Decide on GitHub Pages plus a manifest and service worker for an installable, offline, full-screen app. This needs the owner's yes.
 - [ ] Do a balance pass from the Playtest notes, covering Stardust income, boss health, Night scaling and evolution strength.
 - [ ] Keep run rewards if the page closes mid-run (today they are lost).
-- [ ] Review Build 12, then commit, push and open a pull request. Publish it only with the owner's yes.
+- [x] Build 12 reviewed, merged (pull request #5) and published with the owner's yes; Android app version 3 delivered.
 - [ ] Playtest Build 12: Stage 1 with Puffcaps, Stages 3 and 4 with the new shooters, Stage 5, gear set strength, damage numbers.
 - [ ] Character shard prices: deliberately unchanged; revisit after more playtesting.
 - [ ] Possible next creative round, for Maya to propose: more twists, new stages.
 
 ## Build 11: Wish Petals update
 
-Status: on the `wish-petals` branch in a pull request, tested on a simulated phone only. Not yet published to the playable Claude link (still Build 10); the Android APK version 2 already contains it.
+Status: merged (pull request #4), published to the playable link and in Android app version 2. Superseded by Build 12.
 
 **Currency.** Wish Petals (❀) are earned only by playing; no real-money purchases exist. A run pays 10 + 2 × (Night − 1) per boss defeated, plus 5 for a clear, 1 per 3 minutes survived, 5 per new star and 10 for the daily wish. A Night 1 clear pays about 43. Boss gear drops are gone; Stardust keeps its upgrade role (Wish Garden, talents, gear upgrades and merges).
 
@@ -229,6 +229,8 @@ Status: on the `wish-petals` branch in a pull request, tested on a simulated pho
 **Not checked by a person yet:** feel and balance on a real phone, the reveal art on Android, and whether 43 petals per clear feels right.
 
 ## Build 12: playtest fixes and weapon gear sets
+
+Status: merged (pull request #5), live on the playable link and in Android app version 3. Tested on a simulated phone; real play will confirm balance.
 
 From the 1 December 2026 playtest. Every request, the crash report and the findings are recorded in `docs/PLAYTEST-NOTES.md`. Tests: `tests/build12.js` (48 checks).
 

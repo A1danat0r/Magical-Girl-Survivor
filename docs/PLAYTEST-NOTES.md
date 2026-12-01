@@ -4,7 +4,7 @@ Feedback from real play on a phone (Chrome on Android, and the Android app). New
 
 ## 1 December 2026 (after Build 11, Wish Petals)
 
-The tester has played all five stages. The fixes below are in Build 12, tested on a simulated phone only; nobody has played Build 12 on a real phone yet.
+The tester has played all five stages. The fixes below are in Build 12. They were tested on a simulated phone; the owner then approved Android app version 3, which contains them. Balance still needs real play (see the end of this section).
 
 ### Crash report: a level-up and a treasure chest at the same time
 
