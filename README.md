@@ -54,5 +54,6 @@ Six weapon slots. A weapon at level 5 plus its charm offers an evolution card on
 - `js/poses.js` — signature poses for the full-character reveal
 - `js/summon.js` — Wish Pods: odds, pity, pulls and the summon animation
 - `js/save.js` — saved progress (version 2): Stardust, Wish Petals, girl stars and shards, Wish Garden, Nights and stars, records, daily wish, backup codes, upgrade of older saves
-- `js/gear.js` — gear slots, rarities, upgrades, merging and the equipment screen
+- `js/gear.js` — gear slots, rarities, upgrades, merging, attuning and the equipment screen
+- `js/gearsets.js` — a gear set for every weapon: 2-piece and 4-piece effects that change how that weapon attacks
 - `js/hub.js` — home, stage select, girl select, Wish Garden, records and settings screens

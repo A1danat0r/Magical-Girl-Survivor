@@ -286,7 +286,30 @@ function drawChest(c, x, y) {
 // ---------- New monsters and generic bosses ----------
 function drawMonster(c, e, t, r, face) {
   const col = e.pc;
+  const pf = e.puff > 0 ? 1 + e.puff * 0.6 : 1;   // a little squash when it shoots
   switch (e.type) {
+    case 'spore': {   // Puffcap: a pink spotted mushroom that puffs rings of spores
+      c.fillStyle = '#f3e6d8'; c.beginPath(); c.roundRect(-r * 0.45, -r * 0.1, r * 0.9, r * 0.95, r * 0.3); c.fill();
+      c.save(); c.scale(pf, 1 / pf); c.fillStyle = col; c.beginPath(); c.ellipse(0, -r * 0.2, r * 1.05, r * 0.75, 0, Math.PI, 0); c.closePath(); c.fill();
+      c.fillStyle = '#fff4fa'; for (const [x, y, q] of [[-0.5, -0.55, 0.18], [0.15, -0.75, 0.15], [0.6, -0.4, 0.14]]) { c.beginPath(); c.arc(x * r, y * r, q * r, 0, TAU); c.fill(); } c.restore();
+      c.fillStyle = '#3a1a2a'; c.beginPath(); c.arc(-r * 0.2 + face, r * 0.3, 1.8, 0, TAU); c.arc(r * 0.2 + face, r * 0.3, 1.8, 0, TAU); c.fill();
+      c.fillStyle = '#ff8fb8'; c.beginPath(); c.arc(-r * 0.36, r * 0.48, 1.6, 0, TAU); c.arc(r * 0.36, r * 0.48, 1.6, 0, TAU); c.fill(); break; }
+    case 'cupcake': {   // Cupcake Popper: frosting swirl with a cherry that fires sprinkles
+      c.fillStyle = '#d9a066'; c.beginPath(); c.moveTo(-r * 0.8, -r * 0.05); c.lineTo(r * 0.8, -r * 0.05); c.lineTo(r * 0.6, r * 0.85); c.lineTo(-r * 0.6, r * 0.85); c.closePath(); c.fill();
+      c.strokeStyle = '#b07a44'; c.lineWidth = 1.2; c.beginPath(); for (let i = -2; i <= 2; i++) { c.moveTo(i * r * 0.28, 0); c.lineTo(i * r * 0.22, r * 0.8); } c.stroke();
+      c.save(); c.scale(1 / pf, pf); c.fillStyle = col; c.beginPath(); c.arc(-r * 0.4, -r * 0.2, r * 0.45, 0, TAU); c.arc(r * 0.4, -r * 0.2, r * 0.45, 0, TAU); c.arc(0, -r * 0.55, r * 0.55, 0, TAU); c.fill();
+      c.fillStyle = '#ff3f6a'; c.beginPath(); c.arc(0, -r * 1.1, r * 0.22, 0, TAU); c.fill(); c.restore();
+      for (let i = 0; i < 5; i++) { c.fillStyle = ['#9ff3e0', '#fff2a8', '#c9a6ff'][i % 3]; c.fillRect(-r * 0.6 + i * r * 0.3, -r * 0.45 + (i % 2) * 4, 3, 1.5); }
+      c.fillStyle = '#3a2244'; c.beginPath(); c.arc(-r * 0.25 + face, r * 0.3, 1.8, 0, TAU); c.arc(r * 0.25 + face, r * 0.3, 1.8, 0, TAU); c.fill(); break; }
+    case 'cuckoo': {   // Cuckoo Gunner: a wind-up clock bird with a little brass beak
+      const f = Math.sin(t * 14 + e.ph);
+      c.fillStyle = '#5a6a7a'; c.beginPath(); c.ellipse(-r * 0.8, -r * 0.1, r * 0.6, r * (0.3 + 0.2 * f), -0.5, 0, TAU); c.ellipse(r * 0.8, -r * 0.1, r * 0.6, r * (0.3 + 0.2 * f), 0.5, 0, TAU); c.fill();
+      c.fillStyle = col; c.beginPath(); c.arc(0, 0, r * 0.8, 0, TAU); c.fill();
+      c.fillStyle = '#fff4e0'; c.beginPath(); c.arc(0, r * 0.15, r * 0.45, 0, TAU); c.fill();
+      c.strokeStyle = '#3a2a1a'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, r * 0.15); c.lineTo(0, -r * 0.1); c.moveTo(0, r * 0.15); c.lineTo(r * 0.2, r * 0.15); c.stroke();
+      c.fillStyle = '#d9a35b'; c.beginPath(); c.moveTo(face * r * 0.7, -r * 0.35); c.lineTo(face * r * (1.1 + 0.2 * (pf - 1)), -r * 0.25); c.lineTo(face * r * 0.7, -r * 0.15); c.fill();
+      c.fillStyle = '#1a2a3a'; c.beginPath(); c.arc(face * r * 0.35, -r * 0.4, 2, 0, TAU); c.fill();
+      c.strokeStyle = '#d9a35b'; c.lineWidth = 2; c.beginPath(); c.arc(0, -r * 1.05, r * 0.22, 0, TAU); c.stroke(); break; }
     case 'crab': c.fillStyle = col; c.beginPath(); c.ellipse(0, 0, r, r * 0.75, 0, 0, TAU); c.fill(); c.strokeStyle = col; c.lineWidth = 3; c.beginPath();
       for (const sd of [-1, 1]) { c.moveTo(sd * r * 0.8, 0); c.lineTo(sd * r * 1.4, -r * 0.5 + Math.sin(t * 8 + e.ph) * 3); } c.stroke();
       c.fillStyle = '#e6f6ff'; c.beginPath(); c.moveTo(-4, -r * 0.6); c.lineTo(0, -r * 1.3); c.lineTo(4, -r * 0.6); c.fill(); eyes(c, r, face, '#fff', '#1a1c3a'); break;

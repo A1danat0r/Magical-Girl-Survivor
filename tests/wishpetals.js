@@ -35,7 +35,8 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   await pg.evaluate(() => { localStorage.clear(); }); await load();
   r = await pg.evaluate(() => { const before = SAVE.gear.inv.length, o = settleRun({ win: true, stage: 0, night: 1, time: 630, kills: 800, coins: 5, bosses: 2, evos: 2, evoIds: [], fusionIds: [], hpFrac: 0.8, girl: 'stella' });
     return { petals: o.petals, lines: o.petalLines, total: SAVE.petals, gear: SAVE.gear.inv.length - before }; });
-  ok('a Night 1 clear pays petals (2 bosses, clear, time, 3 new stars) and no gear', r.petals === 43 && r.total === 63 && r.gear === 0, r);
+  const daily = (r.lines.find(l => l[0] === 'Daily wish') || [0, 0])[1];   // the daily wish can land on this run, depending on the date
+  ok('a Night 1 clear pays petals (2 bosses, clear, time, 3 new stars) and no gear', r.petals - daily === 43 && r.total - daily === 63 && r.gear === 0, r);
   r = await pg.evaluate(() => settleRun({ win: false, stage: 2, night: 4, time: 320, kills: 300, coins: 0, bosses: 1, evos: 0, evoIds: [], fusionIds: [], hpFrac: 0, girl: 'stella' }).petalLines);
   ok('a Night 4 loss after one boss still pays 16 boss petals', r.find(l => l[0] === 'Bosses')[1] === 16, r);
 

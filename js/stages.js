@@ -17,6 +17,12 @@ Object.assign(ETYPES, {
   fox:      { name: 'Shadow Fox',     hp: 16, spd: 76,  dmg: 9,  r: 13, xp: 1, pc: '#ff9f5a', beh: 'blink', flyer: true },
   lantern:  { name: 'Paper Lantern',  hp: 14, spd: 45,  dmg: 7,  r: 13, xp: 1, pc: '#ffd27a', beh: 'burst' },
   guardian: { name: 'Stone Guardian', hp: 80, spd: 30,  dmg: 18, r: 22, xp: 4, pc: '#a8a8b8', beh: 'tank' },
+  // Themed ranged foes (Build 12): every stage now has something that shoots, so you have to weave.
+  // Crystal Caverns keeps its Echo Wisps and Moonlit Shrine its Paper Lanterns (which burst into flames).
+  // max = most of that foe alive at once, so the shooting never piles up into a bullet wall.
+  spore:    { name: 'Puffcap',        hp: 18, spd: 40,  dmg: 7,  r: 14, xp: 2, pc: '#ff8fc8', beh: 'spore', max: 5 },
+  cupcake:  { name: 'Cupcake Popper', hp: 20, spd: 48,  dmg: 8,  r: 14, xp: 2, pc: '#ffb3d9', beh: 'lob', max: 8 },
+  cuckoo:   { name: 'Cuckoo Gunner',  hp: 16, spd: 84,  dmg: 7,  r: 13, xp: 2, pc: '#7ff0e0', beh: 'gunner', flyer: true, max: 8 },
   // Bosses: pat = attack patterns cycled in order
   mole:      { name: 'Prism Mole',             hp: 6000,  spd: 58, dmg: 22, r: 44, xp: 0, pc: '#9fd4ff', boss: true, pat: ['ring', 'dash', 'summon:crab'] },
   empress:   { name: 'Crystal Empress Opaline', hp: 24000, spd: 52, dmg: 30, r: 52, xp: 0, pc: '#bfe3ff', boss: true, final: true, pat: ['spiral', 'aimed', 'summon:golem', 'ring'] },
@@ -33,7 +39,7 @@ ETYPES.owl.pat = ['ring', 'dash']; ETYPES.queen.pat = ['spiral', 'summon:slime']
 const STAGES = [
   { id: 'grove', name: 'Starlit Grove', sub: 'Moonlit forest, glowing mushrooms', color: '#7be08a', gimmick: 'none',
     ground: { base: '#143a31', patch: '#1f5a48', grass: '#2c7a5c', decor: 'trees', fly: ['#e8ff9a', '#ffd6f0'] },
-    enemies: [['slime', 0, 5], ['bat', 50, 3], ['stump', 150, 2]], swarm: ['bat', 'slime'], mid: 'owl', boss: 'queen',
+    enemies: [['slime', 0, 5], ['bat', 50, 3], ['spore', 150, 0.7], ['stump', 150, 2]], swarm: ['bat', 'slime'], mid: 'owl', boss: 'queen',
     win: 'The grove is saved!' },
   { id: 'caverns', name: 'Crystal Caverns', sub: 'Shining crystals bounce your shots', color: '#9fd4ff', gimmick: 'crystals',
     ground: { base: '#1a1c3a', patch: '#2a3570', grass: '#3a4a8a', decor: 'crystals', fly: ['#bfe3ff', '#e6d0ff'] },
@@ -41,15 +47,15 @@ const STAGES = [
     win: 'The caverns sparkle again!' },
   { id: 'candy', name: 'Candy Cloud Kingdom', sub: 'Sticky candy slows you down', color: '#ff9ad5', gimmick: 'sticky',
     ground: { base: '#3a2244', patch: '#5a3366', grass: '#ff9ad5', decor: 'candy', fly: ['#fff2a8', '#b8f27a'] },
-    enemies: [['hopper', 0, 5], ['sour', 50, 3], ['knight', 150, 2]], swarm: ['hopper', 'sour'], mid: 'ogre', boss: 'baron',
+    enemies: [['hopper', 0, 5], ['sour', 50, 3], ['cupcake', 70, 2], ['knight', 150, 2]], swarm: ['hopper', 'sour'], mid: 'ogre', boss: 'baron',
     win: 'Sweet victory!' },
   { id: 'tower', name: 'Clockwork Tower', sub: 'Conveyor belts carry you along', color: '#e0b050', gimmick: 'conveyor',
     ground: { base: '#26222c', patch: '#3a3242', grass: '#5a4a3a', decor: 'gears', fly: ['#ffd27a', '#7ff0e0'] },
-    enemies: [['mouse', 0, 5], ['moth', 50, 3], ['sentry', 150, 1]], swarm: ['mouse', 'mouse'], mid: 'clockboss', boss: 'machinist',
+    enemies: [['mouse', 0, 5], ['moth', 50, 3], ['cuckoo', 70, 2], ['sentry', 150, 1]], swarm: ['mouse', 'mouse'], mid: 'clockboss', boss: 'machinist',
     win: 'The tower chimes in your honour!' },
   { id: 'shrine', name: 'Moonlit Shrine', sub: 'Moonbeams make you stronger', color: '#c79bff', gimmick: 'moonbeam',
     ground: { base: '#161a36', patch: '#262c58', grass: '#3a4a7a', decor: 'shrine', fly: ['#fff2c8', '#ffb3d9'] },
-    enemies: [['fox', 0, 4], ['lantern', 50, 3], ['guardian', 150, 2]], swarm: ['fox', 'lantern'], mid: 'foxes', boss: 'witch',
+    enemies: [['fox', 0, 4], ['lantern', 50, 3], ['guardian', 150, 2]], swarm: ['fox', 'lantern'], mid: 'foxes', boss: 'witch', far: 1.25,
     win: 'The eclipse is broken!' },
 ];
 
@@ -75,4 +81,27 @@ function terrainAt(tx, ty, gim) {
 function terrainNear(x, y, fn, gim) {
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const t = terrainAt(tx + i, ty + j, gim); if (t) fn(t); }
+}
+
+// Solid scenery: trees (Starlit Grove), lollipops (Candy Cloud Kingdom) and stone lanterns (Moonlit Shrine).
+// Positions come from the same tile hash the floor painter uses (drawGround/drawDecor in draw.js), so what
+// you see is exactly what blocks you. Each is a circle over the drawn trunk and canopy.
+function solidAt(tx, ty, dec) {
+  const h = k => hsh(tx, ty, k), bx = tx * TILE, by = ty * TILE;
+  if (dec === 'trees') return h(7) < 0.11 ? { x: bx + 40 + h(60) * (TILE - 80), y: by + 40 + h(61) * (TILE - 80) - 12, r: 30 } : null;
+  if (dec === 'candy') return h(4) < 0.22 ? { x: bx + h(30) * TILE, y: by + h(31) * TILE - 16, r: 18 } : null;
+  if (dec === 'shrine') return h(4) < 0.16 ? { x: bx + h(30) * TILE, y: by + h(31) * TILE - 14, r: 17 } : null;
+  return null;
+}
+function solidsNear(x, y, fn) {
+  const dec = STAGE.ground.decor; if (dec !== 'trees' && dec !== 'candy' && dec !== 'shrine') return;
+  const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const t = solidAt(tx + i, ty + j, dec); if (t) fn(t); }
+}
+// Push a circle (o.x, o.y, radius r) out of any solid it overlaps.
+function pushOutOfSolids(o, r) {
+  solidsNear(o.x, o.y, t => {
+    let ox = o.x - t.x, oy = o.y - t.y, d = Math.hypot(ox, oy);
+    if (d < 0.01) { o.x = t.x; o.y = t.y + t.r + r; return; }   // dead centre: step out toward the viewer
+    const m = t.r + r - d; if (m > 0) { o.x += ox / d * m; o.y += oy / d * m; } });
 }

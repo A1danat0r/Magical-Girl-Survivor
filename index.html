@@ -98,7 +98,9 @@
     <div class="pod">
       <canvas class="podcv" data-pod="gear"></canvas>
       <h3>Gear Pod</h3>
-      <small>Wands, outfits, ribbons and brooches.</small>
+      <small>Wishing for the weapon set</small>
+      <select id="gsFocus" aria-label="Weapon set to wish for"></select>
+      <small id="gsInfo" class="gsinfo"></small>
       <div class="row"><button class="big" data-pull="gear" data-n="1">Wish ×1 · ❀10</button><button class="toggle" data-pull="gear" data-n="10">Wish ×10 · ❀100</button></div>
       <small id="gearPity"></small>
       <details><summary>Odds and how it works</summary><div id="gearOdds" class="odds"></div></details>
@@ -126,6 +128,8 @@
   <h2>Settings</h2>
   <div class="row">
     <button id="practice" class="toggle" aria-pressed="false">Practice mode: off</button>
+    <button id="dnum2" class="toggle">Damage numbers: on</button>
+    <button id="ebar2" class="toggle">Enemy health bars: on</button>
   </div>
   <p id="saveOrigin" class="hint"></p>
   <h3>Backup</h3>
@@ -147,7 +151,8 @@
 </section>
 
 <section id="chest" class="ov hidden">
-  <h2>Treasure!</h2>
+  <canvas id="chestCv" aria-hidden="true"></canvas>
+  <h2 id="chestTitle">Treasure!</h2>
   <div id="chestList" class="cards"></div>
   <button id="chestOk" class="big">Collect</button>
 </section>
@@ -160,11 +165,14 @@
     <button id="shake" class="toggle">Screen shake: on</button>
     <button id="fx" class="toggle">Effects: full</button>
     <button id="buf" class="toggle">Buffered drawing: off</button>
+    <button id="dnum" class="toggle">Damage numbers: on</button>
+    <button id="ebar" class="toggle">Enemy health bars: on</button>
     <button id="quit" class="toggle">Give up run</button>
   </div>
   <p id="perf" class="hint"></p>
-  <h3>Evolution book</h3>
-  <div id="book" class="book"></div>
+  <div class="row ptabs"><button class="toggle" data-ptab="dmg">Weapon damage</button><button class="toggle" data-ptab="book">Evolution book</button></div>
+  <div id="pDmg" class="dmgtab"></div>
+  <div id="book" class="book hidden"></div>
 </section>
 
 <section id="end" class="ov hidden">
@@ -186,6 +194,7 @@
 <script src="js/weapons.js"></script>
 <script src="js/weapons2.js"></script>
 <script src="js/signature.js"></script>
+<script src="js/gearsets.js"></script>
 <script src="js/game.js"></script>
 <script src="js/gear.js"></script>
 <script src="js/summon.js"></script>
