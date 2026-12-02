@@ -125,14 +125,14 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('gear ×10 costs 100 and merge still works', r.n === 10 && r.petals === 400 && /Rare Ribbon/.test(r.merged), r);
   await pg.evaluate(() => showScreen('hub')); await pg.tap('#goGear'); await pg.waitForTimeout(300);
   await pg.tap('.slot[data-slot="wand"]'); await pg.waitForTimeout(100);
-  const tiles = await pg.$$('#gearInv .gi'); if (tiles.length > 1) await tiles[tiles.length - 1].tap(); await pg.waitForTimeout(150);
+  const tiles = await pg.$$('#gearInv .it'); if (tiles.length > 1) await tiles[tiles.length - 1].tap(); await pg.waitForTimeout(150);
   await pg.screenshot({ path: OUT + 'w-equip.png' });
   r = await pg.evaluate(() => ({ cmp: $('gearDetail').textContent.replace(/\s+/g, ' ').slice(0, 600), lvl: GEAR().inv.find(i => i.id === gearSel).lvl }));
   await pg.tap('#gearDetail button[data-act="up"]'); await pg.waitForTimeout(100);
   const lvl2 = await pg.evaluate(() => GEAR().inv.find(i => i.id === gearSel).lvl);
   ok('equipment screen compares and upgrades', /Worn|wearing/.test(r.cmp) && lvl2 === r.lvl + 1, { cmp: r.cmp, lvl: r.lvl, lvl2 });
   await pg.tap('#gearDetail button[data-act="equip"]').catch(() => {}); await pg.waitForTimeout(100);
-  await pg.tap('#gearTabs button[data-slot="brooch"]'); await pg.waitForTimeout(100);
+  await pg.tap('#gearTabs button[data-filter="brooch"]'); await pg.waitForTimeout(100);
   await pg.screenshot({ path: OUT + 'w-equip-brooch.png' });
 
   // 10. Summon animation, skip, reload safety

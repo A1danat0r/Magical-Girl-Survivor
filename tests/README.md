@@ -19,6 +19,7 @@ Chromium needs libnspr4, libnss3 and libasound, which are not installed system-w
 
 - `wishpetals.js` — Build 11: petals, both Wish Pods, odds and pity, stars and signature upgrades, the summon animation, save upgrade.
 - `build12.js` — Build 12: the chest + level-up freeze (and other simultaneous events), solid scenery, the six-charm cap, the weapon damage breakdown, the health bar on top, damage numbers and enemy health bars, the chest animation, all 28 weapon gear sets, the new ranged foes and the Moonlit Shrine spawn distance.
+- `build14.js` — Build 14: evolved orbital shot clearing (cooldown, mines and big orbs immune), the speed button beside pause, charm slot boxes, the new menus (Girls screen, stage start bar, gear grid with filters, 28 set icons, aligned Wish Pods, pickers, best-first results).
 - `build13.js` — Build 13: boss pools (5 minibosses and 5 main bosses per stage) and their patterns, 2x speed, level-up weapon and charm slots with evolution icons, missions and the Starlight Pass, the bestiary, developer options.
 
 Simulated-phone results are not real-device verification.

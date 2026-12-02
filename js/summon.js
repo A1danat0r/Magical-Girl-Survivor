@@ -83,35 +83,63 @@ function resultText(r) {
   return `${RARITY[r.rar].name} ${slotDef(r.slot).name}` + (r.set && GSET[r.set] ? ' · ' + GSET[r.set].name : '') + (r.salvaged ? ` · bag full, became ${r.dust} Stardust` : r.worn ? ' · now worn' : '');
 }
 
-// ---------- Wish Pods screen ----------
+// ---------- Wish Pods screen (Build 14: buttons line up across both pods; "wishing for" opens a picker) ----------
 function renderSummon() {
-  $('sumPetals').textContent = '❀ ' + SAVE.petals + ' Wish Petals';
+  $('sumPetals').textContent = '❀ ' + SAVE.petals.toLocaleString() + ' Wish Petals';
   $('sumDust').textContent = dust(SAVE.stardust);
   const f = focusGirl(), gi = girlInfo(f.id);
-  $('fName').textContent = f.name;
-  $('fInfo').textContent = gi.stars === 0 ? `Locked · ${gi.shards} / ${STAR_COST[0]} shards to join` : gi.stars >= MAX_STARS ? '10 stars! Her shards now become Stardust. Pick another girl.' : `${gi.stars} ★ · ${gi.shards} / ${STAR_COST[gi.stars]} shards to the next star`;
-  document.querySelectorAll('[data-pull]').forEach(b => { const n = +b.dataset.n; b.disabled = SAVE.petals < (n === 10 ? PULL10_COST : PULL_COST); });
-  $('charPity').textContent = `Full character guaranteed within ${CHAR_PITY - SAVE.pity.char} wishes · Epic bundle within ${CHAR_EPIC_PITY - SAVE.pity.charEpic}`;
+  $('fPick').innerHTML = `<canvas data-girl="${f.id}"></canvas><span><small>Wishing for</small><b>${f.name}</b><small>${gi.stars === 0 ? `Locked · ${gi.shards} / ${STAR_COST[0]}` : gi.stars >= MAX_STARS ? '10 stars: pick another' : `${gi.stars} ★ · ${gi.shards} / ${STAR_COST[gi.stars]}`}</small></span>`;
+  drawPortraits($('fPick'));
   const gf = gearFocus(), GS = GSET[gf];
-  $('gsFocus').innerHTML = WEAPON_IDS.filter(id => GSET[id]).map(id => `<option value="${id}"${id === gf ? ' selected' : ''}>${esc(GSET[id].name)} · ${esc(WEAPONS[id].name)}</option>`).join('');
-  $('gsInfo').innerHTML = `<b>2 pieces:</b> ${esc(GS.two)}<br><b>4 pieces:</b> ${esc(GS.four)} +15% damage. <i>Worn now: ${gsCounts()[gf] || 0}/4</i>`;
-  $('gearPity').textContent = `Epic or better guaranteed within ${GEAR_EPIC_PITY - SAVE.pity.gearEpic} wishes · ×10 always has a Rare or better`;
+  $('gsPick').style.borderColor = WEAPONS[gf].color;
+  $('gsPick').innerHTML = `${ICONS.emblem(gf)}<span><small>Wishing for</small><b style="color:${WEAPONS[gf].color}">${esc(GS.name)}</b><small>${esc(WEAPONS[gf].name)} · ${gsCounts()[gf] || 0}/4 worn</small></span>`;
+  $('gsInfo').innerHTML = `<b style="color:${WEAPONS[gf].color}">${esc(GS.name)} set</b> (${esc(WEAPONS[gf].name)}). <b>2 pieces:</b> ${esc(GS.two)} <b>4 pieces:</b> ${esc(GS.four)} +15% damage.`;
+  document.querySelectorAll('[data-pull]').forEach(b => { const n = +b.dataset.n; b.disabled = SAVE.petals < (n === 10 ? PULL10_COST : PULL_COST); });
+  $('charPity').textContent = `Full girl within ${CHAR_PITY - SAVE.pity.char} wishes`;
+  $('gearPity').textContent = `Epic or better within ${GEAR_EPIC_PITY - SAVE.pity.gearEpic} wishes`;
   const names = ['3 shards', '6 shards', '12 shards', '25 shards', 'Full character'];
   $('charOdds').innerHTML = `<ul>${CHAR_ODDS.map((o, i) => `<li style="--c:${RARITY[o.rar].color}"><b>${RARITY[o.rar].name}</b> ${names[i]} · ${pct(o.p)}</li>`).join('')}</ul>
     <p>Half of all shard bundles go to the girl you are wishing for; the rest go to any girl still short of 10 stars. 10 shards bring a new girl into your team. Stars 2 to 5 cost ${STAR_COST.slice(1, 5).join(', ')} shards; stars 6 to 10 cost ${STAR_COST.slice(5).join(', ')}. Big signature upgrades arrive at 5, 7 and 10 stars.</p>
-    <p>A full character brings a new girl with ${FULL_NEW_BONUS} bonus shards (your wished-for girl first, if she is locked). If she is already with you it becomes ${FULL_DUP_SHARDS} shards. Shards for a girl at 10 stars become ${OVERFLOW_DUST} Stardust each, so nothing is wasted. ×10 costs ${PULL10_COST} and always includes an Epic or better bundle.</p>`;
+    <p>A full character brings a new girl with ${FULL_NEW_BONUS} bonus shards (your wished-for girl first, if she is locked). If she is already with you it becomes ${FULL_DUP_SHARDS} shards. Shards for a girl at 10 stars become ${OVERFLOW_DUST} Stardust each, so nothing is wasted. ×10 costs ${PULL10_COST} and always includes an Epic or better bundle. An Epic or better bundle comes at least every ${CHAR_EPIC_PITY} wishes (next within ${CHAR_EPIC_PITY - SAVE.pity.charEpic}).</p>`;
   $('gearOdds').innerHTML = `<ul>${gearOdds().map((p, i) => `<li style="--c:${RARITY[i].color}"><b>${RARITY[i].name}</b> ${pct(p)}</li>`).join('')}</ul>
-    <p>Each wish gives one piece for a random slot (wand, outfit, ribbon or brooch). Half of all pieces belong to the weapon set you are wishing for; the rest belong to a random weapon's set. Better pieces are worn automatically. Three of the same slot and rarity merge into the next rarity on the Gear screen.${fl('lucky') ? ' Lucky Sprout is improving these odds.' : ''}</p>`;
+    <p>Each wish gives one piece for a random slot (wand, outfit, ribbon or brooch). Half of all pieces belong to the weapon set you are wishing for; the rest belong to a random weapon's set. Better pieces are worn automatically. Three of the same slot and rarity merge into the next rarity on the Gear screen. ×10 always has a Rare or better.${fl('lucky') ? ' Lucky Sprout is improving these odds.' : ''}</p>`;
   const lp = SAVE.lastPull;
   $('sumLast').innerHTML = lp ? `<b>Last wish (${lp.pod === 'char' ? 'Character' : 'Gear'} Pod):</b> ${lp.res.map(r => `<span style="color:${RARITY[r.rar].color}">${esc(resultText(r))}</span>`).join(' · ')}` : '';
 }
-$('gsFocus').addEventListener('change', e => { if (GSET[e.target.value]) { SAVE.gearFocus = e.target.value; writeSave(); renderSummon(); } });
-$('fPrev').addEventListener('click', () => { const i = CHARS.indexOf(focusGirl()); SAVE.focus = CHARS[(i + CHARS.length - 1) % CHARS.length].id; writeSave(); renderSummon(); });
-$('fNext').addEventListener('click', () => { const i = CHARS.indexOf(focusGirl()); SAVE.focus = CHARS[(i + 1) % CHARS.length].id; writeSave(); renderSummon(); });
+$('oddsBtn').addEventListener('click', () => { const h = $('oddsBox').classList.toggle('hidden'); $('oddsBtn').setAttribute('aria-expanded', !h); if (!h) $('oddsBox').scrollIntoView({ behavior: 'smooth' }); });
 document.querySelectorAll('[data-pull]').forEach(b => b.addEventListener('click', () => {
   Snd.init(); const res = doPull(b.dataset.pull, +b.dataset.n); if (!res) return;
   renderSummon(); playSummon(b.dataset.pull, res);
 }));
+
+// ---------- Picker: the girl or weapon set a pod wishes for ----------
+let pickKind = 'girl';
+$('fPick').addEventListener('click', () => { pickKind = 'girl'; showScreen('picker'); });
+$('gsPick').addEventListener('click', () => { pickKind = 'set'; showScreen('picker'); });
+function renderPicker() {
+  if (pickKind === 'girl') {
+    const f = focusGirl();
+    $('pickTitle').textContent = 'Wish for which girl?';
+    $('pickHint').textContent = 'Half of all shard bundles from the Character Pod go to her.';
+    $('pickList').className = 'gGrid';
+    $('pickList').innerHTML = CHARS.map(c => { const g = girlInfo(c.id), l = g.stars === 0;
+      return `<button class="ch${c === f ? ' sel' : ''}${l ? ' locked' : ''}" data-pick="${c.id}"><canvas data-girl="${c.id}" ${l ? 'data-lock="1"' : ''}></canvas><b>${l ? '???' : c.name}</b>` +
+        `<span>${l ? `Locked · ${g.shards} / ${STAR_COST[0]}` : g.stars >= MAX_STARS ? '10 stars' : `${g.stars} ★ · ${g.shards} / ${STAR_COST[g.stars]}`}</span></button>`; }).join('');
+    drawPortraits($('pickList'));
+  } else {
+    const gf = gearFocus(), cnt = gsCounts();
+    $('pickTitle').textContent = 'Choose a set';
+    $('pickHint').textContent = 'Half of all Gear Pod pieces come from the set you pick. Each weapon has its own set and icon.';
+    $('pickList').className = 'setGrid';
+    $('pickList').innerHTML = WEAPON_IDS.filter(id => GSET[id]).map(id => `<button class="setT${id === gf ? ' sel' : ''}" data-pick="${id}" style="--c:${WEAPONS[id].color}">${ICONS.emblem(id)}<b>${esc(GSET[id].name)}</b><span>${esc(WEAPONS[id].name)}</span>${cnt[id] ? `<small>${cnt[id]}/4 worn</small>` : ''}</button>`).join('');
+  }
+}
+$('pickList').addEventListener('click', e => {
+  const b = e.target.closest('[data-pick]'); if (!b) return; const id = b.dataset.pick;
+  if (pickKind === 'girl') SAVE.focus = id; else if (GSET[id]) SAVE.gearFocus = id;
+  writeSave(); Snd.init(); Snd.play('pick'); showScreen('summon');
+});
+$('pickBack').addEventListener('click', () => showScreen('summon'));
 
 // ---------- Pod drawing ----------
 function drawPod(c, pod, x, y, s, energy, col, t, shakeAmp) {
@@ -161,14 +189,19 @@ function playSummon(pod, res) {
 }
 function sfxEnd() { if (!SFX) return; SFX.phase = 'done'; showSumResults(); }
 function showSumResults() {
-  const s = SFX; $('sumSkip').classList.add('hidden');
-  $('sumRes').innerHTML = `<h2>${s.full ? (s.full.isNew ? charName(s.full.girl) + ' joins you!' : 'Full character!') : 'Your wish'}</h2><div class="sumgrid">` +
-    s.res.map((r, i) => `<div class="sumtile" style="--c:${RARITY[r.rar].color};--d:${s.rm ? 0 : i * 0.08}s">${r.pod === 'char' ? `<canvas width="96" height="96" data-girl="${r.girl}"></canvas>` : `<b>${G(slotDef(r.slot).g)}</b>`}<span>${esc(resultText(r))}</span><small>${RARITY[r.rar].name}</small></div>`).join('') +
-    `</div><p class="hint">Saved. ❀ ${SAVE.petals} Wish Petals left.</p><div class="row"><button id="sumAgain" class="toggle" ${SAVE.petals < PULL_COST ? 'disabled' : ''}>Wish again ×1</button><button id="sumOk" class="big">Continue</button></div>`;
+  const s = SFX, n = s.res.length, cost = n === 10 ? PULL10_COST : PULL_COST; $('sumSkip').classList.add('hidden');
+  const res = s.res.slice().sort((a, b) => b.rar - a.rar);   // best first (Build 14)
+  const tile = (r, i) => `<div class="sumtile${i === 0 && n > 1 && r.rar >= 3 ? ' full' : ''}" style="--c:${RARITY[r.rar].color};--d:${s.rm ? 0 : i * 0.08}s"><span class="rl">${RARITY[r.rar].name}</span>` +
+    (r.pod === 'char' ? `<canvas data-girl="${r.girl}"></canvas><b class="nm">${charName(r.girl)}</b>` : `${ICONS.item(r.slot, r.set, 76)}<b class="nm">${slotDef(r.slot).name}</b>`) +
+    (r.pod === 'char' ? `<span>${r.full ? (r.isNew ? 'joins you!' : '+' + r.shards + ' shards') : '+' + r.shards + ' shards'}${r.joined ? ' · joins you!' : ''}${r.dust ? ' · ✦ ' + r.dust : ''}</span>`
+      : `<span style="color:${WEAPONS[r.set] ? WEAPONS[r.set].color : '#fff'}">${r.set && GSET[r.set] ? esc(GSET[r.set].name) : ''}</span><small>${r.salvaged ? 'bag full: ✦ ' + r.dust : r.worn ? 'now worn' : ''}</small>`) + `</div>`;
+  $('sumRes').innerHTML = `<h2>${s.full ? (s.full.isNew ? charName(s.full.girl) + ' joins you!' : 'Full character!') : 'Your wish'}</h2><p class="sub">${s.pod === 'char' ? 'Character Pod' : 'Gear Pod'} · ×${n}</p><div class="sumgrid${n > 1 ? '' : ' one'}">` +
+    res.map(tile).join('') +
+    `</div><p class="hint">Saved. ❀ ${SAVE.petals} Wish Petals left.</p><div class="row2"><button id="sumAgain" class="toggle" ${SAVE.petals < cost ? 'disabled' : ''}>Wish again ×${n}<br><small>❀ ${cost}</small></button><button id="sumOk" class="big">Continue</button></div>`;
   $('sumRes').classList.remove('hidden');
-  $('sumRes').querySelectorAll('canvas[data-girl]').forEach(cv => { const c = cv.getContext('2d'); drawGirl(c, 48, 66, 2, CHARS.find(ch => ch.id === cv.dataset.girl), 0, 1, false); });
+  drawPortraits($('sumRes'));
   $('sumOk').onclick = () => { $('summonFx').classList.add('hidden'); SFX = null; showScreen('summon'); };
-  $('sumAgain').onclick = () => { const pod = s.pod, r = doPull(pod, 1); if (r) { renderSummon(); playSummon(pod, r); } };
+  $('sumAgain').onclick = () => { const pod = s.pod, r = doPull(pod, n); if (r) { renderSummon(); playSummon(pod, r); } };
 }
 $('sumSkip').addEventListener('click', e => { e.stopPropagation(); sfxEnd(); });
 $('sfx').addEventListener('click', () => { if (SFX && SFX.phase === 'pose' && SFX.t > 0.8) sfxEnd(); });

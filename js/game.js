@@ -1,5 +1,5 @@
 // Core loop: state, input, spawning, combat systems, rendering, HUD and menus.
-const BUILD = 'Build 13 (Boss pools, missions and the Starlight Pass)';
+const BUILD = 'Build 14 (New menus, Girls screen, gear grid and set icons)';
 const cv = document.getElementById('c'), screenCtx = cv.getContext('2d', { alpha: false });
 let ctx = screenCtx;   // the drawing target; swapped to an off-screen buffer when buffered drawing is on   // opaque canvas: less compositor work on Android
 const $ = id => document.getElementById(id);
@@ -777,7 +777,6 @@ function drawHUD() {
   c.fillStyle = '#fff'; c.textBaseline = 'top'; c.font = '600 18px Fredoka, sans-serif';
   c.textAlign = 'left'; c.fillText('Lv ' + P.lvl, 12, 16);
   c.textAlign = 'center'; const tm = Math.floor(T); c.fillText(String(Math.floor(tm / 60)).padStart(2, '0') + ':' + String(tm % 60).padStart(2, '0'), W / 2, 16);
-  if (fast2x) { c.font = '600 12px Fredoka, sans-serif'; c.fillStyle = '#ffe27a'; c.fillText('2× speed', W / 2, 38); c.fillStyle = '#fff'; }
   c.font = '12px Fredoka, sans-serif'; c.textAlign = 'right'; c.fillStyle = STAGE.color; c.fillText(STAGE.name + ' · Night ' + RUN.night, W - 12, 66); c.fillStyle = '#fff'; c.fillText(kills + ' defeated · ' + coins + ' coins', W - 12, 82);
   // weapon and charm slots
   let x = 12, y = 42; const s = 30;
@@ -793,12 +792,18 @@ function drawHUD() {
     x += s + 4;
   }
   x = 12; y += s + 4;
-  for (const id in P.pas) {
-    const d = PASSIVES[id];
-    c.fillStyle = 'rgba(20,8,40,.6)'; c.beginPath(); c.arc(x + 11, y + 11, 11, 0, TAU); c.fill();
-    c.fillStyle = d.color; c.font = '13px Fredoka, sans-serif'; c.fillText(G(d.g), x + 11, y + 11);
-    c.fillStyle = '#fff'; c.font = '600 9px Fredoka, sans-serif'; c.fillText(P.pas[id], x + 20, y + 20);
-    x += 26;
+  {   // charm slots (Build 14): six boxes like the weapon slots, empty ones dashed so free room is clear
+    const ids = Object.keys(P.pas);
+    for (let i = 0; i < MAX_CHARMS; i++) {
+      const id = ids[i], d = id && PASSIVES[id];
+      c.fillStyle = 'rgba(20,8,40,.6)'; c.beginPath(); c.roundRect(x, y, s, s, 8); c.fill();
+      if (d) {
+        c.strokeStyle = d.color; c.lineWidth = 1.5; c.stroke();
+        c.fillStyle = d.color; c.font = '16px Fredoka, sans-serif'; c.fillText(G(d.g), x + s / 2, y + s / 2 - 1);
+        c.fillStyle = '#fff'; c.font = '600 10px Fredoka, sans-serif'; c.fillText(P.pas[id], x + s - 5, y + s - 5);
+      } else { c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 1; c.setLineDash([3, 3]); c.stroke(); c.setLineDash([]); }
+      x += s + 4;
+    }
   }
   // transformation meter
   { const mw = 120, mx = 12, my = H - 30; c.fillStyle = 'rgba(20,8,40,.65)'; c.beginPath(); c.roundRect(mx, my, mw, 12, 6); c.fill();
@@ -1059,10 +1064,11 @@ function syncToggles() {
   for (const id of ['ebar', 'ebar2']) { const b = $(id); if (b) { b.textContent = 'Enemy health bars: ' + (enemyBars ? 'on' : 'off'); b.setAttribute('aria-pressed', enemyBars); } }
   for (const id of ['saver', 'saver2']) { const b = $(id); if (b) { b.textContent = 'Phone saver: ' + (phoneSaver ? 'on' : 'off'); b.setAttribute('aria-pressed', phoneSaver); } }
   for (const id of ['speed', 'speed2']) { const b = $(id); if (b) { b.textContent = 'Game speed: ' + (fast2x ? '2×' : '1×'); b.setAttribute('aria-pressed', fast2x); } }
+  $('sbtn').textContent = fast2x ? '2×' : '1×'; $('sbtn').setAttribute('aria-pressed', fast2x);
 }
 for (const id of ['dnum', 'dnum2']) $(id).addEventListener('click', () => setDmgNums(!dmgNums));
 for (const id of ['ebar', 'ebar2']) $(id).addEventListener('click', () => setEnemyBars(!enemyBars));
-for (const id of ['speed', 'speed2']) $(id).addEventListener('click', () => setFast(!fast2x));
+for (const id of ['speed', 'speed2', 'sbtn']) $(id).addEventListener('click', () => setFast(!fast2x));   // sbtn: beside pause during a run (Build 14)
 for (const id of ['saver', 'saver2']) $(id).addEventListener('click', () => setSaver(!phoneSaver));
 // Pause menu tabs: weapon damage breakdown, and the evolution book.
 let pauseTab = 'dmg';
@@ -1176,7 +1182,7 @@ function frame(now) {
   else if (state === 'evolve') { updateEvolve(rdt); updateParts(rdt); }
   else if (state === 'chest') chestTick(rdt);
   render();
-  if (screen === 'menu' && (portraitT += rdt) > 0.05) { portraitT = 0; drawPortraits(); }
+  if (screen === 'menu' && (portraitT += rdt) > 0.05) { portraitT = 0; drawPortraits($('menu')); }
   if (screen === 'gearScreen' && typeof screenTickGear === 'function') screenTickGear();
   if (screen === 'summon' && typeof screenTickSummon === 'function') screenTickSummon();
   requestAnimationFrame(frame);

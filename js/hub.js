@@ -1,82 +1,116 @@
 // Home screens: hub, stage select, girl select with talents, Wish Garden, records, settings.
-const SCREENS = ['hub', 'stages', 'menu', 'garden', 'gearScreen', 'summon', 'records', 'settings', 'missionsScreen', 'bestiary'];
-let screen = 'hub', selStage = 0, selNight = 1;
+const SCREENS = ['hub', 'stages', 'menu', 'garden', 'gearScreen', 'summon', 'records', 'settings', 'missionsScreen', 'bestiary', 'picker'];
+let screen = 'hub', selStage = 0, selNight = 1, girlsFrom = 'hub';
 function hideScreens() { for (const id of SCREENS) $(id).classList.add('hidden'); screen = null; }
 function showScreen(id) {
   hideScreens(); screen = id; $(id).classList.remove('hidden'); $(id).scrollTop = 0;
-  ({ hub: renderHub, stages: renderStages, menu: renderGirls, garden: renderGarden, records: renderRecords, settings: renderSettings, gearScreen: renderGear, summon: renderSummon, missionsScreen: renderMissions, bestiary: renderBestiary })[id]();
+  ({ hub: renderHub, stages: renderStages, menu: renderGirls, garden: renderGarden, records: renderRecords, settings: renderSettings, gearScreen: renderGear, summon: renderSummon, missionsScreen: renderMissions, bestiary: renderBestiary, picker: renderPicker })[id]();
 }
 const dust = n => '✦ ' + n.toLocaleString() + ' Stardust';
-
-function renderHub() {
-  $('hubDust').textContent = dust(SAVE.stardust); $('hubPetals').textContent = '❀ ' + SAVE.petals + ' Wish Petals';
-  $('hubBest').textContent = 'Best: Night ' + SAVE.records.bestNight + ', ' + STAGES[SAVE.records.bestStage].name;
-  const M = missions(), dd = M.daily.filter(m => m.done).length, wd = M.weekly.filter(m => m.done).length, n = claimable();
-  $('hubDaily').innerHTML = `<b>Missions</b> daily ${dd} / ${M.daily.length} · weekly ${wd} / ${M.weekly.length} · Pass tier ${passTier()}` + (n ? ` <small class="hl">${n} pass reward${n > 1 ? 's' : ''} to claim!</small>` : '');
-  if (!saveOK) $('hubDaily').innerHTML += '<br><small>This browser is not keeping saves. Use Settings to copy a backup code.</small>';
+const locked = ch => !owned(ch.id);
+const starStr = n => '★'.repeat(n) + '☆'.repeat(MAX_STARS - n);
+// The chosen girl is remembered in the save (Build 14), so Play goes straight to the stages with her.
+function chosenGirl() { if (!CHARS[charIdx] || locked(CHARS[charIdx])) charIdx = Math.max(0, CHARS.findIndex(c => !locked(c))); return CHARS[charIdx]; }
+function chooseGirl(i) { if (!CHARS[i] || locked(CHARS[i])) return; charIdx = i; SAVE.girl = CHARS[i].id; writeSave(); }
+{ const i = CHARS.findIndex(c => c.id === SAVE.girl); if (i >= 0) charIdx = i; }
+// A girl drawn on a small canvas: portraits on the Girls screen, the "playing as" cards and the Wish Pods.
+function drawPortraits(root) {
+  root.querySelectorAll('canvas[data-girl]').forEach(cv => {
+    const w = cv.clientWidth || 64, dpr = maxDPR(); if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(w * dpr); }
+    const c = cv.getContext('2d'), ch = CHARS.find(x => x.id === cv.dataset.girl); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, w);
+    if (cv.dataset.lock) c.filter = 'brightness(0) opacity(.5)';
+    glowAt(c, w / 2, w * 0.45, w * 0.42, ch.trim, 0.25); drawGirl(c, w / 2, w * 0.68, w / 46, ch, realT, 1, false); c.filter = 'none';
+  });
+}
+function girlChip(slim) {
+  const ch = chosenGirl(), gi = girlInfo(ch.id);
+  return `<canvas data-girl="${ch.id}"></canvas><span><b>${ch.name}</b><small>${starStr(gi.stars)}</small>` +
+    (slim ? '<small class="dim">Tap to change</small>' : `<small class="dim">${ch.role} · ${esc(WEAPONS[ch.weapon].name)}</small>`) + `</span>` + (slim ? '' : '<span class="toggle">Change</span>');
 }
 
+function renderHub() {
+  $('hubDust').textContent = dust(SAVE.stardust); $('hubPetals').textContent = '❀ ' + SAVE.petals.toLocaleString() + ' Wish Petals';
+  $('hubBest').textContent = 'Best: Night ' + SAVE.records.bestNight + ', ' + STAGES[SAVE.records.bestStage].name;
+  $('hubGirl').innerHTML = girlChip(false); drawPortraits($('hubGirl'));
+  const M = missions(), n = claimable();
+  const row = m => { const f = Math.min(1, m.prog / m.n);
+    return `<div class="mline${m.done ? ' done' : ''}"><b>${esc(MISSION_KINDS[m.k].text(m.n))}</b><span>${m.done ? 'Done' : Math.min(m.prog, m.n).toLocaleString() + ' / ' + m.n.toLocaleString()}</span><i>${m.done ? '✓' : ''}</i><span class="mbar"><i style="width:${f * 100}%"></i></span></div>`; };
+  $('hubDaily').innerHTML = `<h3>Today's missions <small>See all ›</small></h3>` + M.daily.map(row).join('') +
+    (n ? `<p class="hl">${n} Starlight Pass reward${n > 1 ? 's' : ''} to claim!</p>` : '') +
+    (!saveOK ? '<p class="hl">This browser is not keeping saves. Use Settings to copy a backup code.</p>' : '');
+  $('mBadge').textContent = n; $('mBadge').classList.toggle('hidden', !n); $('goMissions').classList.toggle('hot', !!n);
+}
+
+// Stage select (Build 14): tap a stage to choose it, then Start with the girl shown in the bar.
 function renderStages() {
   selNight = clamp(selNight, 1, SAVE.maxNight);
+  if (!stageOpen(selNight, selStage)) selStage = 0;
   $('nLabel').textContent = 'Night ' + selNight;
   $('nPrev').disabled = selNight <= 1; $('nNext').disabled = selNight >= SAVE.maxNight;
   const tw = twistsFor(selNight);
-  $('nTwists').textContent = tw.length ? 'Twists: ' + tw.map(t => TWISTS[t].name + ' (' + TWISTS[t].desc.toLowerCase() + ')').join(' · ') : 'Night 1: no twists yet. Clear all five stages to start Night 2.';
+  $('nTwists').innerHTML = tw.length ? '<b>Twists:</b> ' + tw.map(t => esc(TWISTS[t].name) + ' (' + esc(TWISTS[t].desc.toLowerCase()) + ')').join(' · ') : 'Night 1: no twists yet. Clear all five stages to start Night 2.';
   $('stageList').innerHTML = STAGES.map((st, i) => {
     const open = stageOpen(selNight, i), stars = SAVE.stars[starKey(selNight, i)] || 0, best = SAVE.records.fastest[i];
-    return `<button class="stage${open ? '' : ' locked'}" data-i="${i}" ${open ? '' : 'disabled'} style="--c:${st.color}">
-      <span class="num">${i + 1}</span><span class="tx"><b>${st.name}</b><span>${open ? esc(st.sub) : 'Clear ' + esc(STAGES[Math.max(0, i - 1)].name) + ' to open'}</span>
-      <small>${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}${best ? ' · best ' + Math.floor(best / 60) + ':' + String(best % 60).padStart(2, '0') : ''}</small></span></button>`;
+    return `<button class="stage${open ? '' : ' locked'}${open && i === selStage ? ' pick' : ''}" data-i="${i}" ${open ? '' : 'disabled'} aria-pressed="${open && i === selStage}" style="--c:${st.color}">
+      <span class="num">${i + 1}</span><span class="tx"><b>${st.name}</b><span>${open ? esc(st.sub) : 'Clear ' + esc(STAGES[Math.max(0, i - 1)].name) + ' to open'}</span></span>
+      <span class="stRight"><small>${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</small><span>${best ? 'Best ' + Math.floor(best / 60) + ':' + String(best % 60).padStart(2, '0') : 'Best –'}</span></span></button>`;
   }).join('');
+  $('stGirl').innerHTML = girlChip(true); drawPortraits($('stGirl'));
 }
 $('nPrev').addEventListener('click', () => { selNight--; renderStages(); });
 $('nNext').addEventListener('click', () => { selNight++; renderStages(); });
-$('stageList').addEventListener('click', e => { const b = e.target.closest('.stage'); if (!b || b.disabled) return; selStage = +b.dataset.i; showScreen('menu'); });
+$('stageList').addEventListener('click', e => { const b = e.target.closest('.stage'); if (!b || b.disabled) return; selStage = +b.dataset.i; Snd.play('pick'); renderStages(); });
+$('start').addEventListener('click', () => { if (stageOpen(selNight, selStage) && !locked(chosenGirl())) startGame(); });
 
-const locked = ch => !owned(ch.id);
-const starStr = n => '★'.repeat(n) + '☆'.repeat(MAX_STARS - n);
+// Girls screen (Build 14): every girl in a grid, then the one being looked at: her stars, signature upgrades and talents together.
+let girlView = 0;
+const openGirls = from => { girlsFrom = from; girlView = CHARS.indexOf(chosenGirl()); showScreen('menu'); };
+$('stGirl').addEventListener('click', () => openGirls('stages'));
+$('hubGirl').addEventListener('click', () => openGirls('hub'));
+$('goGirls').addEventListener('click', () => openGirls('hub'));
 function renderGirls() {
-  if (locked(CHARS[charIdx])) charIdx = 0;
-  $('menuStage').textContent = STAGES[selStage].name + ' · Night ' + selNight;
-  $('chars').innerHTML = CHARS.map((ch, i) => {
-    const gi = girlInfo(ch.id), lk = locked(ch);
-    return `<button class="ch${i === charIdx ? ' sel' : ''}${lk ? ' locked' : ''}" data-i="${i}" ${lk ? 'disabled' : ''}><canvas width="152" height="152"></canvas><b>${ch.name}</b>` +
-      (lk ? `<span>Locked · ${gi.shards} / ${STAR_COST[0]} shards</span><small>Wish for her in the Character Pod</small>` : `<span class="stars">${starStr(gi.stars)}</span><span>${ch.role} · ${WEAPONS[ch.weapon].name}</span><small>${ch.bonus}</small>`) + `</button>`;
-  }).join('');
-  drawPortraits(); renderTalents();
-}
-function drawPortraits() {
-  document.querySelectorAll('.ch canvas').forEach((cnv, i) => {
-    const c = cnv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 152, 152);
-    c.globalAlpha = locked(CHARS[i]) ? 0.35 : 1; drawGirl(c, 76, 98, 3, CHARS[i], realT, 1, false); c.globalAlpha = 1;
-  });
-}
-function renderTalents() {
-  const ch = CHARS[charIdx], gi = girlInfo(ch.id), S = SIG[ch.id], sb = starBonus(gi.stars), next = gi.stars < MAX_STARS ? STAR_COST[gi.stars] : 0;
-  $('starPanel').innerHTML = `<b>${ch.name} ${starStr(gi.stars)}</b> <small>Stars add +${Math.round(sb.dmg * 100)}% damage and +${sb.hp} health now.</small>` +
+  const vi = girlView, ch = CHARS[vi], gi = girlInfo(ch.id), lk = locked(ch), W_ = WEAPONS[ch.weapon];
+  $('girlsDust').textContent = dust(SAVE.stardust);
+  $('chars').innerHTML = CHARS.map((c, i) => { const g = girlInfo(c.id), l = locked(c);
+    return `<button class="ch${i === vi ? ' view' : ''}${i === charIdx ? ' sel' : ''}${l ? ' locked' : ''}" data-i="${i}" aria-pressed="${i === vi}"><canvas data-girl="${c.id}" ${l ? 'data-lock="1"' : ''}></canvas><b>${l ? '???' : c.name}</b>` +
+      (l ? `<span>${g.shards} / ${STAR_COST[0]} shards</span><span class="sh"><i style="width:${Math.min(100, g.shards / STAR_COST[0] * 100)}%"></i></span>` : `<span class="stars">${starStr(g.stars)}</span><span>${c.role}</span>`) + `</button>`; }).join('');
+  $('girlHero').style.setProperty('--c', W_.color);
+  $('girlHero').innerHTML = `<div class="hero"><canvas data-girl="${ch.id}" ${lk ? 'data-lock="1"' : ''}></canvas><div><b>${lk ? '???' : ch.name}</b><span class="stars">${starStr(gi.stars)}</span>` +
+    (lk ? `<p>Not with you yet: ${gi.shards} / ${STAR_COST[0]} shards. Wish for her in the Character Pod.</p>` : `<p>${ch.role}</p><p class="wp">${G(W_.g)} ${esc(W_.name)}</p><p class="bonus">${ch.bonus}</p>`) + `</div></div>`;
+  const S = SIG[ch.id], sb = starBonus(gi.stars), next = gi.stars < MAX_STARS ? STAR_COST[gi.stars] : 0;
+  $('starPanel').innerHTML = `<h3>Stars <small>+${Math.round(sb.dmg * 100)}% damage · +${sb.hp} health</small></h3>` +
     `<div class="shardbar"><i style="width:${next ? Math.min(100, gi.shards / next * 100) : 100}%"></i><span>${gi.stars >= MAX_STARS ? 'Max stars!' : gi.shards + ' / ' + next + ' shards to ' + (gi.stars + 1) + ' ★'}</span></div>` +
-    `<div class="row"><button id="starUp" class="toggle" ${canStarUp(ch.id) ? '' : 'disabled'}>${gi.stars >= MAX_STARS ? 'All 10 stars' : 'Star up'}</button></div>` +
-    `<div class="sigs">${S.tiers.map((tr, i) => `<div class="sig${gi.stars >= SIG_AT[i] ? ' on' : ''}"><b>${SIG_AT[i]} ★ ${tr[0]}</b><span>${tr[1]}</span></div>`).join('')}<small>Signature upgrades work only on ${esc(WEAPONS[ch.weapon].name)} in ${ch.name}'s hands.</small></div>`;
-  $('talents').innerHTML = `<b>${ch.name}'s talents</b> <small>${dust(SAVE.stardust)}</small><div class="row">` + TALENTS.map(t => {
-    const own = tal(ch.id, t.id);
-    return `<button class="toggle tal" data-t="${t.id}" ${own || SAVE.stardust < t.cost ? 'disabled' : ''} aria-pressed="${!!own}">${t.name}: ${t.desc} · ${own ? 'owned' : t.cost}</button>`;
-  }).join('') + '</div>';
+    `<div class="row"><button id="starUp" class="toggle" ${canStarUp(ch.id) ? '' : 'disabled'}>${gi.stars >= MAX_STARS ? 'All 10 stars' : 'Star up'}</button><button id="wishHer" class="toggle">Wish for her ›</button></div>`;
+  $('sigPanel').innerHTML = `<h3>Signature upgrades <small>${esc(W_.name)} only</small></h3><div class="sigTrack">` +
+    S.tiers.map((tr, i) => `<div class="sig${gi.stars >= SIG_AT[i] ? ' on' : ''}"><em>${SIG_AT[i]} ★</em><span><b>${tr[0]}</b><br>${tr[1]}</span></div>`).join('') + `</div>`;
+  $('talents').innerHTML = `<h3>Talents <small>${dust(SAVE.stardust)}</small></h3>` + TALENTS.map(t => { const own = tal(ch.id, t.id);
+    return `<div class="talRow"><span><b>${t.name}</b><small>${t.desc}</small></span><button class="toggle tal" data-t="${t.id}" aria-pressed="${!!own}" ${own || lk || SAVE.stardust < t.cost ? 'disabled' : ''}>${own ? '✓ Owned' : '✦ ' + t.cost}</button></div>`; }).join('');
+  const toStages = girlsFrom === 'stages';
+  $('choose1').textContent = lk ? 'Not with you yet' : vi !== charIdx ? 'Choose ' + ch.name : toStages ? 'Back to stages' : 'Chosen ✓';
+  $('choose1').disabled = lk || (vi === charIdx && !toStages); $('girlGear').disabled = lk;
+  drawPortraits($('menu'));
 }
-$('chars').addEventListener('click', e => {
-  const b = e.target.closest('.ch'); if (!b || b.disabled) return;
-  charIdx = +b.dataset.i; document.querySelectorAll('.ch').forEach((el, i) => el.classList.toggle('sel', i === charIdx)); renderTalents();
+$('chars').addEventListener('click', e => { const b = e.target.closest('.ch'); if (!b) return; girlView = +b.dataset.i; Snd.init(); Snd.play('pick'); renderGirls(); });
+$('starPanel').addEventListener('click', e => {
+  if (e.target.id === 'starUp' && starUp(CHARS[girlView].id)) { Snd.init(); Snd.play('evolve'); renderGirls(); }
+  if (e.target.id === 'wishHer') { SAVE.focus = CHARS[girlView].id; writeSave(); showScreen('summon'); }
 });
-$('starPanel').addEventListener('click', e => { if (e.target.id === 'starUp' && starUp(CHARS[charIdx].id)) { Snd.init(); Snd.play('evolve'); renderGirls(); } });
-$('talents').addEventListener('click', e => { const b = e.target.closest('.tal'); if (!b) return; if (buyTalent(CHARS[charIdx].id, TALENTS.find(t => t.id === b.dataset.t))) { Snd.init(); Snd.play('pick'); renderTalents(); } });
-$('start').addEventListener('click', () => { if (!locked(CHARS[charIdx])) startGame(); });
+$('talents').addEventListener('click', e => { const b = e.target.closest('.tal'); if (!b) return; if (buyTalent(CHARS[girlView].id, TALENTS.find(t => t.id === b.dataset.t))) { Snd.init(); Snd.play('pick'); renderGirls(); } });
+$('choose1').addEventListener('click', () => {
+  if (girlView !== charIdx) { chooseGirl(girlView); Snd.init(); Snd.play('pick'); }
+  if (girlsFrom === 'stages') showScreen('stages'); else renderGirls();
+});
+$('girlGear').addEventListener('click', () => { eqGirl = ownedGirls().indexOf(CHARS[girlView]); showScreen('gearScreen'); });
+document.querySelector('.back2').addEventListener('click', () => showScreen(girlsFrom === 'stages' ? 'stages' : 'hub'));
 
+// Wish Garden (Build 14): one row per flower, the bloom button on the right.
 function renderGarden() {
-  $('gDust').textContent = dust(SAVE.stardust) + ' · ' + totalStars() + ' stars';
+  $('gDust').textContent = dust(SAVE.stardust); $('gStars').textContent = '★ ' + totalStars() + ' stars';
   $('flowers').innerHTML = FLOWERS.map(f => {
     const l = fl(f.id), max = l >= f.max, need = f.stars && totalStars() < f.stars;
     const pips = Array.from({ length: f.max }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('');
-    return `<div class="flower" style="--c:${f.color}"><span class="ic">${G(f.g)}</span><span class="tx"><b>${f.name}</b><span>${f.desc}</span><span class="pips">${pips}</span></span>
-      <button class="toggle bloom" data-f="${f.id}" ${canBloom(f) ? '' : 'disabled'}>${max ? 'In full bloom' : need ? 'Needs ' + f.stars + ' stars' : 'Bloom · ' + bloomCost(f)}</button></div>`;
+    return `<div class="flower" style="--c:${f.color}"><span class="ic">${G(f.g)}</span><span class="tx"><b>${f.name}<small class="lvl">${l} / ${f.max}</small></b><span>${f.desc}</span><span class="pips">${pips}</span></span>
+      <button class="toggle bloom" data-f="${f.id}" ${canBloom(f) ? '' : 'disabled'}>${max ? 'Full<br>bloom' : need ? 'Needs<br>' + f.stars + ' ★' : 'Bloom<br>✦ ' + bloomCost(f)}</button></div>`;
   }).join('');
 }
 $('flowers').addEventListener('click', e => { const b = e.target.closest('.bloom'); if (!b) return; if (bloom(FLOWERS.find(f => f.id === b.dataset.f))) { Snd.init(); Snd.play('level'); renderGarden(); } });
@@ -147,5 +181,4 @@ $('goBestiary').addEventListener('click', () => showScreen('bestiary'));
 $('hubDaily').addEventListener('click', () => showScreen('missionsScreen'));
 $('goSettings').addEventListener('click', () => showScreen('settings'));
 document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () => showScreen('hub')));
-document.querySelector('.back2').addEventListener('click', () => showScreen('stages'));
 showScreen('hub');

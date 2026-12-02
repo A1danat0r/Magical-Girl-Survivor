@@ -3,6 +3,20 @@
 // paint anything that is not an ordinary projectile.
 const WEAPONS = {};
 function defW(id, o) { o.id = id; WEAPONS[id] = o; }
+// Build 14: the evolved orbital weapons (Rainbow Cyclone, Grinder Galaxy, and Spring Tempest through its ribbons) destroy
+// enemy shots they touch. Each orb clears at most one shot every half second; big splitting orbs and mines are immune.
+const ORB_CLEAR_CD = 0.5;
+const shotImmune = b => !!b.drag || b.split !== undefined;   // mines slow to a stop (drag); big orbs split later (split)
+function orbClear(w, i, x, y, r) {
+  const cd = w.clr || (w.clr = []); if ((cd[i] || 0) > T) return false;
+  for (const b of ebullets) {
+    if (b.dead || shotImmune(b) || (b.x - x) ** 2 + (b.y - y) ** 2 >= (r + b.r) ** 2) continue;
+    b.dead = true; cd[i] = T + ORB_CLEAR_CD; RUN.cleared = (RUN.cleared || 0) + 1;
+    for (let k = 0; k < 4; k++) { const a = Math.random() * TAU; part(b.x, b.y, Math.cos(a) * 90, Math.sin(a) * 90, 0.35, 3, b.color, 'star'); }
+    return true;
+  }
+  return false;
+}
 const cdv = b => b * P.cdMul * (P.trans > 0 ? 0.5 : 1);   // transformed: double attack speed
 const facing = () => Math.atan2(P.fy, P.fx);
 function aimAt(x, y, R) { const e = nearest(x, y, R); return e ? Math.atan2(e.y - y, e.x - x) : facing(); }
@@ -166,7 +180,7 @@ defW('hammer', {
 defW('ribbons', {
   name: 'Orbital Ribbons', g: '∞', color: '#ff8fc8', pas: 'clover',
   desc: 'Silky ribbons spin around you, striking anything they touch.', up: 'More damage, faster spin, an extra ribbon at 3 and 5.',
-  evo: 'Rainbow Cyclone', evoDesc: 'Two counter-spinning rings of rainbow ribbons whirl around you.',
+  evo: 'Rainbow Cyclone', evoDesc: 'Two counter-spinning rings of rainbow ribbons whirl around you and knock enemy shots out of the air (not mines or big orbs).',
   update(w, dt) {
     const L = w.lvl, E = w.evo, n = (E ? 6 : 2 + Math.floor((L - 1) / 2)) + P.extra;
     w.ang = (w.ang || 0) + dt * (E ? 3.4 : 2.4 + 0.2 * L);
@@ -177,6 +191,7 @@ defW('ribbons', {
       for (let i = 0; i < n; i++) {
         const a = (ri ? -w.ang * 0.8 : w.ang) + i * TAU / n, x = P.x + Math.cos(a) * R, y = P.y + Math.sin(a) * R;
         w.pts.push({ x, y, a, R, i, ri });
+        if (E) orbClear(w, ri * n + i, x, y, 14 * P.area * 1.3);
         query(x, y, 14 * P.area * (E ? 1.3 : 1), e => {
           if ((e.ht.rb || 0) > T) return;
           e.ht.rb = T + 0.4; hit(e, E ? 18 : 6 + 2.5 * L, P.x, P.y, 90);

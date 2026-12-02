@@ -8,7 +8,8 @@ const OUT = (process.env.OUT || '/tmp/');
     await pg.goto('file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(500);
     if (ci === 0) await pg.screenshot({ path: OUT + 'a-menu.png' });
     await pg.evaluate(() => { for (const ch of CHARS) girlInfo(ch.id).stars = Math.max(1, girlInfo(ch.id).stars); selStage = 0; selNight = 1; showScreen('menu'); });   // all girls owned for this check
-    await pg.tap(`.ch[data-i="${ci}"]`); await pg.locator('#start').scrollIntoViewIfNeeded(); await pg.waitForTimeout(200); await pg.tap('#start', { timeout: 5000 });
+    await pg.evaluate(() => { girlsFrom = 'stages'; girlView = 0; renderGirls(); });   // Build 14: choose on the Girls screen, start from the stages
+    await pg.tap(`.ch[data-i="${ci}"]`); await pg.tap('#choose1'); await pg.waitForTimeout(200); await pg.tap('#start', { timeout: 5000 });
     const dirs = ['d', 's', 'a', 'w'];
     for (let k = 0; k < 24; k++) {
       const key = dirs[k % 4]; await pg.keyboard.down(key);

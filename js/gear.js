@@ -74,44 +74,54 @@ function doMerge(it) {
 }
 
 // ---------- Equipment screen: the girl on top with her four slots, the bag below ----------
-let gearSel = null, eqSlot = 'wand', eqGirl = 0;
+let gearSel = null, eqSlot = 'wand', eqGirl = 0, gearFilter = 'all';
 const GEAR_ANCHOR = { ribbon: [-6, -29], wand: [11, -1], outfit: [-7, 6], brooch: [0, -6] };   // body point in girl units
 const statVal = it => it ? { wand: 3, outfit: 8, ribbon: 2, brooch: 2 }[it.slot] * gearPower(it) : 0;
 const statUnit = slot => ({ wand: '% damage', outfit: ' health', ribbon: '% speed', brooch: '% recharge' }[slot]);
 const fmtStat = (slot, v) => (slot === 'outfit' ? Math.round(v) : v.toFixed(1)) + statUnit(slot);
 function ownedGirls() { return CHARS.filter(ch => owned(ch.id)); }
+// Equipment screen (Build 14): slot buttons show the worn pieces' icons; the bag is a four-column grid with an All filter.
 function renderGear() {
   const g = GEAR();
   starterKit();
-  const girls = ownedGirls(); eqGirl = (eqGirl + girls.length) % girls.length;
+  const girls = ownedGirls(); eqGirl = ((eqGirl % girls.length) + girls.length) % girls.length;
   $('eqName').textContent = girls[eqGirl].name + ' ' + '★'.repeat(girlInfo(girls[eqGirl].id).stars);
   $('gearDust').textContent = dust(SAVE.stardust);
   document.querySelectorAll('#gearScreen .slot').forEach(b => {
     const sd = slotDef(b.dataset.slot), it = equipped(sd.id);
     b.classList.toggle('sel', sd.id === eqSlot);
     b.style.setProperty('--c', it ? RARITY[it.rar].color : '#555');
-    b.innerHTML = `<b>${G(sd.g)}</b><span>${sd.name}</span><small>${it ? RARITY[it.rar].name + ' · Lv ' + it.lvl : 'empty'}</small>`;
+    b.innerHTML = (it ? ICONS.item(it.slot, it.set, 34) : `<b>${G(sd.g)}</b>`) + `<span>${sd.name}</span><small>${it ? RARITY[it.rar].name + ' · Lv ' + it.lvl : 'empty'}</small>`;
   });
-  $('gearHint').innerHTML = 'Gear is shared by every girl. Three of the same slot and rarity merge into the next rarity.<br>' + setSummary();
+  const cnt = gsCounts(), worn = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+  $('gearSets').innerHTML = worn.map(id => `<span style="--c:${WEAPONS[id].color}">${ICONS.emblem(id)} ${esc(GSET[id].name)} ${cnt[id]}/4${cnt[id] >= 4 ? ' ✓✓' : cnt[id] >= 2 ? ' ✓' : ''}</span>`).join('');   // ✓ = 2-piece bonus on, ✓✓ = 4-piece
+  $('gearHint').innerHTML = 'Gear is shared by every girl. Three of the same slot and rarity merge into the next rarity.' +
+    (worn.length ? '' : ' Two pieces of one weapon\'s set change how that weapon attacks; all four add more and +15% damage for it.');
   const lg = SAVE.legacyGear; if (lg) $('gearHint').innerHTML += `<br><small>Update: ${lg.pieces} old piece${lg.pieces > 1 ? 's' : ''} without a weapon set ${lg.pieces > 1 ? 'were' : 'was'} turned into ✦ ${lg.dust.toLocaleString()} Stardust (${esc(lg.date)}).</small>`;
-  $('gearTabs').innerHTML = GEAR_SLOTS.map(s => `<button class="toggle${s.id === eqSlot ? ' on' : ''}" data-slot="${s.id}" aria-pressed="${s.id === eqSlot}">${G(s.g)} ${s.name} (${g.inv.filter(i => i.slot === s.id).length})</button>`).join('');
-  const eq = equipped(eqSlot), list = g.inv.filter(i => i.slot === eqSlot).sort((a, b) => b.rar - a.rar || b.lvl - a.lvl);
-  $('gearInv').innerHTML = list.length ? list.map(it => `<button class="gi${gearSel === it.id ? ' sel' : ''}${eq === it ? ' worn' : ''}" data-id="${it.id}" style="--c:${RARITY[it.rar].color}"><b>${G(slotDef(it.slot).g)}</b>${RARITY[it.rar].name}<br>Lv ${it.lvl}${it.set && WEAPONS[it.set] ? `<br><small class="gset" style="color:${WEAPONS[it.set].color}">${G(WEAPONS[it.set].g)} ${esc(GSET[it.set].name)}</small>` : ''}${eq === it ? '<br><small>worn</small>' : ''}</button>`).join('')
-    : '<p class="hint">No pieces for this slot yet. Try the Gear Pod.</p>';
-  const it = g.inv.find(i => i.id === gearSel && i.slot === eqSlot) || eq;
-  if (!it) { $('gearDetail').innerHTML = '<p class="hint">Tap a piece to compare it.</p>'; return; }
+  const tabs = [['all', '✦', 'All', g.inv.length]].concat(GEAR_SLOTS.map(s => [s.id, s.g, s.name, g.inv.filter(i => i.slot === s.id).length]));
+  $('gearTabs').innerHTML = tabs.map(([id, gl, nm, n]) => `<button class="toggle${id === gearFilter ? ' on' : ''}" data-filter="${id}" aria-pressed="${id === gearFilter}">${G(gl)} ${nm} ${n}</button>`).join('');
+  const eqIds = Object.values(g.eq), list = g.inv.filter(i => gearFilter === 'all' || i.slot === gearFilter).sort((a, b) => b.rar - a.rar || b.lvl - a.lvl || a.slot.localeCompare(b.slot) || String(a.set).localeCompare(String(b.set)));
+  let it = g.inv.find(i => i.id === gearSel && (gearFilter === 'all' || i.slot === gearFilter));
+  if (!it) it = (gearFilter !== 'all' && equipped(gearFilter)) || (gearFilter === 'all' && equipped(eqSlot)) || list[0];
+  $('gearInv').innerHTML = list.length ? list.map(x => `<button class="it${eqIds.includes(x.id) ? ' worn' : ''}${x === it ? ' sel' : ''}" data-id="${x.id}" style="--c:${RARITY[x.rar].color}" aria-label="${esc(gearName(x))} level ${x.lvl}">` +
+      `${ICONS.item(x.slot, x.set)}<span class="rn">${RARITY[x.rar].name}</span><span class="lv">Lv ${x.lvl}</span>${eqIds.includes(x.id) ? '<span class="wo">✓</span>' : ''}</button>`).join('')
+    : '<p class="hint">No pieces here yet. Try the Gear Pod.</p>';
+  if (!it) { $('gearDetail').innerHTML = '<p class="hint">Tap a piece to see it.</p>'; return; }
   gearSel = it.id;
-  const worn = eq === it, ms = mergeSet(it).length, dv = statVal(it) - statVal(eq);
-  const cmp = worn ? '<span class="cmp">This is the piece she is wearing.</span>'
-    : `<span class="cmp">Worn: ${eq ? gearName(eq) + ' Lv ' + eq.lvl + ', ' + fmtStat(eqSlot, statVal(eq)) : 'nothing'} → this: ${fmtStat(eqSlot, statVal(it))} <b class="${dv >= 0 ? 'up' : 'down'}">${dv >= 0 ? '▲ +' : '▼ '}${fmtStat(eqSlot, dv)}</b>${it.rar >= 3 && !(eq && eq.rar >= 3) ? ' · adds its special power' : ''}${eq && eq.rar >= 3 && it.rar < 3 ? ' · loses the special power' : ''}</span>`;
+  const eq = equipped(it.slot), isWorn = eq === it, ms = mergeSet(it).length, dv = statVal(it) - statVal(eq);
+  const cmp = isWorn ? 'She is wearing this.' : `Worn: ${eq ? RARITY[eq.rar].name + ' Lv ' + eq.lvl + ', ' + fmtStat(it.slot, statVal(eq)) : 'nothing'} → <b class="${dv >= 0 ? 'up' : 'down'}">${dv >= 0 ? '▲ +' : '▼ '}${fmtStat(it.slot, dv)}</b>` +
+    `${it.rar >= 3 && !(eq && eq.rar >= 3) ? ' · adds its special power' : ''}${eq && eq.rar >= 3 && it.rar < 3 ? ' · loses the special power' : ''}`;
   const S = it.set && GSET[it.set], foc = gearFocus(), canAtt = it.set !== foc && SAVE.stardust >= attuneCost(it);
-  const setLine = S ? `<span class="setline" style="--c:${WEAPONS[it.set].color}">${G(WEAPONS[it.set].g)} <b>${esc(S.name)} set</b> for ${esc(WEAPONS[it.set].name)}. 2 pieces: ${esc(S.two)} 4 pieces: ${esc(S.four)} +15% damage.</span>` : '<span class="setline">No weapon set (an older piece). Attune it to give it one.</span>';
-  $('gearDetail').innerHTML = `<b style="color:${RARITY[it.rar].color}">${esc(gearName(it))} · level ${it.lvl}</b><span>${gearStatText(it)}${it.rar >= 3 ? ' · ' + slotDef(it.slot).special : ''}</span>${setLine}${cmp}
-    <div class="row"><button class="toggle" data-act="equip" ${worn ? 'disabled' : ''}>${worn ? 'Worn' : 'Wear'}</button>
-    <button class="toggle" data-act="up" ${it.lvl >= 10 || SAVE.stardust < upCost(it) ? 'disabled' : ''}>${it.lvl >= 10 ? 'Max level' : 'Upgrade · ' + upCost(it) + ' Stardust'}</button>
-    <button class="toggle" data-act="merge" ${canMerge(it) ? '' : 'disabled'}>${it.rar >= 5 ? 'Top rarity' : 'Merge 3 (' + ms + ' owned)' + (mergeCost(it) ? ' · ' + mergeCost(it) : '')}</button>
-    <button class="toggle" data-act="attune" ${canAtt ? '' : 'disabled'}>${it.set === foc ? 'In the ' + esc(GSET[foc].name) + ' set' : 'Attune to ' + esc(GSET[foc].name) + ' · ' + attuneCost(it)}</button></div>
-    <small class="hint">Attuning uses the set chosen on the Gear Pod.</small>`;
+  const setLine = S ? `<span class="setline" style="--c:${WEAPONS[it.set].color}"><span class="setChip left"><span style="--c:${WEAPONS[it.set].color}">${ICONS.emblem(it.set)} ${esc(S.name)} set · ${cnt[it.set] || 0}/4 worn</span></span>For ${esc(WEAPONS[it.set].name)}. 2 pieces: ${esc(S.two)} 4 pieces: ${esc(S.four)} +15% damage.</span>`
+    : '<span class="setline">No weapon set (an older piece). Attune it to give it one.</span>';
+  $('gearDetail').style.setProperty('--c', RARITY[it.rar].color);
+  $('gearDetail').innerHTML = `<div class="det"><span class="big84">${ICONS.item(it.slot, it.set)}</span><div><b class="nm">${RARITY[it.rar].name} ${slotDef(it.slot).name}</b>` +
+    `<p>Level ${it.lvl} · ${gearStatText(it)}${it.rar >= 3 ? ' · ' + slotDef(it.slot).special : ''}</p><p class="cmp">${cmp}</p></div>${setLine}
+    <div class="acts"><button class="big" data-act="equip" ${isWorn ? 'disabled' : ''}>${isWorn ? 'Worn' : 'Wear'}</button>
+    <button class="toggle" data-act="up" ${it.lvl >= 10 || SAVE.stardust < upCost(it) ? 'disabled' : ''}>${it.lvl >= 10 ? 'Max level' : 'Upgrade · ✦ ' + upCost(it)}</button>
+    <button class="toggle" data-act="merge" ${canMerge(it) ? '' : 'disabled'}>${it.rar >= 5 ? 'Top rarity' : 'Merge 3 (' + ms + ' owned)' + (mergeCost(it) ? ' · ✦ ' + mergeCost(it) : '')}</button>
+    <button class="toggle" data-act="attune" ${canAtt ? '' : 'disabled'}>${it.set === foc ? 'In the ' + esc(GSET[foc].name) + ' set' : 'Attune to ' + esc(GSET[foc].name) + ' · ✦ ' + attuneCost(it)}</button></div>
+    <small class="hint">Attuning uses the set chosen on the Gear Pod.</small></div>`;
 }
 // The girl with lines from each slot button to the part of her it dresses; redrawn each frame while open.
 function drawEquip() {
@@ -134,11 +144,11 @@ function drawEquip() {
   });
 }
 function screenTickGear() { if (screen === 'gearScreen') drawEquip(); }
-document.querySelectorAll('#gearScreen .slot').forEach(b => b.addEventListener('click', () => { eqSlot = b.dataset.slot; gearSel = null; renderGear(); }));
-$('gearTabs').addEventListener('click', e => { const b = e.target.closest('button[data-slot]'); if (b) { eqSlot = b.dataset.slot; gearSel = null; renderGear(); } });
+document.querySelectorAll('#gearScreen .slot').forEach(b => b.addEventListener('click', () => { eqSlot = gearFilter = b.dataset.slot; gearSel = null; renderGear(); }));
+$('gearTabs').addEventListener('click', e => { const b = e.target.closest('button[data-filter]'); if (b) { gearFilter = b.dataset.filter; if (gearFilter !== 'all') eqSlot = gearFilter; gearSel = null; renderGear(); } });
 $('eqPrev').addEventListener('click', () => { eqGirl--; renderGear(); });
 $('eqNext').addEventListener('click', () => { eqGirl++; renderGear(); });
-$('gearInv').addEventListener('click', e => { const b = e.target.closest('.gi[data-id]'); if (b) { gearSel = +b.dataset.id; renderGear(); } });
+$('gearInv').addEventListener('click', e => { const b = e.target.closest('.it[data-id]'); if (b) { gearSel = +b.dataset.id; const it = GEAR().inv.find(i => i.id === gearSel); if (it) eqSlot = it.slot; renderGear(); } });
 $('gearDetail').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return; const g = GEAR(), it = g.inv.find(i => i.id === gearSel); if (!it) return;
   Snd.init();
