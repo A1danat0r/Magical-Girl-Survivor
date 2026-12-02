@@ -24,7 +24,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   await load();
   r = await pg.evaluate(() => ({ owned: CHARS.filter(c => owned(c.id)).map(c => c.id), ivy: SAVE.girls.ivy, petals: SAVE.petals, dust: SAVE.stardust, gear: SAVE.gear.inv.length, origin: SAVE.origin,
     backup: JSON.parse(localStorage.getItem('mgs-save-v1-backup') || '{}').v, stored: JSON.parse(localStorage.getItem('mgs-save-v1')).v, night: SAVE.maxNight }));
-  ok('v1 save migrates: 6 girls kept, levels to shards, gear and Stardust kept, backup kept', r.owned.length === 6 && r.owned.includes('gemma') && r.ivy.shards === 15 && r.dust === 1234 && r.gear === 1 && r.petals === 50 && r.backup === 1 && r.stored === 2 && r.night === 2, r);
+  ok('v1 save migrates: 6 girls kept, levels to shards, Stardust kept, backup kept; its set-less gear becomes Stardust (Build 13: 80 + 960 upgrade refund)', r.owned.length === 6 && r.owned.includes('gemma') && r.ivy.shards === 15 && r.dust === 1234 + 1040 && r.gear === 0 && r.petals === 50 && r.backup === 1 && r.stored === 2 && r.night === 2, r);
   await pg.tap('#goSettings'); await pg.waitForTimeout(100);
   r = await pg.evaluate(() => $('saveOrigin').textContent); ok('settings explain the upgrade', /upgraded/.test(r), r.slice(0, 60));
   // old backup codes still load
@@ -35,7 +35,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   await pg.evaluate(() => { localStorage.clear(); }); await load();
   r = await pg.evaluate(() => { const before = SAVE.gear.inv.length, o = settleRun({ win: true, stage: 0, night: 1, time: 630, kills: 800, coins: 5, bosses: 2, evos: 2, evoIds: [], fusionIds: [], hpFrac: 0.8, girl: 'stella' });
     return { petals: o.petals, lines: o.petalLines, total: SAVE.petals, gear: SAVE.gear.inv.length - before }; });
-  const daily = (r.lines.find(l => l[0] === 'Daily wish') || [0, 0])[1];   // the daily wish can land on this run, depending on the date
+  const daily = (r.lines.find(l => l[0] === 'Daily wish') || [0, 0])[1] + (r.lines.find(l => l[0] === 'Missions') || [0, 0])[1];   // missions (Build 13) can land on this run, depending on the date
   ok('a Night 1 clear pays petals (2 bosses, clear, time, 3 new stars) and no gear', r.petals - daily === 43 && r.total - daily === 63 && r.gear === 0, r);
   r = await pg.evaluate(() => settleRun({ win: false, stage: 2, night: 4, time: 320, kills: 300, coins: 0, bosses: 1, evos: 0, evoIds: [], fusionIds: [], hpFrac: 0, girl: 'stella' }).petalLines);
   ok('a Night 4 loss after one boss still pays 16 boss petals', r.find(l => l[0] === 'Bosses')[1] === 16, r);
@@ -98,7 +98,8 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('all ten girls run at 1/5/7/10 stars with no errors', sig.every(s => s[4] === 0));
   ok('tiers set at 5/7/10', sig.every(s => s[2] === (s[1] >= 10 ? 3 : s[1] >= 7 ? 2 : s[1] >= 5 ? 1 : 0)));
   r = await pg.evaluate(() => {   // Ivy at 10 stars carrying Starlight Arrows: plain arrows only
-    girlInfo('ivy').stars = 10; charIdx = 1; toMenu(); startGame(); P.weapons.push({ id: 'arrows', lvl: 5, cd: 0 }); T = 200; __sg.step(300, 1 / 30);
+    girlInfo('ivy').stars = 10; charIdx = 1; toMenu(); SAVE.gear.eq = {}; startGame();   // no gear: a Shooting Star set (Build 13 starter kit) also changes arrows
+    P.weapons.push({ id: 'arrows', lvl: 5, cd: 0 }); T = 200; __sg.step(300, 1 / 30);
     return bullets.filter(b => b.kind === 'arrow' && (b.sub || b.onHit)).length; });
   ok('a signature does not apply to the same weapon in another girl\'s hands', r === 0, r);
   r = await pg.evaluate(() => {   // Stella 10 stars: evolved arrows, then fused with evolved comets (Starfall Requiem)
@@ -118,14 +119,15 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   await pg.screenshot({ path: OUT + 'w-girls.png', fullPage: true });
 
   // 9. Gear: pulls, auto-wear, merge, upgrade, equipment screen
-  r = await pg.evaluate(() => { SAVE.petals = 500; SAVE.stardust = 5000; const res = doPull('gear', 10); for (let i = 0; i < 3; i++) addGear('ribbon', 1);
+  r = await pg.evaluate(() => { const M = missions(); for (const m of M.daily.concat(M.weekly)) m.done = true; M.bonus = true;   // keep mission petals out of the count
+    SAVE.petals = 500; SAVE.stardust = 5000; const res = doPull('gear', 10); for (let i = 0; i < 3; i++) addGear('ribbon', 1);
     const it = GEAR().inv.find(i => i.slot === 'ribbon' && i.rar === 1), nu = doMerge(it); return { n: res.length, petals: SAVE.petals, merged: nu && gearName(nu) }; });
   ok('gear ×10 costs 100 and merge still works', r.n === 10 && r.petals === 400 && /Rare Ribbon/.test(r.merged), r);
   await pg.evaluate(() => showScreen('hub')); await pg.tap('#goGear'); await pg.waitForTimeout(300);
   await pg.tap('.slot[data-slot="wand"]'); await pg.waitForTimeout(100);
   const tiles = await pg.$$('#gearInv .gi'); if (tiles.length > 1) await tiles[tiles.length - 1].tap(); await pg.waitForTimeout(150);
   await pg.screenshot({ path: OUT + 'w-equip.png' });
-  r = await pg.evaluate(() => ({ cmp: $('gearDetail').textContent.replace(/\s+/g, ' ').slice(0, 160), lvl: GEAR().inv.find(i => i.id === gearSel).lvl }));
+  r = await pg.evaluate(() => ({ cmp: $('gearDetail').textContent.replace(/\s+/g, ' ').slice(0, 600), lvl: GEAR().inv.find(i => i.id === gearSel).lvl }));
   await pg.tap('#gearDetail button[data-act="up"]'); await pg.waitForTimeout(100);
   const lvl2 = await pg.evaluate(() => GEAR().inv.find(i => i.id === gearSel).lvl);
   ok('equipment screen compares and upgrades', /Worn|wearing/.test(r.cmp) && lvl2 === r.lvl + 1, { cmp: r.cmp, lvl: r.lvl, lvl2 });

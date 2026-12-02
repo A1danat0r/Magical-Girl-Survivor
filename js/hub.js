@@ -1,18 +1,18 @@
 // Home screens: hub, stage select, girl select with talents, Wish Garden, records, settings.
-const SCREENS = ['hub', 'stages', 'menu', 'garden', 'gearScreen', 'summon', 'records', 'settings'];
+const SCREENS = ['hub', 'stages', 'menu', 'garden', 'gearScreen', 'summon', 'records', 'settings', 'missionsScreen', 'bestiary'];
 let screen = 'hub', selStage = 0, selNight = 1;
 function hideScreens() { for (const id of SCREENS) $(id).classList.add('hidden'); screen = null; }
 function showScreen(id) {
   hideScreens(); screen = id; $(id).classList.remove('hidden'); $(id).scrollTop = 0;
-  ({ hub: renderHub, stages: renderStages, menu: renderGirls, garden: renderGarden, records: renderRecords, settings: renderSettings, gearScreen: renderGear, summon: renderSummon })[id]();
+  ({ hub: renderHub, stages: renderStages, menu: renderGirls, garden: renderGarden, records: renderRecords, settings: renderSettings, gearScreen: renderGear, summon: renderSummon, missionsScreen: renderMissions, bestiary: renderBestiary })[id]();
 }
 const dust = n => '✦ ' + n.toLocaleString() + ' Stardust';
 
 function renderHub() {
   $('hubDust').textContent = dust(SAVE.stardust); $('hubPetals').textContent = '❀ ' + SAVE.petals + ' Wish Petals';
   $('hubBest').textContent = 'Best: Night ' + SAVE.records.bestNight + ', ' + STAGES[SAVE.records.bestStage].name;
-  const d = daily();
-  $('hubDaily').innerHTML = `<b>Daily wish</b> ${esc(d.text)} · ${d.done ? 'granted!' : Math.min(d.prog, d.n) + ' / ' + d.n} <small>+200 Stardust</small>`;
+  const M = missions(), dd = M.daily.filter(m => m.done).length, wd = M.weekly.filter(m => m.done).length, n = claimable();
+  $('hubDaily').innerHTML = `<b>Missions</b> daily ${dd} / ${M.daily.length} · weekly ${wd} / ${M.weekly.length} · Pass tier ${passTier()}` + (n ? ` <small class="hl">${n} pass reward${n > 1 ? 's' : ''} to claim!</small>` : '');
   if (!saveOK) $('hubDaily').innerHTML += '<br><small>This browser is not keeping saves. Use Settings to copy a backup code.</small>';
 }
 
@@ -95,7 +95,8 @@ function renderRecords() {
 function renderSettings() {
   const m = SAVE.migrated;
   $('saveOrigin').textContent = SAVE.origin === 'migrated' && m ? `This save was upgraded from an earlier version on ${m.date}: all ${m.girls} girls you had stay unlocked at 1 star, old girl levels became shards, your gear is kept, and you got a 50 Wish Petal gift. A copy of the old save is kept in this browser.` : 'New game: Stella starts alone; every other girl joins through the Character Pod.';
-  $('saveCode').value = exportCode(); $('saveMsg').textContent = ''; $('practice').textContent = 'Practice mode: ' + (practice ? 'triple XP' : 'off'); }
+  if (SAVE.legacyGear) $('saveOrigin').textContent += ` Build 13 removed ${SAVE.legacyGear.pieces} old gear piece(s) without a weapon set and refunded ${SAVE.legacyGear.dust.toLocaleString()} Stardust.`;
+  $('saveCode').value = exportCode(); $('saveMsg').textContent = ''; $('practice').textContent = 'Practice mode: ' + (practice ? 'triple XP' : 'off'); renderDev(); }
 $('practice').addEventListener('click', () => { practice = !practice; $('practice').setAttribute('aria-pressed', practice); renderSettings(); });
 $('copyCode').addEventListener('click', () => {
   $('saveCode').select();
@@ -108,11 +109,42 @@ $('resetSave').addEventListener('click', () => {
   SAVE = freshSave(); writeSave(); resetArmed = false; $('resetSave').textContent = 'Reset progress'; renderSettings(); $('saveMsg').textContent = 'Progress reset.';
 });
 
+// ---- Developer options (Build 13): tap the build number on the home screen seven times ----
+let devTaps = 0, devTapT = 0, devOn = false; try { devOn = localStorage.getItem('sg-dev') === '1'; } catch (_) { }
+const devForce = { mid: '', boss: '' };
+$('build').addEventListener('click', () => {
+  const now = performance.now(); devTaps = now - devTapT < 1500 ? devTaps + 1 : 1; devTapT = now;
+  if (devTaps >= 7) { devTaps = 0; devOn = true; try { localStorage.setItem('sg-dev', '1'); } catch (_) { } showScreen('settings'); $('devPanel').scrollIntoView(); }
+});
+function renderDev() {
+  $('devPanel').classList.toggle('hidden', !devOn); if (!devOn) return;
+  for (const k of ['mid', 'boss']) $(k === 'mid' ? 'devMid' : 'devBoss').innerHTML = '<option value="">Random</option>' + BOSS_POOLS.map((p, i) =>
+    `<optgroup label="${esc(STAGES[i].name)}">${p[k].map(id => `<option value="${id}" ${devForce[k] === id ? 'selected' : ''}>${esc(ETYPES[id].name)}</option>`).join('')}</optgroup>`).join('');
+  $('devMsg').textContent = (SAVE.devGrants ? 'Developer grants used on this save: ' + SAVE.devGrants + '. ' : '') + 'A chosen boss is used only when you play its stage.';
+}
+$('devMid').addEventListener('change', e => { devForce.mid = e.target.value; });
+$('devBoss').addEventListener('change', e => { devForce.boss = e.target.value; });
+$('devPanel').addEventListener('click', e => {
+  const b = e.target.closest('[data-dev]'); if (!b) return; const k = b.dataset.dev;
+  if (k === 'hide') { devOn = false; try { localStorage.removeItem('sg-dev'); } catch (_) { } renderDev(); return; }
+  if (k === 'petals') SAVE.petals += 1000;
+  else if (k === 'dust') SAVE.stardust += 10000;
+  else if (k === 'shards') for (const ch of CHARS) addShards(ch.id, 50);
+  else if (k === 'pity') SAVE.pity = freshSave().pity;
+  else if (k === 'xp') { missions(); SAVE.pass.xp += 1000; }
+  else if (k === 'missions') { const M = missions(); for (const m of M.daily.concat(M.weekly)) if (!m.done) addMission(m.k, m.n - m.prog); }
+  else if (k === 'seen') { bestiaryAll = true; for (const id in ETYPES) SAVE.seen[id] = 1; }
+  SAVE.devGrants = (SAVE.devGrants || 0) + 1; writeSave(); Snd.init(); Snd.play('pick');
+  renderSettings(); $('devMsg').textContent = 'Done: ' + b.textContent + '. ' + $('devMsg').textContent;
+});
 $('goPlay').addEventListener('click', () => { Snd.init(); selNight = SAVE.maxNight; showScreen('stages'); });
 $('goGarden').addEventListener('click', () => showScreen('garden'));
 $('goGear').addEventListener('click', () => showScreen('gearScreen'));
 $('goSummon').addEventListener('click', () => showScreen('summon'));
 $('goRecords').addEventListener('click', () => showScreen('records'));
+$('goMissions').addEventListener('click', () => showScreen('missionsScreen'));
+$('goBestiary').addEventListener('click', () => showScreen('bestiary'));
+$('hubDaily').addEventListener('click', () => showScreen('missionsScreen'));
 $('goSettings').addEventListener('click', () => showScreen('settings'));
 document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () => showScreen('hub')));
 document.querySelector('.back2').addEventListener('click', () => showScreen('stages'));

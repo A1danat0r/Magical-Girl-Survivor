@@ -9,7 +9,9 @@ Open `index.html` in a browser (Chrome on Android works best). No build step, no
 - **Desktop:** WASD or arrow keys (or click-drag). `P`/`Esc` pauses, `1`–`3` pick level-up cards.
 - **Practice mode** on the title screen triples XP so you can see evolutions quickly.
 
-A run lasts about ten minutes: swarms at 2, 4, 7 and 9 minutes, the Nightmare Owl at 5:00, and the Withering Queen at 10:00. Defeat her to save the grove.
+A run lasts about ten minutes: swarms at 2, 4, 7 and 9 minutes, a miniboss at 5:00 and the stage's main boss at 10:00. Each stage has five of each, and every run meets one of each at random. Defeat the main boss to clear the stage.
+
+Daily and weekly missions and the free Starlight Pass give Wish Petals. The Bestiary lists every foe and boss with its stats at each Night you have reached. Pause or Settings has a 2× game speed toggle.
 
 ## Girls
 New games start with Stella; the other nine join through Character Pod shards (10 to join). Stars go up to 10, with signature weapon upgrades at 5, 7 and 10 stars. See `docs/HANDOVER.md` for odds and costs.

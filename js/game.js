@@ -1,14 +1,17 @@
 // Core loop: state, input, spawning, combat systems, rendering, HUD and menus.
-const BUILD = 'Build 12 (Playtest fixes and weapon gear sets)';
+const BUILD = 'Build 13 (Boss pools, missions and the Starlight Pass)';
 const cv = document.getElementById('c'), screenCtx = cv.getContext('2d', { alpha: false });
 let ctx = screenCtx;   // the drawing target; swapped to an off-screen buffer when buffered drawing is on   // opaque canvas: less compositor work on Android
 const $ = id => document.getElementById(id);
 let W = 0, H = 0, DPR = 1, Z = 1;
 // Draw at the screen's real pixel density (up to 3x). Drawing at 2x and letting the phone stretch it
 // resampled every scrolled frame differently, which showed as flickering trees and foliage.
+// Phone saver (Build 13, on by default) caps this at 2x: about 40% fewer pixels to fill on a typical 2.6-3x phone.
+let phoneSaver = true; try { phoneSaver = localStorage.getItem('sg-saver') !== 'off'; } catch (_) { }
+const maxDPR = () => Math.min(window.devicePixelRatio || 1, phoneSaver ? 2 : 3);
 function resize() {
-  if (W === innerWidth && H === innerHeight && DPR === Math.min(window.devicePixelRatio || 1, 3)) return;
-  DPR = Math.min(window.devicePixelRatio || 1, 3); W = innerWidth; H = innerHeight;
+  if (W === innerWidth && H === innerHeight && DPR === maxDPR()) return;
+  DPR = maxDPR(); W = innerWidth; H = innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.width = W + 'px'; cv.style.height = H + 'px';
   Z = clamp(Math.min(W, H) / 620, 0.55, 1.25);
 }
@@ -20,8 +23,9 @@ let P = null, charIdx = 0, practice = false;
 let enemies = [], bullets = [], ebullets = [], zones = [], strikes = [], rings = [], beams = [], parts = [], gems = [], pickups = [], fx = [];
 let shakeOn = true, lightFx = false, buffered = /Firefox/i.test(navigator.userAgent);
 let dmgNums = true, enemyBars = true;   // settings: floating damage numbers, health bars over hurt foes
+let fast2x = false;   // 2x game speed: the world updates twice per frame (menus and animations stay at normal speed)
 try { shakeOn = localStorage.getItem('sg-shake') !== 'off'; lightFx = localStorage.getItem('sg-fx') === 'light'; const b = localStorage.getItem('sg-buf'); if (b) buffered = b === 'on';
-  dmgNums = localStorage.getItem('sg-dnum') !== 'off'; enemyBars = localStorage.getItem('sg-ebar') !== 'off'; } catch (_) { }
+  dmgNums = localStorage.getItem('sg-dnum') !== 'off'; enemyBars = localStorage.getItem('sg-ebar') !== 'off'; fast2x = localStorage.getItem('sg-speed') === '2'; } catch (_) { }
 // Damage attribution for the pause-menu breakdown: the weapon whose attack is being processed right now.
 // Everything a weapon creates is tagged with its id (src), so explosions and splits count for it too.
 let curSrc = null, dmgTexts = [];
@@ -129,6 +133,7 @@ function kill(e) {
   if (e.beh === 'split' && !e.small) for (let i = 0; i < 2; i++) { const c = spawn(e.type, e.x + rand(-12, 12), e.y + rand(-12, 12)); c.small = true; c.r *= 0.7; c.hp = c.max = e.max * 0.35; c.xp = 0; }
   if (e.beh === 'burst') for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ebullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95, r: 6, dmg: 6 * RUN.dmgMul, life: 3, color: '#ffb347', dead: false }); }
   if (RUN.twists.includes('bursting') && !e.boss && e.r < 16 && Math.random() < 0.3) hazards.push({ x: e.x, y: e.y, r: 24, life: 3, max: 3, dps: 8 * RUN.dmgMul, color: '#b8f27a', dead: false });
+  if (e.elite) RUN.elites = (RUN.elites || 0) + 1;
   if (e.elite) { for (let i = 0; i < 4; i++) addCoin(e.x + rand(-40, 40), e.y + rand(-40, 40), 2); for (let i = 0; i < 6; i++) addGem(e.x + rand(-40, 40), e.y + rand(-40, 40), 5); pickups.push({ k: 'chest', x: e.x, y: e.y, dead: false }); showBanner('Elite defeated!', 'It dropped a treasure chest'); }
   if (e.boss) {
     bossKills++;
@@ -173,6 +178,7 @@ function spawn(type, x, y) {
   if (d.beh === 'armor') e.armor = 0.5;
   if (d.beh === 'shield') { e.armor = 0.6; e.heavy = true; }
   if (d.beh === 'tank' || d.boss) e.heavy = true;
+  if (RUN.met) RUN.met[type] = 1;   // for the bestiary
   enemies.push(e); return e;
 }
 function makeElite(e) { e.elite = true; e.hp = e.max = e.max * 12; e.r *= 1.5; e.dmg *= 1.5; e.heavy = true; e.name = 'Elite ' + e.name; return e; }
@@ -206,23 +212,17 @@ function spawner(dt) {
     const n = 28 + swarmIdx * 6, R = (Math.max(W, H) / Z / 2 + 30) * (STAGE.far || 1), type = STAGE.swarm[swarmIdx % 2];
     for (let i = 0; i < n; i++) { const a = i * TAU / n; spawn(type, P.x + Math.cos(a) * R, P.y + Math.sin(a) * R); }
   }
-  const bossIn = t => { const n = t === 'foxes' ? 2 : 1; for (let i = 0; i < n; i++) { const [x, y] = edgeSpot(); spawn(t, x, y); } showBanner(ETYPES[t].name + '!', ETYPES[t].final ? 'Defeat the stage boss to clear ' + STAGE.name : 'A mid-boss arrives'); Snd.play('boss'); };
-  if (!owlDone && T >= OWL_AT) { owlDone = true; bossIn(STAGE.mid); }
-  if (!queenDone && T >= QUEEN_AT) { queenDone = true; bossIn(STAGE.boss); }
+  const bossIn = t => { const n = ETYPES[t].count || 1; for (let i = 0; i < n; i++) { const [x, y] = edgeSpot(); spawn(t, x, y); } showBanner(ETYPES[t].name + '!', ETYPES[t].final ? 'Defeat the stage boss to clear ' + STAGE.name : 'A mid-boss arrives'); Snd.play('boss'); };
+  if (!owlDone && T >= OWL_AT) { owlDone = true; bossIn(RUN.mid); }
+  if (!queenDone && T >= QUEEN_AT) { queenDone = true; bossIn(RUN.boss); }
   if (!stirDone && T >= QUEEN_AT - 10) { stirDone = true; showBanner('Something stirs in ' + STAGE.name + '...'); }
 }
-function eshot(x, y, a, sp, dmg, color) { ebullets.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 8, dmg: dmg * RUN.dmgMul, life: 5, color, dead: false }); }
+function eshot(x, y, a, sp, dmg, color) { const b = { x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 8, dmg: dmg * RUN.dmgMul, life: 5, color, dead: false }; ebullets.push(b); return b; }
 function bossAI(e, dt, ux, uy) {
   if (RUN.twists.includes('bloodmoon') && !e.enraged && e.hp < e.max / 2) { e.enraged = true; showBanner(e.name + ' is furious!'); }
   e.cd -= dt * (e.enraged ? 1.6 : 1);
   if (e.cd > 0) return;
-  const p = e.pat[e.pi++ % e.pat.length], col = e.pc, base = 12 + 4 * RUN.stage;
-  e.cd = 2.4; e.ph += 0.45;
-  if (p === 'ring') for (let i = 0; i < 14; i++) eshot(e.x, e.y, e.ph + i * TAU / 14, 160, base, col);
-  else if (p === 'spiral') for (let arm = 0; arm < 3; arm++) for (let i = 0; i < 6; i++) eshot(e.x, e.y, e.ph + arm * TAU / 3 + i * 0.12, 130 + i * 18, base + 2, col);
-  else if (p === 'aimed') { const a0 = Math.atan2(uy, ux); for (let i = -2; i <= 2; i++) eshot(e.x, e.y, a0 + i * 0.18, 210, base, col); }
-  else if (p === 'dash') { e.kx = ux * 560; e.ky = uy * 560; e.cd = 1.6; }
-  else if (p.startsWith('summon:')) { const t = p.slice(7); for (let i = 0; i < 8; i++) { const a = i * TAU / 8; spawn(t, P.x + Math.cos(a) * 380 * (STAGE.far || 1), P.y + Math.sin(a) * 380 * (STAGE.far || 1)); } e.cd = 3; }
+  bossPattern(e, e.pat[e.pi++ % e.pat.length], ux, uy);   // patterns live in bosses.js
 }
 function oldBossAI(e, dt, ux, uy) {
   e.cd -= dt;
@@ -394,6 +394,9 @@ function updateMisc(dt) {
   curSrc = null;
   for (const b of ebullets) {
     b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.turn) { const c = Math.cos(b.turn * dt), s = Math.sin(b.turn * dt), vx = b.vx; b.vx = vx * c - b.vy * s; b.vy = vx * s + b.vy * c; }   // curving shots
+    if (b.drag) { const k = Math.max(0, 1 - b.drag * dt); b.vx *= k; b.vy *= k; }   // mines slow to a stop
+    if (b.split !== undefined && (b.split -= dt) <= 0) { b.dead = true; for (let i = 0; i < b.splitN; i++) eshot(b.x, b.y, i * TAU / b.splitN, 150, b.dmg / RUN.dmgMul * 0.8, b.color); continue; }
     if (b.life <= 0) { b.dead = true; continue; }
     if ((b.x - P.x) ** 2 + (b.y - P.y) ** 2 < (b.r + P.r) ** 2) { b.dead = true; P.hp -= b.dmg * hurtMul(); P.hurtT = 0.2; Snd.play('hurt'); }
   }
@@ -774,6 +777,7 @@ function drawHUD() {
   c.fillStyle = '#fff'; c.textBaseline = 'top'; c.font = '600 18px Fredoka, sans-serif';
   c.textAlign = 'left'; c.fillText('Lv ' + P.lvl, 12, 16);
   c.textAlign = 'center'; const tm = Math.floor(T); c.fillText(String(Math.floor(tm / 60)).padStart(2, '0') + ':' + String(tm % 60).padStart(2, '0'), W / 2, 16);
+  if (fast2x) { c.font = '600 12px Fredoka, sans-serif'; c.fillStyle = '#ffe27a'; c.fillText('2× speed', W / 2, 38); c.fillStyle = '#fff'; }
   c.font = '12px Fredoka, sans-serif'; c.textAlign = 'right'; c.fillStyle = STAGE.color; c.fillText(STAGE.name + ' · Night ' + RUN.night, W - 12, 66); c.fillStyle = '#fff'; c.fillText(kills + ' defeated · ' + coins + ' coins', W - 12, 82);
   // weapon and charm slots
   let x = 12, y = 42; const s = 30;
@@ -906,7 +910,7 @@ function makeChoices() {
 }
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 function cardHTML(c, i) {
-  let g, name, tag, desc, extra, color, cls = 'card';
+  let g, name, tag, desc, extra, color, cls = 'card', evo = '';
   if (c.t === 'fuse') {
     const f = FUSIONS.find(x => x.id === c.id); cls += ' evo'; g = f.g; color = f.color; name = f.name; tag = 'Fusion!'; desc = f.desc; extra = WEAPONS[f.a].evo + ' + ' + WEAPONS[f.b].evo + ' (frees a slot)';
   } else if (c.t === 'evo') {
@@ -914,18 +918,28 @@ function cardHTML(c, i) {
   } else if (c.t === 'w') {
     const d = WEAPONS[c.id], w = P.weapons.find(x => x.id === c.id); g = d.g; color = d.color; name = d.name;
     tag = w ? 'Level ' + (w.lvl + 1) + (w.lvl + 1 === MAX_WLVL ? ' (max)' : '') : 'New weapon';
-    desc = w ? d.up : d.desc; extra = 'Evolves with ' + PASSIVES[d.pas].name + ' into ' + d.evo;
+    desc = w ? d.up : d.desc; extra = ''; evo = 'Evolves with ' + chipHTML(PASSIVES[d.pas], !!P.pas[d.pas], PASSIVES[d.pas].name);
   } else if (c.t === 'p') {
-    const d = PASSIVES[c.id], l = P.pas[c.id] || 0; g = d.g; color = d.color; name = d.name; tag = l ? 'Level ' + (l + 1) : 'New charm (' + (Object.keys(P.pas).length + 1) + ' of ' + MAX_CHARMS + ')'; desc = d.desc;
-    extra = 'Evolves ' + WEAPON_IDS.filter(id => WEAPONS[id].pas === c.id).map(id => WEAPONS[id].name).join(' and ');
+    const d = PASSIVES[c.id], l = P.pas[c.id] || 0; g = d.g; color = d.color; name = d.name; tag = l ? 'Level ' + (l + 1) : 'New charm'; desc = d.desc; extra = '';
+    const ws = WEAPON_IDS.filter(id => WEAPONS[id].pas === c.id).sort((a, b) => held(b) - held(a));
+    evo = 'Evolves ' + ws.map(id => chipHTML(WEAPONS[id], held(id), WEAPONS[id].name)).join('');
   } else { g = '♨'; color = '#ffc9a8'; name = 'Sweet Treat'; tag = 'Snack break'; desc = 'Restore 40 health and gain 4% damage.'; extra = 'Everything else is maxed!'; }
-  return `<button class="${cls}" data-i="${i}" style="--c:${color}"><span class="ic">${G(g)}</span><span class="tx"><i>${esc(tag)}</i><b>${esc(name)}</b><span>${esc(desc)}</span><small>${esc(extra)}</small></span></button>`;
+  return `<button class="${cls}" data-i="${i}" style="--c:${color}"><span class="ic">${G(g)}</span><span class="tx"><i>${esc(tag)}</i><b>${esc(name)}</b><span>${esc(desc)}</span>${extra ? '<small>' + esc(extra) + '</small>' : ''}${evo ? '<small class="evl">' + evo + '</small>' : ''}</span></button>`;
+}
+// Evolution partners as icons (Build 13): a held partner is lit and ticked, so nobody has to memorise names.
+const held = id => P.weapons.some(w => w.id === id && !w.evo) ? 1 : 0;
+function chipHTML(d, on, label) { return `<span class="chip${on ? ' on' : ''}" style="--c:${d.color}" role="img" aria-label="${esc(label)}${on ? ' (held)' : ''}" title="${esc(label)}">${G(d.g)}</span>`; }
+// Six weapon slots and six charm slots above the level-up cards, like the in-run display.
+function loadoutHTML() {
+  const w = Array.from({ length: MAX_WEAPONS }, (_, i) => { const x = P.weapons[i], d = x && (WEAPONS[x.id] || FUSIONS.find(f => f.id === x.id)); return d ? `<span class="ls${x.evo ? ' evo' : ''}" style="--c:${d.color}" title="${esc(d.name)}">${G(d.g)}<sub>${x.evo ? '★' : x.lvl}</sub></span>` : '<span class="ls empty"></span>'; });
+  const ids = Object.keys(P.pas), p = Array.from({ length: MAX_CHARMS }, (_, i) => { const d = PASSIVES[ids[i]]; return d ? `<span class="ls" style="--c:${d.color}" title="${esc(d.name)}">${G(d.g)}<sub>${P.pas[ids[i]]}</sub></span>` : '<span class="ls empty"></span>'; });
+  return `<div class="lrow"><em>Weapons</em>${w.join('')}</div><div class="lrow"><em>Charms</em>${p.join('')}</div>`;
 }
 function openLevel() {
   state = 'level'; joy.on = false; joy.id = null;
   choices = makeChoices();
   $('lvlTitle').textContent = choices[0].t === 'fuse' ? 'Fusion ready!' : choices[0].t === 'evo' ? 'Evolution ready!' : 'Level ' + (P.lvl - pending + 1) + '!';
-  $('cards').innerHTML = choices.map(cardHTML).join('');
+  $('cards').innerHTML = choices.map(cardHTML).join(''); $('loadout').innerHTML = loadoutHTML();
   $('lvl').classList.remove('hidden'); $('pbtn').classList.add('hidden');
   banishMode = false; lvlTools();
   cardsReadyAt = performance.now() + 350;      // stop a stray tap from picking a card by accident
@@ -967,6 +981,7 @@ function applyChoice(c) {
 }
 // Treasure chest: 1, 3 or 5 upgrades at once (Lucky Sprout improves the odds).
 function openChest() {
+  RUN.chests = (RUN.chests || 0) + 1;
   const r = Math.random(), luck = fl('lucky') * 0.04, n = r < 0.08 + luck ? 5 : r < 0.45 + luck * 2 ? 3 : 1, got = [];
   for (let i = 0; i < n; i++) {
     const opts = makeChoices().filter(c => c.t !== 'treat' && c.t !== 'fuse'); const c = opts[0] || { t: 'treat' };
@@ -1000,7 +1015,7 @@ function chestTick(rdt) {
     if (!s.rm) for (let i = 0; i < 24 + s.n * 10; i++) { const a = Math.random() * TAU, v = rand(80, 320); s.sp.push({ x: 0, y: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, life: rand(0.6, 1.2) }); }
   }
   const cv = $('chestCv'), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
-  const dpr = Math.min(3, devicePixelRatio || 1); if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const dpr = maxDPR(); if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
   const k = Math.min(w / 160, h / 110), cx = w / 2, cy = h * 0.62;
   const drop = s.rm ? 1 : Math.min(1, s.t / 0.3), bounce = 1 - (1 - drop) ** 3;
@@ -1036,13 +1051,19 @@ $('shake').addEventListener('click', () => { shakeOn = !shakeOn; $('shake').text
 $('buf').addEventListener('click', () => { buffered = !buffered; $('buf').textContent = 'Buffered drawing: ' + (buffered ? 'on' : 'off'); try { localStorage.setItem('sg-buf', buffered ? 'on' : 'off'); } catch (_) { } });
 $('fx').addEventListener('click', () => { lightFx = !lightFx; $('fx').textContent = 'Effects: ' + (lightFx ? 'light' : 'full'); try { localStorage.setItem('sg-fx', lightFx ? 'light' : 'full'); } catch (_) { } });
 function setDmgNums(on) { dmgNums = on; if (!on) dmgTexts = []; try { localStorage.setItem('sg-dnum', on ? 'on' : 'off'); } catch (_) { } syncToggles(); }
+function setSaver(on) { phoneSaver = on; try { localStorage.setItem('sg-saver', on ? 'on' : 'off'); } catch (_) { } frameAcc = 0; resize(); syncToggles(); }
+function setFast(on) { fast2x = on; try { localStorage.setItem('sg-speed', on ? '2' : '1'); } catch (_) { } syncToggles(); }
 function setEnemyBars(on) { enemyBars = on; try { localStorage.setItem('sg-ebar', on ? 'on' : 'off'); } catch (_) { } syncToggles(); }
 function syncToggles() {
   for (const id of ['dnum', 'dnum2']) { const b = $(id); if (b) { b.textContent = 'Damage numbers: ' + (dmgNums ? 'on' : 'off'); b.setAttribute('aria-pressed', dmgNums); } }
   for (const id of ['ebar', 'ebar2']) { const b = $(id); if (b) { b.textContent = 'Enemy health bars: ' + (enemyBars ? 'on' : 'off'); b.setAttribute('aria-pressed', enemyBars); } }
+  for (const id of ['saver', 'saver2']) { const b = $(id); if (b) { b.textContent = 'Phone saver: ' + (phoneSaver ? 'on' : 'off'); b.setAttribute('aria-pressed', phoneSaver); } }
+  for (const id of ['speed', 'speed2']) { const b = $(id); if (b) { b.textContent = 'Game speed: ' + (fast2x ? '2×' : '1×'); b.setAttribute('aria-pressed', fast2x); } }
 }
 for (const id of ['dnum', 'dnum2']) $(id).addEventListener('click', () => setDmgNums(!dmgNums));
 for (const id of ['ebar', 'ebar2']) $(id).addEventListener('click', () => setEnemyBars(!enemyBars));
+for (const id of ['speed', 'speed2']) $(id).addEventListener('click', () => setFast(!fast2x));
+for (const id of ['saver', 'saver2']) $(id).addEventListener('click', () => setSaver(!phoneSaver));
 // Pause menu tabs: weapon damage breakdown, and the evolution book.
 let pauseTab = 'dmg';
 function showPauseTab(t) { pauseTab = t; document.querySelectorAll('#pause [data-ptab]').forEach(b => { b.classList.toggle('on', b.dataset.ptab === t); b.setAttribute('aria-pressed', b.dataset.ptab === t); }); $('pDmg').classList.toggle('hidden', t !== 'dmg'); $('book').classList.toggle('hidden', t !== 'book'); }
@@ -1093,7 +1114,8 @@ function startGame() {
   try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { }); } catch (_) { }
   const ch = CHARS[charIdx], nm = nightMul(selNight), sm = stageMul(selStage);
   STAGE = STAGES[selStage];
-  RUN = { stage: selStage, night: selNight, twists: twistsFor(selNight), nightHp: nm.hp, hpMul: nm.hp * sm.hp, dmgMul: nm.dmg * sm.dmg, spawnMul: nm.spawn };
+  RUN = { stage: selStage, night: selNight, twists: twistsFor(selNight), nightHp: nm.hp, hpMul: nm.hp * sm.hp, dmgMul: nm.dmg * sm.dmg, spawnMul: nm.spawn, met: {}, ...pickBosses(selStage) };
+  if (typeof devForce !== 'undefined') for (const k of ['mid', 'boss']) if (devForce[k] && BOSS_POOLS[selStage][k].includes(devForce[k])) RUN[k] = devForce[k];   // developer options
   P = { x: 0, y: 0, r: 14, ch, hp: 100, maxHp: 100, xp: 0, lvl: 1, need: needFor(1), fx: 1, fy: 0, dir: 1, moving: false,
     weapons: [{ id: ch.weapon, lvl: 1 + tal(ch.id, 'start'), cd: 0.3, t0: 0 }], dmgBy: {}, chestQ: 0, pas: {}, bCd: 1, bArea: 0, bSpd: 0, bDmg: 0, bHp: 0, bRegen: 0, bonusDmg: 1, shield: 1, hurtT: 0, evos: [], evoIds: [], fusionIds: [], bXp: 0,
     meta: metaBonus(ch), revives: fl('wind2'), rerolls: fl('reroll'), banishes: fl('banish'), banned: new Set(), moonlit: 0, meter: 0, trans: 0 };
@@ -1112,7 +1134,7 @@ function endGame(win) {
   state = 'end'; joy.on = false; chestFx = null;
   for (const id of ['lvl', 'chest', 'pause']) $(id).classList.add('hidden');   // a chest or level-up open in the same frame must not stay on top
   $('pbtn').classList.add('hidden'); $('tbtn').classList.add('hidden');
-  const r = { win, stage: RUN.stage, night: RUN.night, time: T, kills, coins, bosses: bossKills, evos: P.evos.length, evoIds: P.evoIds, fusionIds: P.fusionIds, hpFrac: P.hp / P.maxHp, girl: P.ch.id };
+  const r = { win, stage: RUN.stage, night: RUN.night, time: T, kills, coins, bosses: bossKills, evos: P.evos.length, evoIds: P.evoIds, fusionIds: P.fusionIds, hpFrac: P.hp / P.maxHp, girl: P.ch.id, met: Object.keys(RUN.met || {}), elites: RUN.elites || 0, chests: RUN.chests || 0 };
   const out = settleRun(r);
   $('endTitle').textContent = win ? STAGE.win : 'Stardust fades...';
   $('endSub').textContent = win ? P.ch.name + ' cleared ' + STAGE.name + ' on Night ' + RUN.night + '.' : P.ch.name + ' was overwhelmed in ' + STAGE.name + '. Your Stardust still counts!';
@@ -1122,6 +1144,7 @@ function endGame(win) {
     `<div class="wide">${out.lines.filter(l => l[1]).map(l => esc(l[0]) + ' +' + l[1]).join(' · ')}</div>` +
     `<div class="wide petal"><b>+${out.petals}</b> Wish Petals${out.petalLines.length ? ' · ' + out.petalLines.map(l => esc(l[0]) + ' +' + l[1]).join(' · ') : ''}<br><small>Spend them on the Wish Pods for new girls and gear.</small></div>` +
     out.unlocks.map(u => `<div class="wide hl">${esc(u)}</div>`).join('') +
+    (out.passXp !== undefined ? `<div class="wide">Starlight Pass +${out.passXp} XP · tier ${passTier()}${claimable() ? ' · rewards to claim in Missions' : ''}</div>` : '') +
     `<div class="wide">${P.evos.length ? 'Evolutions: ' + esc(P.evos.join(', ')) : 'No evolutions this run.'}</div>`;
   $('end').classList.remove('hidden');
   if (win) Snd.play('win');
@@ -1135,11 +1158,21 @@ function frameStats() {
   const avg = a.reduce((x, y) => x + y, 0) / a.length, slow = a.filter(v => v > avg * 1.6).length;
   return `${Math.round(1000 / avg)} fps, slowest frame ${Math.round(Math.max(...a))} ms, ${slow} hitches in the last ${a.length} frames`;
 }
+// Phone saver also paces drawing: at most 60 frames a second in play (a 90 or 120 Hz screen would otherwise
+// draw up to twice as often), and 30 behind menus, the pause screen and level-up cards, where little moves.
+// Skipped screen refreshes do no work at all. Off: draw on every refresh, as before Build 13.
+let frameAcc = 0;
 function frame(now) {
+  if (phoneSaver) {
+    const busy = state === 'play' || state === 'evolve' || state === 'chest', gap = busy ? 1000 / 60 : 1000 / 30;
+    frameAcc = Math.min(gap, frameAcc + (now - (frame.prev ?? now))); frame.prev = now;
+    if (frameAcc < gap * 0.75) { requestAnimationFrame(frame); return; }
+    frameAcc = Math.max(0, frameAcc - gap);
+  }
   const raw = now - lastT, rdt = Math.min(0.05, raw / 1000); lastT = now; realT += rdt;
   ftimes[fti++ % ftimes.length] = raw;
   shake = Math.max(0, shake - 30 * rdt); flash = Math.max(0, flash - 1.5 * rdt);
-  if (state === 'play') { let dt = Math.min(rdt, 0.033); if (slowmo > 0) { slowmo -= rdt; dt *= 0.45; } update(dt); }
+  if (state === 'play') { let dt = Math.min(rdt, 0.033); if (slowmo > 0) { slowmo -= rdt; dt *= 0.45; } update(dt); if (fast2x && state === 'play') update(dt); }
   else if (state === 'evolve') { updateEvolve(rdt); updateParts(rdt); }
   else if (state === 'chest') chestTick(rdt);
   render();

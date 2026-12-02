@@ -2,6 +2,35 @@
 
 Feedback from real play on a phone (Chrome on Android, and the Android app). Newest first. Each item records what was asked and what happened to it, so the notes survive handover.
 
+## 1 December 2026, evening (testing Build 13, app version 4)
+
+The tester has played all five stages.
+
+| # | Note | Status |
+|---|------|--------|
+| 1 | The bestiary seems to show only Stage 1 enemies. | **Bug, fixed** in the Build 13 branch and app version 5 (version 4 still has it). The five stage buttons were squeezed to zero height by the page layout, so only Stage 1 could be viewed. Enemies met before Build 13 were counted correctly. The buttons now show; tests cover it. |
+| 2 | The bestiary should explain every enemy's mechanics. | **For the next build.** Today each foe has a one-line note, and bosses list their attack patterns and minions. |
+| 3 | Small Stage 5 enemies (Shadow Foxes) teleport. Corrected by the tester: they **do** show where they will reappear (the dashed circle), but give **no tell before they vanish**. "Not really a huge issue at the moment." | **Recorded; no change requested.** Separately, two new bosses, Masked Kitsune (miniboss) and Lady Tsukuyomi (main boss), teleport with no landing marker; that could be looked at later. |
+| 4 | The Stage 5 lantern swarm around 2:00 is overwhelming. | **Checked; change for the next build.** Each Paper Lantern bursts into **8** flames when defeated. The first Moonlit Shrine swarm, at 2:00, is a ring of **34 lanterns**, so up to **272 flames**. The tester suggests 6 flames (up to 204). Not changed yet. |
+| 5 | Phone saver needs testing on the real phone. | **Open.** Compare heat and sharpness with it on and off (Settings). |
+| 6 | Loves that items and upgrades already owned are highlighted (level-up slots and lit evolution icons). | **Keep.** |
+
+## 1 December 2026, later (after Build 12)
+
+Requests for Build 13, approved by the owner. Details are in the Build 13 section of `docs/HANDOVER.md`.
+
+| # | Request | Status |
+|---|---------|--------|
+| 1 | Developer options to add currency for testing wishes and systems | **Done.** Tap the build number 7 times; they show under a backup warning. |
+| 2 | A 2× game speed toggle | **Done.** It is in the pause menu and Settings. |
+| 3 | Level-up screen: six charm slots like the weapon slots instead of a text counter; evolution partners as weapon icons | **Done.** |
+| 4 | Remove leftover legacy gear only; keep all weapon-set gear, common pieces included | **Done.** Set-less pieces are removed and refunded in Stardust. New players get a common starter kit in their girl's weapon set. |
+| 5 | More daily missions, weekly missions and a free battle pass paying summoning currency; no paywall | **Done** with placeholder amounts. |
+| 6 | About five minibosses and five main bosses per stage, picked at random, with comparable threat | **Done.** 40 new bosses, with tempo calibrated in simulated fights. |
+| 7 | Bestiary with stats at each Night reached | **Done.** |
+| — | Not approved: a screen shake or flash on critical hits | Not added. |
+| — | The phone overheats in long play | **Phone saver**, on by default: a 2× pixel cap, a 60 fps cap, and 30 fps behind menus. Not yet verified on a real phone. |
+
 ## 1 December 2026 (after Build 11, Wish Petals)
 
 The tester has played all five stages. The fixes below are in Build 12. They were tested on a simulated phone; the owner then approved Android app version 3, which contains them. Balance still needs real play (see the end of this section).

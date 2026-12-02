@@ -70,6 +70,7 @@ function doPull(pod, n) {
     else res.push(pullGear(last && !res.some(r => r.rar >= 2)));
   }
   SAVE.lastPull = { pod, date: todayStr(), res };
+  if (typeof addMission === 'function') addMission('wishes', n);
   writeSave();
   return res;
 }
@@ -142,7 +143,7 @@ function drawPod(c, pod, x, y, s, energy, col, t, shakeAmp) {
 function screenTickSummon() {
   if (screen !== 'summon') return;
   document.querySelectorAll('.podcv').forEach(cv => {
-    const dpr = Math.min(3, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+    const dpr = maxDPR(), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
     if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
     const k = Math.min(w, h) / 80; drawPod(c, cv.dataset.pod, w / 2, h / 2 + Math.sin(realT * 2) * 2 * k, k, 0.15 + 0.1 * Math.sin(realT * 3), cv.dataset.pod === 'char' ? '#ff9ad5' : '#ffd27a', realT, 0);
@@ -174,7 +175,7 @@ $('sfx').addEventListener('click', () => { if (SFX && SFX.phase === 'pose' && SF
 function sfxFrame(now) {
   const s = SFX; if (!s || s.phase === 'done') return;
   const dt = Math.min(0.05, (now - s.last) / 1000); s.last = now; s.t += dt;
-  const cv = $('sfx'), dpr = Math.min(3, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
+  const cv = $('sfx'), dpr = maxDPR(), w = innerWidth, h = innerHeight;
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const g = c.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, Math.max(w, h) * 0.7); g.addColorStop(0, '#2a1a4a'); g.addColorStop(1, '#0c0818');

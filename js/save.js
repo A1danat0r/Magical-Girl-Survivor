@@ -30,7 +30,7 @@ const STARTERS_V1 = ['stella', 'ivy', 'noctia', 'tinka', 'momo'];
 function freshSave() {
   return { v: 2, stardust: 0, petals: 20, flowers: {}, talents: {}, girls: { stella: { stars: 1, shards: 0 } }, maxNight: 1, frontier: 0, stars: {},
     records: { bestNight: 1, bestStage: 0, fastest: {}, mostKills: 0, runs: 0, clears: 0 }, book: { evo: {}, fusion: {} },
-    gear: { inv: [], eq: {}, next: 1 }, daily: null, twistSeed: (Math.random() * 1e9) | 0,
+    gear: { inv: [], eq: {}, next: 1 }, daily: null, seen: {}, twistSeed: (Math.random() * 1e9) | 0,
     pity: { char: 0, charEpic: 0, gear: 0, gearEpic: 0 }, focus: null, lastPull: null, origin: 'new' };
 }
 // Version 1 saves keep everything: every girl they could play stays unlocked at 1 star, old girl levels become
@@ -46,9 +46,33 @@ function migrateV1(s) {
   delete out.unlocked;
   return out;
 }
+// Build 13 bestiary: saves from before it count every foe of the stages already reached, and the original
+// bosses of stages already cleared, as met.
+function seedSeen(out) {
+  const reached = out.maxNight > 1 ? STAGES.length - 1 : out.frontier;
+  for (let i = 0; i <= reached; i++) {
+    const st = STAGES[i]; for (const [id] of st.enemies) out.seen[id] = 1; for (const id of st.swarm) out.seen[id] = 1;
+    if (i < reached || out.maxNight > 1) { out.seen[BOSS_POOLS[i].mid[0]] = 1; out.seen[BOSS_POOLS[i].boss[0]] = 1; }
+  }
+  return out;
+}
+// Build 13: gear pieces without a weapon set (the old starter kit and pre-Build 12 pieces) are removed once.
+// Each refunds its salvage value (20 x (rarity + 1)) plus all the Stardust spent upgrading it.
+function removeLegacyGear(out) {
+  const g = out.gear; if (!g || !Array.isArray(g.inv)) return out;
+  const old = g.inv.filter(it => !it.set); if (!old.length) return out;
+  let dust = 0;
+  for (const it of old) { dust += 20 * (it.rar + 1); for (let l = 1; l < (it.lvl || 1); l++) dust += 40 * l * (it.rar + 1); }
+  g.inv = g.inv.filter(it => it.set);
+  for (const k in g.eq) if (!g.inv.some(it => it.id === g.eq[k])) delete g.eq[k];
+  out.stardust += dust; out.legacyGear = { pieces: old.length, dust, date: todayStr() };
+  return out;
+}
 function upgradeSave(s) {
-  if (s.v === 1) return migrateV1(s);
+  if (s.v === 1) return removeLegacyGear(seedSeen(migrateV1(s)));
   const out = Object.assign(freshSave(), s);
+  if (!s.seen) seedSeen(out);
+  removeLegacyGear(out);
   out.pity = Object.assign(freshSave().pity, s.pity || {});
   return out;
 }
@@ -58,7 +82,7 @@ function loadSave() {
     const raw = localStorage.getItem(SAVE_KEY); if (!raw) return;
     const s = JSON.parse(raw);
     if (s.v === 1) { try { localStorage.setItem(SAVE_KEY + '-backup', raw); } catch (_) { } }   // keep the old save untouched beside the new one
-    SAVE = upgradeSave(s); if (s.v === 1) writeSave();
+    SAVE = upgradeSave(s); if (s.v === 1 || !s.seen || (SAVE.legacyGear && !s.legacyGear)) writeSave();
   } catch (_) { saveOK = false; }
 }
 function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); saveOK = true; } catch (_) { saveOK = false; } }
@@ -138,13 +162,14 @@ function settleRun(r) {
   // Wish Petals: bosses are the main source; a clear, new stars and time survived add a little.
   const pb = r.bosses * (10 + 2 * (r.night - 1)), pw = r.win ? 5 : 0, pt = Math.floor(r.time / 180), ps = 5 * (out.newStars || 0);
   out.petals = pb + pw + pt + ps; out.petalLines = [['Bosses', pb], ['Stage clear', pw], ['Time survived', pt], ['New stars', ps]].filter(l => l[1]);
-  // daily wish
-  const d = daily();
-  if (!d.done) {
-    d.prog += { kills: r.kills, evos: r.evos, clears: r.win ? 1 : 0, minutes: Math.floor(r.time / 60), bosses: r.bosses }[d.k] || 0;
-    if (d.prog >= d.n) { d.done = true; SAVE.stardust += 200; out.petals += 10; out.petalLines.push(['Daily wish', 10]); out.unlocks.push('Daily wish granted: +200 Stardust and +10 Wish Petals'); }
-  }
+  // Missions and the Starlight Pass (missions.js) replace the single daily wish of Builds 10 to 12.
   SAVE.petals += out.petals;
+  for (const id of r.met || []) SAVE.seen[id] = 1;   // the bestiary
+  if (typeof missionsAfterRun === 'function') {
+    missionsAfterRun(r, out);
+    if (out.missionPetals) { out.petals += out.missionPetals; out.petalLines.push(['Missions', out.missionPetals]); }
+    for (const m of out.missionDone || []) out.unlocks.push(m);
+  }
   writeSave();
   return out;
 }

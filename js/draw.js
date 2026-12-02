@@ -341,9 +341,21 @@ function drawMonster(c, e, t, r, face) {
 }
 function drawBossGeneric(c, e, t, r, face) {
   const col = e.pc;
+  const L = ETYPES[e.type].look || {}, bob = L.body ? Math.sin(t * 3 + e.ph) * 0.03 : 0;
   glowAt(c, 0, 0, r * 2.3, col, e.enraged ? 0.8 : 0.45);
-  c.fillStyle = col; c.beginPath(); c.ellipse(0, 0, r, r * 0.95, 0, 0, TAU); c.fill();
-  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, r * 0.35, r * 0.7, r * 0.45, 0, 0, TAU); c.fill();
+  if (L.acc && /wings|fins|mane|whips|veil/.test(L.acc)) drawBossLook(c, e, t, r, face);   // behind the body
+  c.fillStyle = col; c.beginPath();
+  if (L.body === 'tall') c.ellipse(0, 0, r * 0.82, r * (1.08 + bob), 0, 0, TAU);
+  else if (L.body === 'wide') c.ellipse(0, r * 0.08, r * 1.15, r * (0.8 + bob), 0, 0, TAU);
+  else if (L.body === 'cloud') { c.arc(-r * 0.5, r * 0.1, r * 0.55, 0, TAU); c.arc(r * 0.5, r * 0.1, r * 0.55, 0, TAU); c.arc(0, -r * 0.2, r * 0.7, 0, TAU); }
+  else c.ellipse(0, 0, r, r * (0.95 + bob), 0, 0, TAU);
+  c.fill();
+  if (L.c2 && L.body !== 'cloud') { c.fillStyle = L.c2; c.globalAlpha = 0.35; c.beginPath(); c.ellipse(0, r * 0.38, r * 0.55, r * 0.38, 0, 0, TAU); c.fill(); c.globalAlpha = 1; }   // a soft tummy patch
+  else { c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, r * 0.35, r * 0.7, r * 0.45, 0, 0, TAU); c.fill(); }
+  if (L.acc && !(/wings|fins|mane|whips|veil/.test(L.acc))) drawBossLook(c, e, t, r, face);
+  if (L.acc === 'mask') return;   // the mask has its own eyes
+  if (L.eyes === 'sleepy') { c.strokeStyle = e.enraged ? '#ff2f4a' : '#2a1440'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.arc(-r * 0.32, -r * 0.22, r * 0.13, 0.2, Math.PI - 0.2); c.moveTo(r * 0.45, -r * 0.2); c.arc(r * 0.32, -r * 0.22, r * 0.13, 0.2, Math.PI - 0.2); c.stroke(); blush(c, r); return; }
+  if (L.eyes === 'one') { c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, -r * 0.15, r * 0.24, 0, TAU); c.fill(); c.fillStyle = e.enraged ? '#ff2f4a' : '#2a1440'; c.beginPath(); c.arc(face * 4, -r * 0.13, r * 0.12, 0, TAU); c.fill(); blush(c, r); return; }
   switch (e.type) {
     case 'mole': c.fillStyle = '#e6f6ff'; for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(k * r * 0.25 - 6, -r * 0.7); c.lineTo(k * r * 0.25, -r * 1.25 + Math.abs(k) * 8); c.lineTo(k * r * 0.25 + 6, -r * 0.7); c.fill(); }
       c.fillStyle = '#ff9ad5'; c.beginPath(); c.arc(face * 6, r * 0.05, 7, 0, TAU); c.fill(); break;
@@ -363,4 +375,7 @@ function drawBossGeneric(c, e, t, r, face) {
   }
   c.fillStyle = '#ffffff'; c.beginPath(); c.arc(-r * 0.32, -r * 0.2, r * 0.16, 0, TAU); c.arc(r * 0.32, -r * 0.2, r * 0.16, 0, TAU); c.fill();
   c.fillStyle = e.enraged ? '#ff2f4a' : '#2a1440'; c.beginPath(); c.arc(-r * 0.32 + face * 3, -r * 0.18, r * 0.08, 0, TAU); c.arc(r * 0.32 + face * 3, -r * 0.18, r * 0.08, 0, TAU); c.fill();
+  if (L.eyes === 'star') { c.fillStyle = '#ffffff'; starPath(c, -r * 0.32 + face * 3 - 2, -r * 0.24, 3, 1.3); c.fill(); starPath(c, r * 0.32 + face * 3 - 2, -r * 0.24, 3, 1.3); c.fill(); }
+  if (L.body) blush(c, r);
 }
+function blush(c, r) { c.fillStyle = 'rgba(255,122,168,.45)'; c.beginPath(); c.ellipse(-r * 0.5, r * 0.05, r * 0.12, r * 0.07, 0, 0, TAU); c.ellipse(r * 0.5, r * 0.05, r * 0.12, r * 0.07, 0, 0, TAU); c.fill(); }
