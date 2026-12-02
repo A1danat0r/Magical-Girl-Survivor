@@ -15,6 +15,7 @@ function genUpdate(w, dt) {
   if (p.type === 'orbit') {
     const cnt = n + (w.evo ? 0 : P.extra), R = p.R * P.area; w.ang = (w.ang || 0) + dt * p.spd; w.pts = [];
     for (let i = 0; i < cnt; i++) { const a = w.ang + i * TAU / cnt, x = P.x + Math.cos(a) * R, y = P.y + Math.sin(a) * R; w.pts.push([x, y]);
+      if (w.evo) orbClear(w, i, x, y, p.size * P.area);   // Grinder Galaxy clears enemy shots (weapons.js)
       query(x, y, p.size * P.area, e => { if ((e.ht[w.id] || 0) > T) return; e.ht[w.id] = T + 0.35; hit(e, dmg, P.x, P.y, 120); }); }
     return;
   }
@@ -100,7 +101,7 @@ genW('watch', { name: 'Pocket Watch', g: '◷', color: '#ffd27a', pas: 'lantern'
   evo: 'Eternal Second', evoDesc: 'A vast clock face that freezes foes in place.',
   B: { type: 'aura', R: 90, tick: 0.5, dmg: 4, slow: true, kind: 'clock', color: '#ffd27a' }, E: { type: 'aura', R: 220, tick: 0.4, dmg: 12, root: true, kind: 'clock', color: '#fff2c8' } });
 genW('saw', { name: 'Cog Saw', g: '✹', color: '#d9a35b', pas: 'spring', desc: 'A buzzing cog saw circles you.', up: 'More damage; an extra saw at 3 and 5.',
-  evo: 'Grinder Galaxy', evoDesc: 'Five golden saws spin in a wide, fast orbit.',
+  evo: 'Grinder Galaxy', evoDesc: 'Five golden saws spin in a wide, fast orbit and grind up enemy shots they touch (not mines or big orbs).',
   B: { type: 'orbit', n: 1, R: 95, spd: 3, dmg: 12, size: 14, color: '#d9a35b' }, E: { type: 'orbit', n: 5, R: 130, spd: 4, dmg: 24, size: 18, color: '#ffd27a' } });
 genW('steam', { name: 'Steam Vent', g: '≋', color: '#e6e6f0', pas: 'lantern', desc: 'Bursts of steam blast out in front of you.', up: 'Longer, stronger bursts.',
   evo: 'Boiler Burst', evoDesc: 'Scalding rings of steam roll out all around you.',

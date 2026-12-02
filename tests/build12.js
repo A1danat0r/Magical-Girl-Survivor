@@ -175,7 +175,8 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('about half of Gear Pod pieces belong to the wished-for set', r.share > 0.43 && r.share < 0.6, r);
   ok('an older piece without a set is kept as it was', r.oldKept, r);
   await pg.tap('#goSummon'); await pg.waitForTimeout(200);
-  await pg.selectOption('#gsFocus', 'heart'); r = await pg.evaluate(() => ({ f: SAVE.gearFocus, info: $('gsInfo').textContent }));
+  await pg.tap('#gsPick'); await pg.waitForTimeout(150); await pg.tap('#pickList [data-pick="heart"]'); await pg.waitForTimeout(150);   // Build 14: picker instead of a drop-down
+  r = await pg.evaluate(() => ({ f: SAVE.gearFocus, info: $('gsInfo').textContent }));
   ok('the Gear Pod set picker changes the wished-for set and explains it', r.f === 'heart' && /boomerang/.test(r.info), r);
   await pg.screenshot({ path: OUT + 'b12-gearpod.png' });
   r = await pg.evaluate(() => { SAVE.stardust = 5000; const it = SAVE.gear.inv.find(i => i.id === 1); gearSel = 1; eqSlot = 'wand'; showScreen('gearScreen'); renderGear();
@@ -184,7 +185,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   r = await pg.evaluate(() => { const g = SAVE.gear; g.inv = g.inv.filter(i => i.slot !== 'ribbon'); const a = addGear('ribbon', 1, 'saw'); addGear('ribbon', 1, 'echo'); addGear('ribbon', 1, 'cane'); const nu = doMerge(a); return nu && nu.set; });
   ok('merging keeps the set of the piece you merge from', r === 'saw', r);
   await pg.screenshot({ path: OUT + 'b12-gearscreen.png' });
-  r = await pg.evaluate(() => $('gearHint').innerHTML); ok('the gear screen lists worn sets and their bonuses', /\/4/.test(r), r.slice(0, 120));
+  r = await pg.evaluate(() => $('gearSets').textContent + ' | ' + $('gearDetail').textContent); ok('the gear screen lists worn sets and their bonuses', /\/4/.test(r) && /2 pieces:/.test(r), r.slice(0, 160));   // Build 14: set chips plus the item card
 
   // ---------- 10. Ranged foes per stage ----------
   r = await pg.evaluate(() => STAGES.map(s => ({ s: s.id, ranged: s.enemies.map(e => e[0]).filter(t => ['ranged', 'turret', 'burst', 'spore', 'lob', 'gunner'].includes(ETYPES[t].beh)) })));

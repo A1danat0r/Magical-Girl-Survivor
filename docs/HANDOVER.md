@@ -185,6 +185,8 @@ A tiny flicker remains in Firefox, and the owner chose to test in Chrome only.
 - [ ] Character shard prices: deliberately unchanged; revisit after more playtesting.
 - [ ] Possible next creative round, for Maya to propose: more twists, new stages.
 - [ ] Review Build 13 (branch `build13`); merge and publish only with the owner's yes.
+- [ ] Review Build 14 (branch `build14`, built on `build13`); merge and publish only with the owner's yes.
+- [ ] Playtest Build 14: the new menus on the phone, the Girls screen flow, the gear grid, and whether shot-clearing makes Stage 5 fairer without trivialising it.
 - [ ] Playtest Build 13: boss variety and fairness per stage, mission and pass reward amounts, 2x speed on the phone.
 - [ ] Check on the phone whether Phone saver keeps it cooler, and whether the 2× pixel cap looks soft. Turn it off in Settings to compare.
 - [ ] Next build, from the Build 13 playtest (details in `docs/PLAYTEST-NOTES.md`):
@@ -410,6 +412,54 @@ The older suites run as regression checks. `build12.js` and `wishpetals.js` were
 
 The Build 7 flicker-era scripts (`buffered.js`, `flicker.js`, `jitter.js` and others) look for a home-screen Start button that an earlier build replaced. They fail the same way on `main`.
 
+## Build 14: menu overhaul, Girls screen, gear grid and set icons, shot-clearing orbitals
+
+Approved by the owner from preview screenshots (Drive folder "UI Redesign Proposal - Previews for approval (2026-12-02)") and bundled as one update. The look is unchanged on purpose: same font, colours, buttons, panels and canvas art. The Grok mockups in the owner's "UI Redesign" folder were used only for layout and flow; their names and labels are wrong and were ignored.
+
+### Menus (`index.html`, `js/hub.js`, `css/style.css`)
+
+- **Home:** currencies as pills, the best run, a "playing as" card for the chosen girl (tap to change), one big Play button, today's three daily missions with progress (tap to open Missions), and the menu in two columns with round glyph badges. Missions shows a badge with the number of pass rewards to claim.
+- **Stage select:** Play opens it at the highest Night. Tapping a stage now *chooses* it (gold "Chosen" tag); each card shows its stars and best time. A bar at the bottom shows the chosen girl (tap to change) and Start.
+- **Girls screen (new; was the girl list on the old stage flow):** a 3-column grid of all ten girls (locked ones as silhouettes with a shard bar), then everything about the girl being looked at: portrait, role, weapon, bonus; stars with the shard bar, Star up and "Wish for her"; the three signature upgrades; the three talents with Buy buttons. "Choose" sets the girl for runs. The chosen girl is saved (`SAVE.girl`) so she stays chosen after a reload. Opened from the start bar it returns to the stages with the stage kept.
+- **Wish Garden:** one row per flower: icon, name with level, effect, pips, and the Bloom button (with its cost) on the right.
+
+### Gear (`js/gear.js`, `js/icons.js`)
+
+- The bag is a 4-column grid with filters: All, Wand, Outfit, Ribbon, Brooch (with counts). Tiles show the item icon, rarity (frame colour and label), level and a ✓ when worn. Tapping a tile opens its card: big icon, name, level and stat, comparison with the worn piece, the set line with the set's icon and how many of its pieces are worn, and Wear / Upgrade / Merge / Attune in a 2×2 block. Worn sets are listed as chips under the card.
+- **Set icons:** every one of the 28 weapon sets has its own emblem (`ICONS.emblem(set)`), drawn as flat SVG shapes in the set's colour to match the canvas art. A piece's icon (`ICONS.item(slot, set)`) is its slot's shape (wand, outfit, ribbon or brooch) in the set colour, carrying the set's emblem. The slot buttons around the girl show the worn pieces' icons.
+
+### Wish Pods (`js/summon.js`)
+
+- The two pods are laid out on a shared grid, so Wish ×1 and Wish ×10 line up across both pods whatever the set or girl names.
+- "Wishing for" is a card (girl portrait, or set icon) that opens a picker: a girl grid, or all 28 sets with their icons. The ◀ ▶ buttons and the drop-down are gone.
+- Odds moved behind an Odds button. Results are a two-column grid, best result first (an Epic or better gets the full width), with gear icons; "Wish again" repeats the same size of wish.
+
+### Combat screen (`js/game.js`)
+
+- **Speed button:** a 1× / 2× button beside pause; it glows gold at 2×, uses the same setting as the menus, and hides whenever pause hides. The "2× speed" text under the timer was removed.
+- **Charm slots:** a second row of six boxes under the six weapon boxes, styled the same; empty charm boxes have a faint dashed outline.
+
+### Shot-clearing orbitals (`js/weapons.js` `orbClear`)
+
+From the Build 13 orbital analysis, with the owner's decisions:
+
+- Only evolved forms clear: **Rainbow Cyclone** and **Grinder Galaxy**, and **Spring Tempest** through its ribbons. Base Orbital Ribbons, Cog Saw and every other weapon do not.
+- Each orb destroys at most one enemy shot every 0.5 s (`ORB_CLEAR_CD`).
+- **Immune:** mines (shots with `drag`) and big splitting orbs (shots with `split`).
+- Expected effect (simulated upper bounds, from the analysis): Rainbow Cyclone clears about 99% of shots that reach it in light fire and about 81% in heavy fire; Grinder Galaxy about 77% and 41%. Needs a real playtest on Stage 5.
+- The evolution text says so. `RUN.cleared` counts cleared shots (not shown yet).
+
+### Not in this build
+
+- The thirty-minute shifting-scenery / adaptive-boss mode stays a future idea.
+- Still open from Build 13: lantern flames 8 → 6, Twin Moon Foxes balance, fuller bestiary text, mission reward amounts, Phone saver on the real phone.
+
+### Tests
+
+`tests/build14.js`: 34 checks (clearing rules, cooldown and immunity, speed button, charm boxes, every new screen and flow, 28 distinct set icons, aligned pod buttons), all passing on a simulated Pixel 7.
+
+Regression results on the branch: `build13.js` 43/43, `build12.js` 48/48, `wishpetals.js` 30/30; `gear.js`, `expansion.js` and `expansion2.js` run with no errors; `playthrough.js` has no page errors, and Stella clears the stage. The second run (Momo, 1 star, auto-picked cards) is defeated, which also happens on unchanged Build 13 (at 4:08), so it is not a Build 14 regression. These tests were updated for the new menus: `build12.js` (set picker and set chips), `build13.js` (home missions panel), `wishpetals.js` (gear grid tiles and filters), `playthrough.js` (choose on the Girls screen, start from the stages). One run of `build12.js` once failed its pause check and then passed three times in a row; treat it as flaky.
+
 ## Android app (APK)
 
 The private Claude link cannot be wrapped in an app: logged out it shows only "Sign in to view this page", and Claude sign-in generally does not work inside an embedded app view. So the APK bundles the game files instead and runs offline; nothing was made public.
@@ -420,6 +470,7 @@ The private Claude link cannot be wrapped in an app: logged out it shows only "S
 - Version 3 = "1.2 (Build 12)", the playtest fixes and weapon gear sets from the `playtest-dec1` branch, same key and package; delivered the same way as MagicalGirlSurvivors-v3.apk. It installs over v2 and keeps the app's save.
 - Version 4 = "1.3 (Build 13)", built from the uncommitted `build13` branch for testing, same key and package; delivered the same way as MagicalGirlSurvivors-v4.apk. It installs over version 3. On first launch it removes the app save's gear without a set and refunds Stardust.
 - Version 5 = "1.3.1 (Build 13, bestiary fix)": the same as version 4 plus the bestiary stage-button fix, same key and package; delivered as MagicalGirlSurvivors-v5.apk.
+- Version 6 = "1.4 (Build 14)", built from the uncommitted `build14` working tree (files copied directly, since `git archive` needs a commit) for the owner to playtest before any push; same key and package; delivered as MagicalGirlSurvivors-v6.apk. Installs over version 5 and keeps the app's save.
 - The build kit, signing key and rebuild script live outside the repository on the build machine, with its own README. Keep the key: every update must use the same key and package to install over the old one.
 - The app keeps its own save. Browser or Claude-page saves do not carry over automatically: copy the backup code from Settings in the browser and load it in the app.
 - Tested: build, signature (v2 and v3), package contents, and the bundled game at the app's internal address in simulated Chrome (full run, save kept across reload, backup code). No emulator (no hardware acceleration here) and no real-phone test yet.

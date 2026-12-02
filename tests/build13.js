@@ -125,7 +125,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('Claim on the pass screen works by tap', r.claimed === 2 && r.btn, r);
   await pg.screenshot({ path: OUT + 'b13-pass.png' });
   r = await pg.evaluate(() => { showScreen('hub'); return $('hubDaily').textContent; });
-  ok('the home screen shows mission and pass progress', /Missions/.test(r) && /Pass tier/.test(r), r);
+  ok('the home screen shows mission and pass progress', /Today's missions/.test(r) && /\d+ \/ \d+|Done/.test(r), r);   // Build 14 home: today's missions; pass rewards show as a badge and line when claimable
 
   // ---------- Bestiary ----------
   r = await pg.evaluate(() => { SAVE.seen = { slime: 1, owl: 1 }; SAVE.maxNight = 3; bNight = 1; bStage = 0; showScreen('bestiary');
