@@ -42,7 +42,7 @@ const GSET = {
       rings.push({ x: P.x, y: P.y, r: 10, maxR: 170 * P.area, sp: 520, dmg: wdmg(w, 8, 3, 26), hit: new Set(), color: '#ffcf4a', dead: false, sub: true });
       if (t >= 2 && zones.length < 150) zones.push(mkZone({ x: P.x + Math.cos(f.a) * f.r * 0.6, y: P.y + Math.sin(f.a) * f.r * 0.6, r: f.r * 0.45, life: 1.6, tick: 0.35, dmg: wdmg(w, 4, 1.5, 12), kind: 'stardust', color: '#ffe27a', sub: true }));
     } } },
-  ribbons: { name: 'Streamer', two: 'Every 2 seconds each ribbon flings a silk dart outward.', four: 'Silk darts home in and slice through 4 foes.',
+  ribbons: { name: 'Streamer', two: 'Every 2 seconds each ribbon flings a silk dart outward. Ribbons pop enemy shots heading your way (each every half second).', four: 'Silk darts home in and slice through 4 foes. Ribbons pop shots faster and from further away.',
     tick(t, w, dt) { if (!w.pts || !gsEvery(w, 'gsT', dt, 2)) return;
       for (const p of w.pts.slice(0, 8)) subShot(p.a + Math.PI / 2, 360, { x: p.x, y: p.y, r: 6, dmg: wdmg(w, 5, 2, 16), pierce: t >= 2 ? 4 : 2, homing: t >= 2 ? 4 : 0, life: 0.9, kind: 'petal', color: '#ff8fc8', knock: 20, spin: 0 }); } },
   shards: { name: 'Prism Heart', two: 'Shards bounce 3 more times and speed up with every bounce.', four: 'Each shard splits off a mini shard on its first two bounces.',
@@ -56,7 +56,12 @@ const GSET = {
       b.boomer = true; b.life *= 1.3; b.life0 = b.life;
       if (t >= 2) { b.r *= 1.3; onHitAdd(b, () => { P.gsHeal = (P.gsHeal || 0) + 1; if (P.gsHeal % 15 === 0) heal(1); }); }
     } } },
-  bubbles: { name: 'Soda Pop', two: 'Bubbles drift toward foes instead of floating at random.', four: 'Popped bubbles leave a fizzy puddle that slows and hurts foes.',
+  bubbles: { name: 'Soda Pop', two: 'Bubbles drift toward foes and soak up an enemy shot they touch.', four: 'Each bubble soaks up 2 shots, and popped bubbles leave a fizzy puddle that slows and hurts foes.',
+    // Build 15: bubbles soak up enemy shots (not mines or big orbs): 1 each with 2 pieces, 2 with 4; the last one pops it.
+    tick(t, w, dt) { for (const b of bullets) { if (b.dead || b.kind !== 'bubble') continue;
+      for (const e of ebullets) { if (e.dead || shotImmune(e) || (e.x - b.x) ** 2 + (e.y - b.y) ** 2 >= (e.r + b.r) ** 2) continue;
+        e.dead = true; RUN.cleared = (RUN.cleared || 0) + 1; b.soak = (b.soak || 0) + 1;
+        if (b.soak >= (t >= 2 ? 2 : 1)) { b.dead = true; if (b.pop) b.pop(b); break; } } } },
     mod(t, w, nw) { for (const b of fresh(nw.bullets)) if (b.kind === 'bubble') {
       b.homing = 1.2;
       if (t >= 2) { const p0 = b.pop; b.pop = x => { if (p0) p0(x); if (zones.length < 150) zones.push(mkZone({ x: x.x, y: x.y, r: 42 * P.area, life: 1.5, tick: 0.4, dmg: wdmg(w, 4, 1.5, 14), slow: true, kind: 'cloud', color: '#9fd8ff', sub: true })); }; }
@@ -110,7 +115,7 @@ const GSET = {
     aura: [0, 0.15],
     tick(t, w, dt) { if (!w.R || !gsEvery(w, 'gsT', dt, 3)) return;
       query(P.x, P.y, w.R, e => { if (!e.boss) e.root = 1; }); fx.push({ k: 'pulse', x: P.x, y: P.y, r: w.R, t: 0, max: 0.4, color: '#fff2c8' }); } },
-  saw: { name: 'Buzzsaw', two: 'Every 2.5 seconds a saw flies off and ricochets between foes.', four: 'One more saw circles you.',
+  saw: { name: 'Buzzsaw', two: 'Every 2.5 seconds a saw flies off and ricochets between foes. Saws pop enemy shots heading your way (each every half second).', four: 'One more saw circles you. Saws pop shots faster and from further away.',
     extra: [0, 1],
     tick(t, w, dt) { if (!w.pts || !w.pts.length || !gsEvery(w, 'gsT', dt, 2.5)) return; const [x, y] = w.pts[0];
       subShot(aimAt(x, y, 500), 420, { x, y, r: 12, dmg: wdmg(w, 10, 4, 28), bounce: 3, pierce: 2, life: 1.2, kind: 'saw', color: '#d9a35b', knock: 60 }); } },

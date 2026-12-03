@@ -1,4 +1,5 @@
-// The five stages, their enemies and bosses, and the Endless Nights twists.
+// The first stages, their enemies and bosses, and the Endless Nights twists. Build 15 adds five more stages in
+// stages2.js and moves the Moonlit Shrine (last in this list) to the end, as Stage 10.
 // Enemy behaviours (beh) are handled in game.js; shapes are drawn in draw.js.
 Object.assign(ETYPES, {
   // Crystal Caverns
@@ -68,7 +69,11 @@ const TWISTS = {
   thorny:    { name: 'Thorny Ground', desc: 'Brambles hurt you if you stand still' },
 };
 const nightMul = n => ({ hp: 1.6 ** (n - 1), dmg: 1.25 ** (n - 1), spawn: 1 + 0.1 * (n - 1), dust: 1.5 ** (n - 1) });
-const stageMul = s => ({ hp: 1 + 0.25 * s, dmg: 1 + 0.12 * s });
+// Build 15 (ten stages): Stages 1-4 keep the old steps (+25% health, +12% damage each). From Clockwork Tower
+// (index 3: 1.75 / 1.36) the curve rises evenly to the Moonlit Shrine, now Stage 10 (index 9), which keeps
+// exactly its old values (2.00 / 1.48). Stages 5-9 bridge the gap with no cliff; their foes add more shots.
+const stageMul = s => s <= 3 ? { hp: 1 + 0.25 * s, dmg: 1 + 0.12 * s }
+  : { hp: 1.75 + 0.25 * Math.min(1, (s - 3) / 6), dmg: 1.36 + 0.12 * Math.min(1, (s - 3) / 6) };
 
 // Terrain features are derived from the same tile hash for drawing and for collision.
 const TILE = 200;
@@ -76,14 +81,15 @@ function terrainAt(tx, ty, gim) {
   if (gim === 'crystals' && hsh(tx, ty, 81) < 0.32) return { k: 'crystal', x: tx * TILE + 30 + hsh(tx, ty, 82) * 140, y: ty * TILE + 30 + hsh(tx, ty, 83) * 140, r: 20 + hsh(tx, ty, 84) * 14 };
   if (gim === 'sticky' && hsh(tx, ty, 85) < 0.3) return { k: 'sticky', x: tx * TILE + 50 + hsh(tx, ty, 86) * 100, y: ty * TILE + 50 + hsh(tx, ty, 87) * 100, r: 40 + hsh(tx, ty, 88) * 22 };
   if (gim === 'conveyor' && hsh(tx, ty, 89) < 0.26) { const d = (hsh(tx, ty, 90) * 4) | 0; return { k: 'belt', x: tx * TILE + 100, y: ty * TILE + 100, w: 150, h: 46, dx: [1, -1, 0, 0][d], dy: [0, 0, 1, -1][d] }; }
-  return null;
+  return typeof terrainAt2 === 'function' ? terrainAt2(tx, ty, gim) : null;   // Build 15 stages (stages2.js)
 }
 function terrainNear(x, y, fn, gim) {
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const t = terrainAt(tx + i, ty + j, gim); if (t) fn(t); }
 }
 
-// Solid scenery: trees (Starlit Grove), lollipops (Candy Cloud Kingdom) and stone lanterns (Moonlit Shrine).
+// Solid scenery: trees (Starlit Grove), lollipops (Candy Cloud Kingdom), stone lanterns (Moonlit Shrine), and since
+// Build 15 snowy pines (Aurora Snowfield) and book stacks (Enchanted Library).
 // Positions come from the same tile hash the floor painter uses (drawGround/drawDecor in draw.js), so what
 // you see is exactly what blocks you. Each is a circle over the drawn trunk and canopy.
 function solidAt(tx, ty, dec) {
@@ -91,10 +97,12 @@ function solidAt(tx, ty, dec) {
   if (dec === 'trees') return h(7) < 0.11 ? { x: bx + 40 + h(60) * (TILE - 80), y: by + 40 + h(61) * (TILE - 80) - 12, r: 30 } : null;
   if (dec === 'candy') return h(4) < 0.22 ? { x: bx + h(30) * TILE, y: by + h(31) * TILE - 16, r: 18 } : null;
   if (dec === 'shrine') return h(4) < 0.16 ? { x: bx + h(30) * TILE, y: by + h(31) * TILE - 14, r: 17 } : null;
+  if (dec === 'snow') return h(4) < 0.13 ? { x: bx + h(30) * TILE, y: by + h(31) * TILE - 16, r: 16 } : null;      // snowy pines (Build 15)
+  if (dec === 'library') return h(4) < 0.15 ? { x: bx + h(30) * TILE, y: by + h(31) * TILE - 12, r: 17 } : null;   // book stacks (Build 15)
   return null;
 }
 function solidsNear(x, y, fn) {
-  const dec = STAGE.ground.decor; if (dec !== 'trees' && dec !== 'candy' && dec !== 'shrine') return;
+  const dec = STAGE.ground.decor; if (dec !== 'trees' && dec !== 'candy' && dec !== 'shrine' && dec !== 'snow' && dec !== 'library') return;
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const t = solidAt(tx + i, ty + j, dec); if (t) fn(t); }
 }

@@ -3,13 +3,14 @@
 // aligned Wish Pods, pickers, best-first wish results).
 // Simulated Pixel 7 in headless Chromium: not real-device verification.
 const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
+const { seedPastFirstWish } = require('./seed');   // Build 15: a cleared save now opens the first wish; seed one past it
 const URL = 'file://' + require('path').resolve(__dirname, '../index.html');
 const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? ' ' + JSON.stringify(info) : '')); if (!cond) process.exitCode = 1; };
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'] }); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message + ' | ' + (e.stack || '').split('\n')[1]));
   const load = async () => { await pg.goto(URL); await pg.waitForTimeout(400); };
-  await load(); await pg.evaluate(() => localStorage.clear()); await load();
+  await seedPastFirstWish(pg, URL);
 
   // ---------- Orbital shot clearing ----------
   // Shots are parked on the orb ring (not moving) so only the orbs can remove them; foes are kept away.
@@ -68,18 +69,19 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   await pg.evaluate(() => { state = 'menu'; });
 
   // ---------- Menus ----------
-  await load(); await pg.evaluate(() => localStorage.clear()); await load();
+  await seedPastFirstWish(pg, URL);
   await pg.evaluate(() => { SAVE.maxNight = 2; SAVE.frontier = 4; SAVE.stardust = 9000; SAVE.petals = 500; SAVE.girls.ivy = { stars: 2, shards: 1 }; SAVE.girls.noctia = { stars: 0, shards: 4 }; writeSave(); });
   await load();
   r = await pg.evaluate(() => ({ chip: $('hubGirl').textContent.includes('Stella'), menu: [...document.querySelectorAll('.hubMenu .toggle')].map(b => b.textContent.trim().replace(/\W+$/, '')), pills: $('hubPetals').textContent + ' | ' + $('hubDust').textContent }));
   ok('home shows the girl card, two-column menu with Girls, and both currencies', r.chip && r.menu.length === 8 && r.menu[0].includes('Girls'), r);
   await pg.click('#goGirls'); await pg.waitForTimeout(250);
-  r = await pg.evaluate(() => ({ screen, cards: document.querySelectorAll('#chars .ch').length, locked: document.querySelectorAll('#chars .ch.locked').length, talents: document.querySelectorAll('#talents .tal').length, sigs: document.querySelectorAll('#sigPanel .sig').length }));
-  ok('the Girls screen lists every girl with stars, signature upgrades and talents together', r.screen === 'menu' && r.cards === 10 && r.locked === 8 && r.talents === 3 && r.sigs === 3, r);
+  r = await pg.evaluate(() => ({ screen, cards: document.querySelectorAll('#chars .ch').length, total: CHARS.length, locked: document.querySelectorAll('#chars .ch.locked').length, talents: document.querySelectorAll('#talents .tal').length, sigs: document.querySelectorAll('#sigPanel .sig').length }));
+  ok('the Girls screen lists every girl with stars, signature upgrades and talents together', r.screen === 'menu' && r.cards === r.total && r.locked === r.total - 2 && r.talents === 3 && r.sigs === 3, r);
   await pg.click('#chars .ch[data-i="2"]'); await pg.waitForTimeout(150);
   r = await pg.evaluate(() => ({ choose: $('choose1').disabled, txt: $('choose1').textContent, tal: [...document.querySelectorAll('#talents .tal')].every(b => b.disabled) }));
   ok('a locked girl can be looked at but not chosen or given talents', r.choose && r.tal, r);
   await pg.click('#chars .ch[data-i="1"]'); await pg.waitForTimeout(150);
+  await pg.click('#girlTabs [data-gtab="talents"]'); await pg.waitForTimeout(100);   // Build 15: talents are a tab under the portrait
   await pg.click('#talents .tal[data-t="power"]'); await pg.waitForTimeout(100);
   r = await pg.evaluate(() => ({ owned: tal('ivy', 'power'), dust: SAVE.stardust }));
   ok('talents bought on the Girls screen go to the girl being looked at', r.owned === 1 && r.dust === 8700, r);

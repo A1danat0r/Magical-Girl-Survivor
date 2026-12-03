@@ -1,11 +1,18 @@
 // Home screens: hub, stage select, girl select with talents, Wish Garden, records, settings.
-const SCREENS = ['hub', 'stages', 'menu', 'garden', 'gearScreen', 'summon', 'records', 'settings', 'missionsScreen', 'bestiary', 'picker'];
+const SCREENS = ['hub', 'stages', 'menu', 'garden', 'gearScreen', 'summon', 'records', 'settings', 'missionsScreen', 'bestiary', 'picker', 'firstWish'];
 let screen = 'hub', selStage = 0, selNight = 1, girlsFrom = 'hub';
 function hideScreens() { for (const id of SCREENS) $(id).classList.add('hidden'); screen = null; }
 function showScreen(id) {
+  if (SAVE.fw && id !== 'settings') id = 'firstWish';   // Build 15: a new player makes her first wish before anything else (Settings stays open for backup codes)
   hideScreens(); screen = id; $(id).classList.remove('hidden'); $(id).scrollTop = 0;
-  ({ hub: renderHub, stages: renderStages, menu: renderGirls, garden: renderGarden, records: renderRecords, settings: renderSettings, gearScreen: renderGear, summon: renderSummon, missionsScreen: renderMissions, bestiary: renderBestiary, picker: renderPicker })[id]();
+  ({ hub: renderHub, stages: renderStages, menu: renderGirls, garden: renderGarden, records: renderRecords, settings: renderSettings, gearScreen: renderGear, summon: renderSummon, missionsScreen: renderMissions, bestiary: renderBestiary, picker: renderPicker, firstWish: renderFirstWish })[id]();
 }
+// Build 15: folding sections (Settings, the gear screen's worn sets). Tap the heading to open or close.
+document.addEventListener('click', e => {
+  const h = e.target.closest('.foldHead'); if (!h) return;
+  const f = h.closest('.fold'), open = f.classList.toggle('open'); h.setAttribute('aria-expanded', open);
+});
+function setFold(f, open) { f.classList.toggle('open', open); f.querySelector('.foldHead').setAttribute('aria-expanded', open); }
 const dust = n => '✦ ' + n.toLocaleString() + ' Stardust';
 const locked = ch => !owned(ch.id);
 const starStr = n => '★'.repeat(n) + '☆'.repeat(MAX_STARS - n);
@@ -48,7 +55,7 @@ function renderStages() {
   $('nLabel').textContent = 'Night ' + selNight;
   $('nPrev').disabled = selNight <= 1; $('nNext').disabled = selNight >= SAVE.maxNight;
   const tw = twistsFor(selNight);
-  $('nTwists').innerHTML = tw.length ? '<b>Twists:</b> ' + tw.map(t => esc(TWISTS[t].name) + ' (' + esc(TWISTS[t].desc.toLowerCase()) + ')').join(' · ') : 'Night 1: no twists yet. Clear all five stages to start Night 2.';
+  $('nTwists').innerHTML = tw.length ? '<b>Twists:</b> ' + tw.map(t => esc(TWISTS[t].name) + ' (' + esc(TWISTS[t].desc.toLowerCase()) + ')').join(' · ') : 'Night 1: no twists yet. Clear all ' + (STAGES.length === 10 ? 'ten' : STAGES.length) + ' stages to start Night 2.';
   $('stageList').innerHTML = STAGES.map((st, i) => {
     const open = stageOpen(selNight, i), stars = SAVE.stars[starKey(selNight, i)] || 0, best = SAVE.records.fastest[i];
     return `<button class="stage${open ? '' : ' locked'}${open && i === selStage ? ' pick' : ''}" data-i="${i}" ${open ? '' : 'disabled'} aria-pressed="${open && i === selStage}" style="--c:${st.color}">
@@ -63,7 +70,7 @@ $('stageList').addEventListener('click', e => { const b = e.target.closest('.sta
 $('start').addEventListener('click', () => { if (stageOpen(selNight, selStage) && !locked(chosenGirl())) startGame(); });
 
 // Girls screen (Build 14): every girl in a grid, then the one being looked at: her stars, signature upgrades and talents together.
-let girlView = 0;
+let girlView = 0, girlTab = 'starPanel';
 const openGirls = from => { girlsFrom = from; girlView = CHARS.indexOf(chosenGirl()); showScreen('menu'); };
 $('stGirl').addEventListener('click', () => openGirls('stages'));
 $('hubGirl').addEventListener('click', () => openGirls('hub'));
@@ -85,11 +92,18 @@ function renderGirls() {
     S.tiers.map((tr, i) => `<div class="sig${gi.stars >= SIG_AT[i] ? ' on' : ''}"><em>${SIG_AT[i]} ★</em><span><b>${tr[0]}</b><br>${tr[1]}</span></div>`).join('') + `</div>`;
   $('talents').innerHTML = `<h3>Talents <small>${dust(SAVE.stardust)}</small></h3>` + TALENTS.map(t => { const own = tal(ch.id, t.id);
     return `<div class="talRow"><span><b>${t.name}</b><small>${t.desc}</small></span><button class="toggle tal" data-t="${t.id}" aria-pressed="${!!own}" ${own || lk || SAVE.stardust < t.cost ? 'disabled' : ''}>${own ? '✓ Owned' : '✦ ' + t.cost}</button></div>`; }).join('');
+  const P4 = GEAR_SLOTS.map(sl => equipped(sl.id)), wn = gsCounts()[ch.weapon] || 0, GS = GSET[ch.weapon];
+  $('gearPanel').innerHTML = `<h3>Gear <small>shared by every girl</small></h3><div class="wornRow">` +
+    P4.map((it, i) => it ? `<span class="it worn" style="--c:${RARITY[it.rar].color}">${ICONS.item(it.slot, it.set)}<span class="rn">${RARITY[it.rar].name}</span><span class="lv">Lv ${it.lvl}</span></span>`
+      : `<span class="it" style="--c:#555555"><b>${G(GEAR_SLOTS[i].g)}</b><span class="rn">Empty</span></span>`).join('') + `</div>` +
+    (GS ? `<p><b style="color:${W_.color}">${esc(GS.name)} set</b> (her weapon): ${wn}/4 worn.${wn >= 2 ? ' ✓ ' + esc(GS.two) : ' 2 pieces: ' + esc(GS.two)}</p>` : '');
+  document.querySelectorAll('#girlTabs [data-gtab]').forEach(b => { const on = b.dataset.gtab === girlTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); $(b.dataset.gtab).classList.toggle('hidden', !on); });
   const toStages = girlsFrom === 'stages';
   $('choose1').textContent = lk ? 'Not with you yet' : vi !== charIdx ? 'Choose ' + ch.name : toStages ? 'Back to stages' : 'Chosen ✓';
   $('choose1').disabled = lk || (vi === charIdx && !toStages); $('girlGear').disabled = lk;
   drawPortraits($('menu'));
 }
+$('girlTabs').addEventListener('click', e => { const b = e.target.closest('[data-gtab]'); if (!b) return; girlTab = b.dataset.gtab; Snd.init(); Snd.play('pick'); renderGirls(); });
 $('chars').addEventListener('click', e => { const b = e.target.closest('.ch'); if (!b) return; girlView = +b.dataset.i; Snd.init(); Snd.play('pick'); renderGirls(); });
 $('starPanel').addEventListener('click', e => {
   if (e.target.id === 'starUp' && starUp(CHARS[girlView].id)) { Snd.init(); Snd.play('evolve'); renderGirls(); }
@@ -124,11 +138,12 @@ function renderRecords() {
   const fus = (typeof FUSIONS !== 'undefined' ? FUSIONS : []).map(f => { const got = SAVE.book.fusion[f.id];
     return `<div class="rec${got ? ' done' : ''}" style="--c:${f.color}"><span class="ic">${G(f.g)}</span><span><b>${got ? f.name : 'Secret fusion'}</b>${got ? WEAPONS[f.a].evo + ' + ' + WEAPONS[f.b].evo : 'Fuse two evolved weapons to discover it'}</span></div>`; });
   $('recBook').innerHTML = evo.concat(fus).join('');
+  $('recBookN').textContent = (Object.keys(SAVE.book.evo).length + Object.keys(SAVE.book.fusion).length) + ' / ' + (evo.length + fus.length) + ' found';
 }
 
 function renderSettings() {
   const m = SAVE.migrated;
-  $('saveOrigin').textContent = SAVE.origin === 'migrated' && m ? `This save was upgraded from an earlier version on ${m.date}: all ${m.girls} girls you had stay unlocked at 1 star, old girl levels became shards, your gear is kept, and you got a 50 Wish Petal gift. A copy of the old save is kept in this browser.` : 'New game: Stella starts alone; every other girl joins through the Character Pod.';
+  $('saveOrigin').textContent = SAVE.origin === 'migrated' && m ? `This save was upgraded from an earlier version on ${m.date}: all ${m.girls} girls you had stay unlocked at 1 star, old girl levels became shards, your gear is kept, and you got a 50 Wish Petal gift. A copy of the old save is kept in this browser.` : SAVE.fw ? 'New game: make your first wish to meet your first girl. Every other girl joins through the Character Pod.' : SAVE.firstWish ? 'New game: your first wish brought your first girl; every other girl joins through the Character Pod.' : 'New game: Stella started alone; every other girl joins through the Character Pod.';
   if (SAVE.legacyGear) $('saveOrigin').textContent += ` Build 13 removed ${SAVE.legacyGear.pieces} old gear piece(s) without a weapon set and refunded ${SAVE.legacyGear.dust.toLocaleString()} Stardust.`;
   $('saveCode').value = exportCode(); $('saveMsg').textContent = ''; $('practice').textContent = 'Practice mode: ' + (practice ? 'triple XP' : 'off'); renderDev(); }
 $('practice').addEventListener('click', () => { practice = !practice; $('practice').setAttribute('aria-pressed', practice); renderSettings(); });
@@ -148,7 +163,7 @@ let devTaps = 0, devTapT = 0, devOn = false; try { devOn = localStorage.getItem(
 const devForce = { mid: '', boss: '' };
 $('build').addEventListener('click', () => {
   const now = performance.now(); devTaps = now - devTapT < 1500 ? devTaps + 1 : 1; devTapT = now;
-  if (devTaps >= 7) { devTaps = 0; devOn = true; try { localStorage.setItem('sg-dev', '1'); } catch (_) { } showScreen('settings'); $('devPanel').scrollIntoView(); }
+  if (devTaps >= 7) { devTaps = 0; devOn = true; try { localStorage.setItem('sg-dev', '1'); } catch (_) { } showScreen('settings'); setFold($('devPanel'), true); $('devPanel').scrollIntoView(); }
 });
 function renderDev() {
   $('devPanel').classList.toggle('hidden', !devOn); if (!devOn) return;
@@ -181,4 +196,5 @@ $('goBestiary').addEventListener('click', () => showScreen('bestiary'));
 $('hubDaily').addEventListener('click', () => showScreen('missionsScreen'));
 $('goSettings').addEventListener('click', () => showScreen('settings'));
 document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () => showScreen('hub')));
-showScreen('hub');
+$('fwLoad').addEventListener('click', () => { showScreen('settings'); setFold(document.querySelector('[data-fold="backup"]'), true); });
+showScreen('hub');   // a new player is sent to her first wish instead (see showScreen)

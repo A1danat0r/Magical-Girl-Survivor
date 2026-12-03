@@ -2,6 +2,7 @@
 // slots with evolution icons, missions and the Starlight Pass, the bestiary, developer options.
 // Simulated Pixel 7 in headless Chromium: not real-device verification.
 const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
+const { seedPastFirstWish } = require('./seed');   // Build 15: a cleared save now opens the first wish; seed one past it
 const OUT = process.env.OUT || '/tmp/';
 const URL = 'file://' + require('path').resolve(__dirname, '../index.html');
 const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? ' ' + JSON.stringify(info) : '')); if (!cond) process.exitCode = 1; };
@@ -9,7 +10,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'] }); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message + ' | ' + (e.stack || '').split('\n')[1]));
   const load = async () => { await pg.goto(URL); await pg.waitForTimeout(400); };
-  await load(); await pg.evaluate(() => localStorage.clear()); await load();
+  await seedPastFirstWish(pg, URL);
   const start = (st = 0, extra = '') => pg.evaluate(([st, extra]) => { selStage = st; selNight = 1; charIdx = 0; window.__god = 1; startGame(); if (extra) eval(extra); }, [st, extra]);
 
   // ---------- Boss pools ----------
@@ -19,7 +20,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
     const all = BOSS_POOLS.flatMap(p => p.mid.concat(p.boss));
     return { bad, total: all.length, unique: new Set(all).size, originals: BOSS_POOLS.map(p => p.mid[0] + '/' + p.boss[0]) };
   });
-  ok('every stage has 5 minibosses and 5 main bosses (50 different bosses)', !r.bad.length && r.total === 50 && r.unique === 50, r);
+  ok('every stage has 5 minibosses and 5 main bosses (100 different bosses since Build 15)', !r.bad.length && r.total === 100 && r.unique === 100, r);   // Build 15: ten stages
   r = await pg.evaluate(() => { const seen = {}; for (let i = 0; i < 400; i++) { const p = pickBosses(2); seen[p.mid] = 1; seen[p.boss] = 1; } return Object.keys(seen).length; });
   ok('each run picks a random miniboss and main boss from its stage', r === 10, r);
   r = await pg.evaluate(() => {
@@ -29,7 +30,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
     return { kinds: [...kinds].sort(), tempos, untuned, origTempo: BOSS_POOLS.map(p => BOSS_TEMPO[p.mid[0]] + '/' + BOSS_TEMPO[p.boss[0]]).join(' ') };
   });
   ok('all 12 attack patterns plus summons are used', r.kinds.length === 13, r.kinds);
-  ok('every new boss has a calibrated tempo; the original ten are unchanged', !r.tempos.length && !r.untuned.length && /^(1\/1 ){4}1\/1$/.test(r.origTempo), r);
+  ok('every new boss has a calibrated tempo; the original ten are unchanged', !r.tempos.length && !r.untuned.length && /^(1\/1 ){9}1\/1$/.test(r.origTempo), r);
   // the run spawns this run's chosen bosses at 5:00 and 10:00
   await start(1, "RUN.mid = 'prismjelly'; RUN.boss = 'hydra';");
   r = await pg.evaluate(() => { const seen = []; T = 299; __sg.step(40); seen.push(enemies.filter(e => e.boss && !e.dead).map(e => e.type)); T = 599; __sg.step(40); seen.push(enemies.filter(e => e.boss && !e.dead).map(e => e.type)); return seen; });
@@ -37,7 +38,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   // all 50 fight without errors and actually attack
   r = await pg.evaluate(() => {
     const quiet = [];
-    for (let st = 0; st < 5; st++) for (const id of BOSS_POOLS[st].mid.concat(BOSS_POOLS[st].boss)) {
+    for (const st of [0, 1, 2, 3, 9]) for (const id of BOSS_POOLS[st].mid.concat(BOSS_POOLS[st].boss)) {   // the Build 13 fifty (Build 15 moved the Shrine to index 9; tests/build15-stages.js covers the new fifty)
       selStage = st; selNight = 1; charIdx = 0; window.__god = 1; startGame(); RUN.spawnMul = 0; enemies.length = 0;
       const e = spawn(id, P.x + 220, P.y); e.cd = 0; let shots = 0, adds = 0;
       for (let i = 0; i < 300; i++) { P.hp = P.maxHp; __sg.step(1); shots = Math.max(shots, ebullets.length); adds = Math.max(adds, enemies.filter(x => !x.boss).length); }
@@ -46,7 +47,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
     return quiet;
   });
   ok('all 50 bosses fight (shots or minions within 10 s) with no errors', !r.length && !errs.length, { quiet: r, errs });
-  r = await pg.evaluate(() => { selStage = 4; startGame(); RUN.spawnMul = 0; enemies.length = 0; const e = spawn('kasa', P.x + 200, P.y);
+  r = await pg.evaluate(() => { selStage = 9; startGame(); RUN.spawnMul = 0; enemies.length = 0; const e = spawn('kasa', P.x + 200, P.y);
     ebullets.length = 0; bossPattern(e, 'mines', 1, 0); const m = ebullets[0]; for (let i = 0; i < 60; i++) __sg.step(1); const v1 = Math.hypot(m.vx, m.vy);
     ebullets.length = 0; bossPattern(e, 'burst', 1, 0); for (let i = 0; i < 40; i++) __sg.step(1); const split = ebullets.length;
     ebullets.length = 0; bossPattern(e, 'wall', 1, 0); const wall = ebullets.length;
@@ -143,10 +144,10 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   // the stage buttons must be visible and tappable (Build 13 first shipped with them squeezed to zero height)
   await pg.evaluate(() => { SAVE.maxNight = 1; SAVE.frontier = 4; SAVE.seen = {}; seedSeen(SAVE); bStage = 0; showScreen('bestiary'); });
   r = await pg.evaluate(() => [...document.querySelectorAll('#bStages button')].map(b => Math.round(b.getBoundingClientRect().height)));
-  ok('the five stage buttons in the bestiary are visible', r.length === 5 && r.every(h => h >= 40), r);
-  await pg.tap('#bStages button[data-bs="4"]'); await pg.waitForTimeout(100);
+  ok('the ten stage buttons in the bestiary are visible', r.length === 10 && r.every(h => h >= 40), r);   // Build 15: ten stages, Shrine at index 9
+  await pg.tap('#bStages button[data-bs="9"]'); await pg.waitForTimeout(100);
   r = await pg.evaluate(() => ({ stage: bStage, names: [...document.querySelectorAll('#bList .beast:not(.unseen) b')].map(b => b.textContent).slice(0, 3) }));
-  ok('tapping Moonlit Shrine shows its foes, already met before Build 13', r.stage === 4 && r.names.some(n => /Shadow Fox/.test(n)), r);
+  ok('tapping Moonlit Shrine shows its foes, already met before Build 13', r.stage === 9 && r.names.some(n => /Shadow Fox/.test(n)), r);
   await pg.evaluate(() => { bestiaryAll = true; bNight = 1; bStage = 4; renderBestiary(); }); await pg.waitForTimeout(100); await pg.screenshot({ path: OUT + 'b13-bestiary.png', fullPage: false });
   await pg.evaluate(() => { bestiaryAll = false; });
 
@@ -161,13 +162,13 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   });
   ok('old pieces without a set are removed and refunded (salvage + upgrade spend); set pieces, common ones too, stay', JSON.stringify(r.ids) === '[3,4,5]' && r.dust === 300 && r.note.pieces === 2 && r.note.dust === 200 && !r.eq.wand && r.eq.outfit === 5 && r.eq.ribbon === 3, r);
   ok('the removal happens only once', r.again === 300, r.again);
-  await pg.evaluate(() => localStorage.clear()); await load();
+  await seedPastFirstWish(pg, URL);
   r = await pg.evaluate(() => { showScreen('gearScreen'); return { inv: SAVE.gear.inv.map(i => i.slot + ':' + i.rar + ':' + i.set), eq: Object.keys(SAVE.gear.eq).length }; });
-  ok('a new player gets a common starter kit in Stella\'s weapon set, worn', r.inv.length === 4 && r.inv.every(x => /:0:arrows$/.test(x)) && r.eq === 4, r);
+  ok('a new player gets no starter kit (Build 15; Builds 13 and 14 gave four common pieces)', r.inv.length === 0 && r.eq === 0, r);
   r = await pg.evaluate(() => { localStorage.setItem('mgs-save-v1', JSON.stringify({ v: 2, stardust: 0, girls: { stella: { stars: 1, shards: 0 } }, gear: { starter: 1, next: 3, eq: { wand: 1 }, inv: [{ id: 1, slot: 'wand', rar: 1, lvl: 1 }, { id: 2, slot: 'wand', rar: 0, lvl: 1, set: 'comets' }] } })); loadSave();
     const stored = JSON.parse(localStorage.getItem('mgs-save-v1')); showScreen('gearScreen'); return { stored: stored.gear.inv.length, dust: stored.stardust, hint: /turned into/.test($('gearHint').textContent), kit: SAVE.gear.inv.length }; });
   ok('loading an old save stores the cleaned gear and says what happened; no new kit for existing players', r.stored === 1 && r.dust === 40 && r.hint && r.kit === 1, r);
-  await pg.evaluate(() => localStorage.clear()); await load();
+  await seedPastFirstWish(pg, URL);
 
   // ---------- Developer options ----------
   await load();

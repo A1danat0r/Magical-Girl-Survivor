@@ -93,7 +93,7 @@ for (const id in BOSS_TUNE) BOSS_TEMPO[id] *= BOSS_TUNE[id];
 
 // Run each pattern. e = boss, (ux, uy) = unit vector toward her.
 function bossPattern(e, p, ux, uy) {
-  const q = patInfo(p), col = e.pc, base = 12 + 4 * RUN.stage, a0 = Math.atan2(uy, ux);
+  const q = patInfo(p), col = e.pc, base = bossShotBase(RUN.stage), a0 = Math.atan2(uy, ux);
   e.cd = (PAT_CD[q.k] || 2.4) / (BOSS_TEMPO[e.type] || 1);
   switch (q.k) {
     case 'ring': for (let i = 0; i < q.n; i++) eshot(e.x, e.y, e.ph + i * TAU / q.n, 160, base, col); break;
@@ -166,5 +166,6 @@ function drawBossLook(c, e, t, r, face) {
     case 'tengu': c.beginPath(); c.moveTo(-r * 0.1, -r * 0.15); c.lineTo(face * r * 0.75, -r * 0.05); c.lineTo(r * 0.1, r * 0.08); c.closePath(); fill('#ff5a7a');
       c.fillStyle = c2; c.fillRect(-r * 0.3, -r * 1.05, r * 0.6, r * 0.25); break;
     case 'halo': c.strokeStyle = c2; c.lineWidth = 4; c.beginPath(); c.ellipse(0, -r * 1.15, r * 0.6, r * 0.18, 0, 0, TAU); c.stroke(); glowAt(c, 0, -r * 1.15, r * 0.9, c2, 0.4); break;
+    default: if (typeof drawBossLook2 === 'function') drawBossLook2(c, e, t, r, face, L, c2, col);   // Build 15 looks (stages2.js)
   }
 }

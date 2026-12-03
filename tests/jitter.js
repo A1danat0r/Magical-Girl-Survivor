@@ -3,8 +3,8 @@
 const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'] }); const pg = await ctx.newPage();
-  await pg.goto('file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(300);
-  await pg.tap('#start');
+  await require('./seed').seedPastFirstWish(pg, 'file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(300);   // Build 15: past the first wish
+  await pg.evaluate(() => { charIdx = 0; selStage = 0; selNight = 1; startGame(); });   // Build 15: start directly (the old Start button is on the stage screen now)
   const r = await pg.evaluate(() => {
     const P = __sg.P; P.hp = P.maxHp = 1e9; P.weapons = []; enemies.length = 0;
     for (let i = 0; i < 120; i++) { const a = Math.random() * TAU, d = rand(60, 300); spawn(pick(['bat', 'slime', 'bat']), P.x + Math.cos(a) * d, P.y + Math.sin(a) * d); }

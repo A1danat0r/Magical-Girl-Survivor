@@ -1,10 +1,11 @@
 // Gear checks (updated for Build 11): gear screen, Gear Pod pulls, equip, upgrade, merge, gear bonuses in a run.
 const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
 const OUT = process.env.OUT || '/tmp/';
+const { seedPastFirstWish } = require('./seed');   // Build 15: a cleared save now opens the first wish; seed one past it
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'] }); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message + ' | ' + (e.stack || '').split('\n')[1]));
-  await pg.goto('file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(400);
+  await seedPastFirstWish(pg, 'file://' + require('path').resolve(__dirname, '../index.html'));
   await pg.tap('#goGear'); await pg.waitForTimeout(200);
   const r = await pg.evaluate(() => {
     SAVE.stardust = 5000; SAVE.petals = 30; const drops = doPull('gear', 3).map(resultText);

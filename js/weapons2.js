@@ -15,7 +15,7 @@ function genUpdate(w, dt) {
   if (p.type === 'orbit') {
     const cnt = n + (w.evo ? 0 : P.extra), R = p.R * P.area; w.ang = (w.ang || 0) + dt * p.spd; w.pts = [];
     for (let i = 0; i < cnt; i++) { const a = w.ang + i * TAU / cnt, x = P.x + Math.cos(a) * R, y = P.y + Math.sin(a) * R; w.pts.push([x, y]);
-      if (w.evo) orbClear(w, i, x, y, p.size * P.area);   // Grinder Galaxy clears enemy shots (weapons.js)
+      { const pc = orbPop('saw', w.evo); if (pc) orbClear(w, i, x, y, p.size * P.area * orbReach('saw'), pc); }   // Grinder Galaxy, or Buzzsaw gear before evolution (weapons.js)
       query(x, y, p.size * P.area, e => { if ((e.ht[w.id] || 0) > T) return; e.ht[w.id] = T + 0.35; hit(e, dmg, P.x, P.y, 120); }); }
     return;
   }

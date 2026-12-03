@@ -4,12 +4,12 @@ const OUT = process.env.OUT || '/tmp/';
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'] }); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message + ' | ' + (e.stack || '').split('\n')[1])); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await pg.goto('file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(500);
+  await require('./seed').seedPastFirstWish(pg, 'file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(300);   // Build 15: past the first wish
   await pg.screenshot({ path: OUT + 'x-hub.png' });
   await pg.tap('#goPlay'); await pg.waitForTimeout(200); await pg.screenshot({ path: OUT + 'x-stages.png' });
   await pg.tap('.stage[data-i="0"]'); await pg.waitForTimeout(200); await pg.screenshot({ path: OUT + 'x-girls.png' });
   await pg.tap('#start'); await pg.waitForTimeout(300);
-  for (const night of [1, 3]) for (let s = 0; s < 5; s++) {
+  for (const night of [1, 3]) for (let s = 0; s < 10; s++) {   // Build 15: ten stages
     const r = await pg.evaluate(([s, night]) => {
       SAVE.maxNight = Math.max(SAVE.maxNight, night); selStage = s; selNight = night; charIdx = s % CHARS.length; startGame();
       window.__god = true;
@@ -21,7 +21,7 @@ const OUT = process.env.OUT || '/tmp/';
     if (night === 1) await pg.screenshot({ path: OUT + 'x-stage' + s + '.png' });
   }
   // mid-run screenshots for each stage
-  for (let s = 0; s < 5; s++) {
+  for (let s = 0; s < 10; s++) {
     await pg.evaluate(s => { selStage = s; selNight = 2; startGame(); window.__god = true; __sg.step(1500, 1 / 30); }, s);
     await pg.waitForTimeout(150); await pg.screenshot({ path: OUT + 'x-mid' + s + '.png' });
   }

@@ -2,7 +2,7 @@ const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'] }); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
-  await pg.goto('file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(400);
+  await require('./seed').seedPastFirstWish(pg, 'file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(400);   // Build 15: past the first wish
   const r = await pg.evaluate(() => {
     lightFx = true; let maxDiff = 0, diffPx = 0;
     // 1) cached blit == direct drawing, across many camera positions (menu camera scrolls with realT)
@@ -27,7 +27,7 @@ const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
     return { build: __sg.build, cachedVsDirectMaxDiff: maxDiff, pixelsDiffering: diffPx, redrawMsPerFrame: ((t1 - t0) / 100).toFixed(2), blitMsPerFrame: ((t2 - t1) / 100).toFixed(2) };
   });
   // 3) touch-drag gameplay with repaint count
-  await pg.tap('.ch[data-i="2"]'); await pg.tap('#start');
+  await pg.evaluate(() => { charIdx = 2; selStage = 0; selNight = 1; startGame(); });   // Build 15: start Noctia directly (the old girl-card tap is gone)
   const cdp = await ctx.newCDPSession(pg);
   const before = await pg.evaluate(() => __sg.groundPaints);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y: 600 }] });

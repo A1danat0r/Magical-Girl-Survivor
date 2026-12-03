@@ -5,13 +5,23 @@ const WEAPONS = {};
 function defW(id, o) { o.id = id; WEAPONS[id] = o; }
 // Build 14: the evolved orbital weapons (Rainbow Cyclone, Grinder Galaxy, and Spring Tempest through its ribbons) destroy
 // enemy shots they touch. Each orb clears at most one shot every half second; big splitting orbs and mines are immune.
+// Build 15: the Streamer (ribbons) and Buzzsaw (saw) gear sets let the BASE weapon pop shots too, before evolution:
+// 2 pieces = each orb pops one shot every 0.5 s within 1.5x its size; 4 pieces = every 0.3 s within 2x. An evolved
+// weapon wearing the full set pops every 0.25 s. Only shots heading your way are popped, so none is wasted on shots
+// flying off. Measured (tests/build15-popping.js, level 3 ribbons in a lantern swarm): about 30% fewer flames reach
+// you with 2 pieces, about 50% fewer with 4. orbPop() gives the cooldown for a weapon (0 = no popping).
 const ORB_CLEAR_CD = 0.5;
+const ORB_POP = { set2: 0.5, set4: 0.3, evo4: 0.25, reach2: 1.5, reach4: 2.0 };
+function orbPop(id, evo) { const t = typeof gsTier === 'function' ? gsTier(id) : 0;
+  return evo ? (t >= 2 ? ORB_POP.evo4 : ORB_CLEAR_CD) : t >= 2 ? ORB_POP.set4 : t >= 1 ? ORB_POP.set2 : 0; }
+const orbReach = id => { const t = typeof gsTier === 'function' ? gsTier(id) : 0; return t >= 2 ? ORB_POP.reach4 : t >= 1 ? ORB_POP.reach2 : 1; };
 const shotImmune = b => !!b.drag || b.split !== undefined;   // mines slow to a stop (drag); big orbs split later (split)
-function orbClear(w, i, x, y, r) {
+function orbClear(w, i, x, y, r, cdSec = ORB_CLEAR_CD) {
   const cd = w.clr || (w.clr = []); if ((cd[i] || 0) > T) return false;
   for (const b of ebullets) {
     if (b.dead || shotImmune(b) || (b.x - x) ** 2 + (b.y - y) ** 2 >= (r + b.r) ** 2) continue;
-    b.dead = true; cd[i] = T + ORB_CLEAR_CD; RUN.cleared = (RUN.cleared || 0) + 1;
+    if (b.vx * (P.x - b.x) + b.vy * (P.y - b.y) < 0) continue;   // Build 15: only shots coming your way use up the orb's pop
+    b.dead = true; cd[i] = T + cdSec; RUN.cleared = (RUN.cleared || 0) + 1;
     for (let k = 0; k < 4; k++) { const a = Math.random() * TAU; part(b.x, b.y, Math.cos(a) * 90, Math.sin(a) * 90, 0.35, 3, b.color, 'star'); }
     return true;
   }
@@ -191,7 +201,7 @@ defW('ribbons', {
       for (let i = 0; i < n; i++) {
         const a = (ri ? -w.ang * 0.8 : w.ang) + i * TAU / n, x = P.x + Math.cos(a) * R, y = P.y + Math.sin(a) * R;
         w.pts.push({ x, y, a, R, i, ri });
-        if (E) orbClear(w, ri * n + i, x, y, 14 * P.area * 1.3);
+        const pc = orbPop('ribbons', E); if (pc) orbClear(w, ri * n + i, x, y, 14 * P.area * 1.3 * orbReach('ribbons'), pc);
         query(x, y, 14 * P.area * (E ? 1.3 : 1), e => {
           if ((e.ht.rb || 0) > T) return;
           e.ht.rb = T + 0.4; hit(e, E ? 18 : 6 + 2.5 * L, P.x, P.y, 90);

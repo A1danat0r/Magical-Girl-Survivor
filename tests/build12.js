@@ -4,6 +4,7 @@
 // (base, evolved and fused), the Gear Pod set focus, attune and merge, the new ranged foes and the
 // Moonlit Shrine spawn distance. Simulated Pixel 7 in headless Chromium: not real-device verification.
 const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
+const { seedPastFirstWish } = require('./seed');   // Build 15: a cleared save now opens the first wish; seed one past it
 const OUT = process.env.OUT || '/tmp/';
 const URL = 'file://' + require('path').resolve(__dirname, '../index.html');
 const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? ' ' + JSON.stringify(info) : '')); if (!cond) process.exitCode = 1; };
@@ -11,7 +12,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'] }); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message + ' | ' + (e.stack || '').split('\n')[1]));
   const load = async () => { await pg.goto(URL); await pg.waitForTimeout(400); };
-  await load(); await pg.evaluate(() => localStorage.clear()); await load();
+  await seedPastFirstWish(pg, URL);
   const vis = id => pg.evaluate(id => !$(id).classList.contains('hidden'), id);
   const start = (st = 0, extra = '') => pg.evaluate(([st, extra]) => { selStage = st; selNight = 1; charIdx = 0; window.__god = 1; startGame(); if (extra) eval(extra); }, [st, extra]);
 
@@ -45,7 +46,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   await pg.tap('#choose'); await pg.waitForTimeout(150);
 
   // ---------- 2. Solid scenery ----------
-  for (const [st, name] of [[0, 'trees (Starlit Grove)'], [2, 'lollipops (Candy Cloud Kingdom)'], [4, 'stone lanterns (Moonlit Shrine)']]) {
+  for (const [st, name] of [[0, 'trees (Starlit Grove)'], [2, 'lollipops (Candy Cloud Kingdom)'], [9, 'stone lanterns (Moonlit Shrine)']]) {   // Build 15: the Shrine is index 9
     await start(st);
     r = await pg.evaluate(() => {
       let t = null; for (let ty = -6; ty <= 6 && !t; ty++) for (let tx = -6; tx <= 6 && !t; tx++) { const s = solidAt(tx, ty, STAGE.ground.decor); if (s && Math.hypot(s.x, s.y) > 120) t = s; }
@@ -188,7 +189,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   r = await pg.evaluate(() => $('gearSets').textContent + ' | ' + $('gearDetail').textContent); ok('the gear screen lists worn sets and their bonuses', /\/4/.test(r) && /2 pieces:/.test(r), r.slice(0, 160));   // Build 14: set chips plus the item card
 
   // ---------- 10. Ranged foes per stage ----------
-  r = await pg.evaluate(() => STAGES.map(s => ({ s: s.id, ranged: s.enemies.map(e => e[0]).filter(t => ['ranged', 'turret', 'burst', 'spore', 'lob', 'gunner'].includes(ETYPES[t].beh)) })));
+  r = await pg.evaluate(() => STAGES.map(s => ({ s: s.id, ranged: s.enemies.map(e => e[0]).filter(t => ['ranged', 'turret', 'burst', 'spore', 'lob', 'gunner', 'clam', 'kite', 'jack', 'frost', 'quill'].includes(ETYPES[t].beh))   /* Build 15 shooters */ })));
   ok('every stage has a foe that shoots', r.every(x => x.ranged.length), r);
   for (const [st, type] of [[0, 'spore'], [2, 'cupcake'], [3, 'cuckoo']]) {
     await start(st);
@@ -200,7 +201,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   await pg.evaluate(() => { window.__god = 1; });
 
   // ---------- 11. Moonlit Shrine breathing room ----------
-  await start(4);
+  await start(9);   // Build 15: the Shrine is now Stage 10 (index 9)
   r = await pg.evaluate(() => { const base = Math.hypot(W / Z, H / Z) / 2 + 40, ds = []; for (let i = 0; i < 50; i++) { const [x, y] = edgeSpot(); ds.push(Math.hypot(x - P.x, y - P.y)); }
     return { ratio: +(Math.min(...ds) / base).toFixed(3) }; });
   ok('Moonlit Shrine foes spawn 25% further out', Math.abs(r.ratio - 1.25) < 0.01, r);

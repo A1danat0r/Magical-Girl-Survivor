@@ -43,13 +43,9 @@ function gearStart() {
   P.gearWand = !!(w && w.rar >= 3); P.gearOutfit = !!(o && o.rar >= 3); P.hitN = 0;
   if (br && br.rar >= 3) { const id = pick(Object.keys(PASSIVES)); P.pas[id] = 1; recalc(); }
 }
-// New players get a common starter kit in their first girl's weapon set (Build 13; before, the kit had no set).
-function starterKit() {
-  const g = GEAR(); if (g.starter) return;
-  g.starter = 1; const set = (ownedGirls()[0] || CHARS[0]).weapon;
-  for (const s of GEAR_SLOTS) addGear(s.id, 0, set);
-  writeSave();
-}
+// Build 15: new players start with no gear at all; pieces come only from the Gear Pod. (Builds 11 to 14 gave a
+// common starter kit here; saves that already have it keep it, as gear is never taken away.)
+function starterKit() { }
 function addGear(slot, rar, set) {
   const g = GEAR(), it = { id: g.next++, slot, rar, lvl: 1 }; if (set) it.set = set; g.inv.push(it);
   const cur = equipped(slot); if (!cur || cur.rar < rar) g.eq[slot] = it.id;   // auto-equip upgrades (also if the worn piece is missing)
@@ -84,7 +80,8 @@ function ownedGirls() { return CHARS.filter(ch => owned(ch.id)); }
 function renderGear() {
   const g = GEAR();
   starterKit();
-  const girls = ownedGirls(); eqGirl = ((eqGirl % girls.length) + girls.length) % girls.length;
+  const girls = ownedGirls(); if (!girls.length) return;   // only before the first wish, which no screen shows
+  eqGirl = ((eqGirl % girls.length) + girls.length) % girls.length;
   $('eqName').textContent = girls[eqGirl].name + ' ' + '★'.repeat(girlInfo(girls[eqGirl].id).stars);
   $('gearDust').textContent = dust(SAVE.stardust);
   document.querySelectorAll('#gearScreen .slot').forEach(b => {
@@ -94,6 +91,8 @@ function renderGear() {
     b.innerHTML = (it ? ICONS.item(it.slot, it.set, 34) : `<b>${G(sd.g)}</b>`) + `<span>${sd.name}</span><small>${it ? RARITY[it.rar].name + ' · Lv ' + it.lvl : 'empty'}</small>`;
   });
   const cnt = gsCounts(), worn = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+  $('gearSetsN').textContent = worn.length ? worn.length + ' set' + (worn.length > 1 ? 's' : '') + (worn.some(id => cnt[id] >= 2) ? ' · bonus on ✓' : '') : 'none yet';
+  $('gearSetText').innerHTML = setSummary();
   $('gearSets').innerHTML = worn.map(id => `<span style="--c:${WEAPONS[id].color}">${ICONS.emblem(id)} ${esc(GSET[id].name)} ${cnt[id]}/4${cnt[id] >= 4 ? ' ✓✓' : cnt[id] >= 2 ? ' ✓' : ''}</span>`).join('');   // ✓ = 2-piece bonus on, ✓✓ = 4-piece
   $('gearHint').innerHTML = 'Gear is shared by every girl. Three of the same slot and rarity merge into the next rarity.' +
     (worn.length ? '' : ' Two pieces of one weapon\'s set change how that weapon attacks; all four add more and +15% damage for it.');
@@ -129,7 +128,8 @@ function drawEquip() {
   const dpr = maxDPR(), w = cv.clientWidth, h = cv.clientHeight;
   if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
-  const girls = ownedGirls(), ch = girls[(eqGirl + girls.length) % girls.length], s = Math.min(h / 62, w / 70), cx = w / 2, cy = h * 0.62;
+  const girls = ownedGirls(); if (!girls.length) return;
+  const ch = girls[(eqGirl + girls.length) % girls.length], s = Math.min(h / 62, w / 70), cx = w / 2, cy = h * 0.62;
   glowAt(c, cx, cy - 10 * s, 34 * s, ch.trim, 0.35);
   drawGirl(c, cx, cy, s, ch, realT, 1, false);
   const box = cv.getBoundingClientRect();
