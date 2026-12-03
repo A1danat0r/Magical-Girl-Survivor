@@ -9,10 +9,10 @@ Everything below was checked directly, not taken from earlier notes.
 | What | Actual state |
 | --- | --- |
 | `main` (local and GitHub) | 28209a4, the merge of Build 14 (pull request #7). Pull requests #1 to #7 are all merged and none are open. |
-| Working copy | Branch `build15`, which starts from 28209a4. **Build 15 is not committed and not pushed: there are no commits on `build15`, and it does not exist on GitHub.** It holds 41 changed or new files (32 modified, 9 new: `js/firstwish.js`, `js/girls2.js`, `js/stages2.js`, `tests/build15-*.js` ×4, `tests/seed.js`, and the documentation tool `tools/build-reference.js`). There is no stash. Don't run `git checkout .`, `git stash`, `git clean` or switch branches, or the build is lost. |
+| Working copy and GitHub | Build 15 is committed as 2e57af8 on branch `build15` (based on 28209a4) and was pushed to GitHub on 3 December at the owner's request. A follow-up commit on the same branch updates this handover. **There is no pull request yet and nothing is merged into `main`**; opening and merging one each need the owner's yes. The app's game files (version 7) are identical to the game files in 2e57af8. |
 | Playable Claude link | Still runs Build 12 (artifact version 1796125261-f738, published on 1 December). Builds 13 to 15 have not been published there. |
 | Android app | Version 7 = "1.6 (Build 15)", built on 3 December from the `build15` working copy. The game files in the app match the working copy exactly. The file is in the owner's Google Drive folder "Anime Survivors" (MagicalGirlSurvivors-v7.apk, 248,167 bytes, SHA-256 fb8607022a5a91241c5e7affb3f10353a6a7dfdd9d076dee828ac12df89c76d9). It is signed with the same key, so it installs over version 6. The app kit and signing key are on the owner's machine and are not in this repository. |
-| Automated tests | All suites passed on a simulated Pixel 7 (headless Chromium), with the counts listed under "Build 15 → Tests". The build12 pause-row check is known to be flaky: it failed once and passed on two reruns. These tests have not been run on a real device. |
+| Automated tests | Before the push (3 Dec): build15-stages 40/40, build15-girls 67/67, build15-ui 51/51, build15-popping 16/16, build14 34/34, build12 48/48, wishpetals 30/30 (8 runs, after a test fix), build13 43/43 on 3 reruns (failed once: the orbit-curve check is randomly flaky, 0.293 against a 0.3 limit), gear and expansion with no errors. Earlier, all suites passed on a simulated Pixel 7 (headless Chromium), with the counts listed under "Build 15 → Tests". The build12 pause-row check is known to be flaky: it failed once and passed on two reruns. These tests have not been run on a real device. |
 | Owner playtest (evening of 2026-12-03, app version 7) | The owner played through all ten stages. He found the game "a blast" and really liked all the new stages. No bugs were passed on. |
 | Reference spreadsheet | MagicalGirlSurvivors-Reference-Build15.xlsx, in the Drive folder "Anime Survivors" next to the app (uploaded 3 Dec; size checked against the local file). Documentation only. |
 | Not yet tested | **Gear-bag stress testing has not been done.** The owner got swept up in playing and plans to do it on 4 December: a full bag, scrolling inside the bag and the Girls grid, equipping, selling and set icons. The other Build 15 playtest items are still to be checked one by one. |
@@ -22,17 +22,17 @@ Everything below was checked directly, not taken from earlier notes.
 **Reference spreadsheet (made 3 Dec at the owner's request):** a log of everything important in the game, generated from the code: enemies, bosses, stages and scaling, girls, weapons, charms, gear and the main rules. It is in the owner's Drive folder "Anime Survivors" as MagicalGirlSurvivors-Reference-Build15.xlsx (59,015 bytes), and on this machine in `~/mgs-reference/`. See "Reference spreadsheet" below for how to refresh it.
 
 **How to pick up:**
-1. `cd` into the repository. Check that `git branch --show-current` prints `build15` and that `git status --short | wc -l` prints 41. If either differs, stop and ask before changing anything.
+1. `cd` into the repository. Run `git fetch`, then check that `git branch --show-current` prints `build15`, that `git status --short` is empty and that `git status` says the branch is up to date with `origin/build15`. If not, stop and ask before changing anything.
 2. To run the tests, see "How it was tested". Playwright comes from the idle-game project's `node_modules`, used read-only; never change that project.
 3. Wait for the owner's gear-bag results. Fix anything he reports on `build15`, then rerun the build15 tests together with build14, build13, build12 and wishpetals.
-4. The owner must say yes separately to each of these: commit and push `build15`, open a pull request, merge it, publish to the playable link, and build another app version. Approval for one does not cover the next. Don't publish while the owner could be playing.
+4. The owner must say yes separately to each of these: open a pull request for `build15`, merge it, publish to the playable link, and build another app version. Approval for one does not cover the next. Don't publish while the owner could be playing.
 5. Not wanted: paid services, store uploads, secrets in the app, making the repository or game public, or clearing anyone's saves.
 
 **Build 13 playtest (app version 4):** the bestiary's stage buttons were hidden by a layout bug, so only Stage 1 could be viewed. This is fixed on the branch and in app version 5; app version 4 still has the bug. The tester's notes for the next build are in `docs/PLAYTEST-NOTES.md` and in the open items below.
 
 ## Status at a glance
 
-Build 14 is merged into `main` (pull requests #1 to #7 are all merged). Build 15 is the newest build. It is uncommitted on `build15`, and the owner plays it through Android app version 7. The playable link still runs Build 12. Build 15 has ten stages, Endless Nights, the Wish Garden, 28 weapons, 6 fusions, transformations, 28 girls and gear. Balance is not tuned yet, so bugs and rough edges go in the Playtest notes doc.
+Build 14 is merged into `main` (pull requests #1 to #7 are all merged). Build 15 is the newest build. It is committed and pushed on the `build15` branch (not merged), and the owner plays it through Android app version 7. The playable link still runs Build 12. Build 15 has ten stages, Endless Nights, the Wish Garden, 28 weapons, 6 fusions, transformations, 28 girls and gear. Balance is not tuned yet, so bugs and rough edges go in the Playtest notes doc.
 
 - **Playable:** the private Claude artifact (owner only). Publishing a new build there reloads any open copy, so announce a publish before doing it.
 - **Testing:** the owner plays on an Android phone in Chrome. Firefox is out of scope; the small flicker left there is accepted.
@@ -223,7 +223,7 @@ A tiny flicker remains in Firefox, and the owner chose to test in Chrome only.
   - Paper Lanterns: 8 flames each, and the 2:00 Moonlit Shrine swarm is 34 lanterns (up to 272 flames); the tester suggests 6;
   - test Phone saver on the real phone;
   - keep the highlighting of owned items and upgrades, which the tester loves.
-- [ ] Build 15 is on the local branch `build15`. It isn't committed; commit, push, a pull request and publishing each need the owner's yes.
+- [x] Build 15 committed (2e57af8) and pushed to `build15` on 3 December. A pull request, merging and publishing each still need the owner's yes.
 - [ ] Playtest Build 15 (app version 7). On 3 December the owner played all ten stages, loved them; no bugs were passed on. Still to check:
   - **gear-bag stress test: not done yet, planned for 4 December;**
   - the first wish and the lock;
@@ -517,7 +517,7 @@ Regression results on the branch: `build13.js` 43/43, `build12.js` 48/48, `wishp
 
 ## Build 15: ten stages, 18 new girls, the first wish, early shot popping
 
-The owner approved the proposal and the roster on 2026-12-02 and asked for one big build. It is on the local branch `build15`, not committed. The 30-minute shifting-scenery mode is still a future idea and is not in it.
+The owner approved the proposal and the roster on 2026-12-02 and asked for one big build. It is on the branch `build15`, committed as 2e57af8 and pushed on 3 December; it is not merged. The 30-minute shifting-scenery mode is still a future idea and is not in it.
 
 ### Ten stages (`js/stages2.js`; small hooks in `game.js`, `draw.js`, `stages.js`, `bosses.js`, `save.js`)
 
