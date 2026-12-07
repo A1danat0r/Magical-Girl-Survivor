@@ -114,7 +114,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('the slot filters show only that slot', r.tiles === r.n, r);
   await pg.click('#gearInv .it:last-child'); await pg.waitForTimeout(150);
   await pg.click('#gearDetail [data-act="equip"]'); await pg.waitForTimeout(150);
-  r = await pg.evaluate(() => ({ worn: GEAR().eq.brooch === gearSel, mark: !!document.querySelector('#gearInv .it.sel .wo') }));
+  r = await pg.evaluate(() => ({ worn: eqOf(eqGirlId()).brooch === gearSel, mark: !!document.querySelector('#gearInv .it.sel .wo') }));
   ok('Wear from the item card equips the chosen piece', r.worn && r.mark, r);
   r = await pg.evaluate(() => { const ids = WEAPON_IDS.filter(id => GSET[id]); const svg = ids.map(id => ICONS.emblem(id));
     return { n: ids.length, distinct: new Set(svg).size, empty: svg.filter(s => s.length < 200).length, items: ['wand', 'outfit', 'ribbon', 'brooch'].map(sl => ICONS.item(sl, 'arrows')).length }; });

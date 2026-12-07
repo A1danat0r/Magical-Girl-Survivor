@@ -24,7 +24,7 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
       nightMul: [1, 2, 3, 4, 5, 6].map(n => nightMul(n)), TWISTS: plain(TWISTS), BEH_TEXT: plain(BEH_TEXT), PAT_TEXT: plain(PAT_TEXT),
       CHARS: plain(CHARS), SIG: Object.fromEntries(Object.entries(SIG).map(([k, v]) => [k, v.tiers])), SIG_AT, STAR_COST, MAX_STARS,
       WEAPONS: plain(WEAPONS), WEAPON_IDS, FUSIONS: plain(FUSIONS), PASSIVES: plain(PASSIVES), GSET: plain(GSET),
-      ORB_POP, ORB_CLEAR_CD, GEAR_SLOTS: plain(GEAR_SLOTS), RARITY: plain(RARITY), GEAR_ODDS, GEAR_EPIC_PITY,
+      ORB_POP, ORB_CLEAR_CD, GEAR_SLOTS: plain(GEAR_SLOTS), GEAR_STAT, GEAR_CAP, GEAR_MAX, LASER, LASER_REWORK, LASER_FOES, LASER_KIND, RARITY: plain(RARITY), GEAR_ODDS, GEAR_EPIC_PITY,
       CHAR_ODDS: plain(CHAR_ODDS), CHAR_PITY, CHAR_EPIC_PITY, FULL_NEW_BONUS, FULL_DUP_SHARDS, FOCUS_SHARE, SET_FOCUS_SHARE, PULL_COST, PULL10_COST, OVERFLOW_DUST,
       FLOWERS: plain(FLOWERS), BLOOM_COST, TALENTS: plain(TALENTS), DAILY_POOL, WEEKLY_POOL, MISSION_REWARD, PASS: plain(PASS),
       missionText: Object.fromEntries(Object.entries(MISSION_KINDS).map(([k, v]) => [k, [...DAILY_POOL, ...WEEKLY_POOL].filter(p => p[0] === k).map(p => v.text(p[1]))])),
@@ -61,7 +61,7 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
   const about = [
     ['What this is', 'A reference log of the game generated from its code: enemies, bosses, stages and scaling, girls, weapons, charms, gear and sets, and the main progression and combat rules.'],
     ['Game build', D.BUILD],
-    ['Source', `Repository branch "${SRC.branch}", based on commit ${SRC.commit}, with ${SRC.dirty} uncommitted changed or new files (Build 15 is not committed yet). Game-file fingerprint ${SRC.hash}.`],
+    ['Source', `Repository branch "${SRC.branch}", based on commit ${SRC.commit}, with ${SRC.dirty} uncommitted changed or new files${SRC.dirty ? ' (this build is not committed yet)' : ''}. Game-file fingerprint ${SRC.hash}.`],
     ['Generated', new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC'],
     ['How numbers were taken', 'Read from the game\'s data tables while it runs (ETYPES, STAGES, BOSS_POOLS, CHARS, SIG, WEAPONS, FUSIONS, PASSIVES, GSET, gear, wish, garden and mission tables). Attack timings, telegraphs and rules that exist only as code were copied by hand from the named source file and line logic.'],
     ['Units', 'Distance in game pixels (her body radius is 14; the screen is roughly 400-450 px wide on a phone). Speed in pixels per second. Time in seconds. Touch damage is per second of contact; shot damage is per hit.'],
@@ -124,6 +124,7 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
     throw: 'No knockback; within 420 px every 4.2 s a snowball (speed 115, damage 9) that bursts after 1.3 s into 6 shots (speed 150, 80% damage)',
     inkburst: 'On defeat 6 ink drops (speed 90, damage 6, 2.4 s)', quill: 'Circles at 220-300 px; within 470 px 3 quills 0.18 s apart every 3 s (speed 175, damage 7)',
     pages: 'No knockback; within 440 px a slow ring of 8 pages every 4 s (speed 85, damage 8)',
+    ...Object.fromEntries(Object.entries(D.LASER_KIND).map(([id, K]) => ['laser_' + K.kind, 'Build 16 laser foe (' + nm(id) + '), only from 6:00 (at most 5 alive). Keeps ' + K.near + '-' + K.far + ' px away' + (K.root ? ' and stops for good once within ' + K.root + ' px' : '') + '; within 520 px every 4.6-5.6 s it attacks: ' + K.text.toLowerCase() + '. Damage ' + K.dmg + ' per beam' + (K.w ? ', half-width ' + K.w : '') + (K.len ? ', ' + K.len + ' px long' : '') + (K.sweep ? ', turns ' + K.sweep + ' rad over ' + K.fire + ' s' : '') + '. Each beam shows a 1 s see-through copy first (opacity 0.4 rising to 0.6), fires for 0.3 s and hits once. Defeating it during the warning cancels its beams'])),
   };
   const foes = Object.entries(E).filter(([, d]) => !d.boss);
   sheet('Foes', [['Foe', 18], ['id', 11], ['Stages', 8], ['Health', 8], ['Speed', 7], ['Touch damage/s', 9], ['Radius', 7], ['XP gem', 6], ['Flyer', 6], ['Most alive at once', 9], ['Behaviour', 10], ['Bestiary text', 40], ['Attack details (from code)', 62]],
@@ -144,6 +145,8 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
     ['Boss "burst" pattern', 'Splitting orb', 'A big orb (radius 15) is visible before it splits.', 'Splits after 1.1 s into 10 shots.', 'bosses.js case burst'],
     ['Sky Garden Isles wind', 'Gust', 'Yes: faint streaks show the wind direction for 1.2 s before it blows.', `Every ${D.K.WIND.every} s; gust lasts ${D.K.WIND.gust} s.`, 'stages2.js stageTick2, drawStage2'],
     ['Snow Yeti (Stage 8)', 'Snowball', 'The big snowball is visible before it bursts.', 'Bursts after 1.3 s into 6 shots.', 'stages2.js BEH2.throw'],
+    ['Stage laser foes (' + Object.entries(D.LASER_FOES).map(([sid, f]) => f[1] + ' in ' + D.STAGES.find(st => st.id === sid).name).join(', ') + '; from 6:00)', 'Laser', 'Yes: it stops, its eye turns red and a see-through copy of every beam (same width, colour and white core; opacity 0.4 rising to 0.6) shows the exact paths. A sweeping beam also shows where it ends and the arc between. Drawn above all weapon effects.', 'Warning 1.0 s, then 0.3 s beams (the Spotlight Bulb sweeps for 0.9 s; the Reading Glass fires its second beam 0.6 s after the first). Each foe has its own laser pattern (see Foes). Defeating it during the warning cancels its beams.', 'lasers.js BEH2.laser, drawLasers'],
+    ['Bosses with laser attacks (' + Object.keys(D.LASER_REWORK).map(nm).join(', ') + ')', 'Laser fan / cross', 'Yes: the same see-through beam copies, one per beam, from where the boss stands when it starts.', 'Warning 1.1 s, then 0.3 s beams (laser:n = n beams fanned at her 0.34 rad apart; cross = 4 beams in a plus, 1100 px, turning each time). Damage 1.5 × the boss shot base, once per beam.', 'lasers.js bossPattern wrapper'],
     ['Boss arrival', 'Banner', '"Something stirs in <stage>..." 10 s before the main boss; a name banner when each boss arrives.', 'Miniboss at 5:00, main boss at 10:00.', 'game.js spawner'],
   ], { note: 'Checked against the code on the date in About. The bestiary text for the Shadow Fox ("Vanishes without warning... a dashed circle marks where it will land") matches the code.' });
 
@@ -160,6 +163,7 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
     ['rain', '8 shots fall in from a 290 px circle around her, speed 105', 2.4], ['orbit', '8 curving shots, speed 135', 2.4], ['mines', '7 mines that slow to a stop (4.2 s); cannot be popped by orbitals', 2.4],
     ['burst', 'A big orb (speed 125, damage base + 4) that splits after 1.1 s into 10 shots at 80% damage; cannot be popped by orbitals', 2.4], ['dash', 'Charges at her, burst speed 560, no warning', 1.6],
     ['teleport', 'Vanishes and reappears 240 px from her, then a ring of 8 (speed 140); no warning or marker', 2.4], ['summon:foe:n', 'Calls n foes in a ring 380 px around her', 3],
+    ['laser:n (Build 16)', 'n beams fanned at her (0.34 rad apart) after a 1.1 s see-through warning each; 1.5 × shot base damage, once per beam', 2.4], ['cross (Build 16)', '4 beams in a plus (1100 px) after a 1.1 s warning, turning 67.5° each time', 2.4],
   ], { note: 'From bosses.js bossPattern. Shot damage = the stage\'s boss shot base (Bosses tab) × the damage multiplier. A boss starts attacking 2.5-3.5 s after it arrives. With Blood Moon it attacks 1.6× as often below half health.' });
 
   // ---------- Girls ----------
@@ -187,9 +191,10 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
     { note: `Up to ${D.K.MAX_CHARMS} charms, each up to level ${D.K.MAX_PLVL}. Level-up choices weight a charm higher (2.4 vs 1.1) when it would evolve a weapon you hold (game.js recalc, makeChoices).` });
 
   // ---------- Gear ----------
-  const gearRows = D.GEAR_SLOTS.map(s => [s.name, s.stat, { wand: '+3% damage', outfit: '+8 health', ribbon: '+2% speed, +5% pickup', brooch: '+2% recharge (all brooch total capped at 35%)' }[s.id], s.special]);
+  const gst = D.GEAR_STAT, gearRows = D.GEAR_SLOTS.map(s => [s.name, s.stat, { wand: `+${gst.wand}% damage`, outfit: `+${gst.outfit} health`, ribbon: `${gst.ribbon}% less damage taken (all ribbon total capped at ${D.GEAR_CAP.dr * 100}%)`, brooch: `+${gst.brooch}% recharge (capped at ${D.GEAR_CAP.cd * 100}%)`,
+    tiara: `+${gst.tiara}% experience`, gloves: `+${gst.gloves}% attack size`, boots: `+${gst.boots}% speed and +${gst.boots * 2.5}% pickup range`, earrings: `+${gst.earrings}% chest luck (better 3- and 5-upgrade chests)` }[s.id], s.special]);
   sheet('Gear', [['Slot', 10], ['Stat', 22], ['Base stat (Common, level 1)', 34], ['Epic or better special', 40]], gearRows,
-    { note: 'From gear.js. Stat = base × 1.4^rarity × (1 + 0.1 × (level - 1)). Rarities: ' + D.RARITY.map((r, i) => r.name + ' ×' + (1.4 ** i).toFixed(2)).join(', ') + '. Bag holds 60; beyond that the lowest unequipped piece becomes 20 × (rarity+1) Stardust. Level-up cost 40 × level × (rarity+1). Merge 3 of the same slot and rarity into the next rarity (Stardust from Epic: 250 × (rarity-2)). Attune a piece to another set: 120 × (rarity+1). New pieces auto-equip if rarer than the worn one.' });
+    { note: 'From gear.js. Stat = base × 1.4^rarity × (1 + 0.1 × (level - 1)). Rarities: ' + D.RARITY.map((r, i) => r.name + ' ×' + (1.4 ** i).toFixed(2)).join(', ') + '. Build 16: eight slots, and each girl has her own loadout; a piece can be worn by one girl at a time. Bag holds ' + D.GEAR_MAX + '; beyond that the lowest unworn piece becomes 20 × (rarity+1) Stardust. Level-up cost 40 × level × (rarity+1). Merge 3 of the same slot and rarity into the next rarity (Stardust from Epic: 250 × (rarity-2)). Attune a piece to another set: 120 × (rarity+1). New pieces auto-equip if rarer than the worn one.' });
   sheet('Gear sets', [['Set', 16], ['Weapon', 20], ['2 pieces', 50], ['4 pieces (+15% damage for that weapon)', 54]],
     Object.entries(D.GSET).map(([id, g]) => [g.name, D.WEAPONS[id].name, g.two, g.four]),
     { note: `Pieces count toward one weapon's set (gearsets.js). Orbital shot popping (weapons.js): Streamer and Buzzsaw pop inbound enemy shots, each orb every ${D.ORB_POP.set2} s with 2 pieces and ${D.ORB_POP.set4} s with 4, reach ×${D.ORB_POP.reach2} and ×${D.ORB_POP.reach4}; evolved orbitals pop every ${D.ORB_CLEAR_CD} s (${D.ORB_POP.evo4} s with 4 pieces). Mines and big splitting orbs are never popped.` });
@@ -229,6 +234,8 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
 
   // ---------- Notes and uncertainties ----------
   sheet('Notes', [['Topic', 24], ['Note', 110]], [
+    ['Set bonuses, eight slots', 'Build 16 keeps the 2-piece and 4-piece thresholds (no higher tier). Eight slots allow two 4-piece sets, one 4-piece and two 2-piece sets, or four 2-piece sets; eight of one set still gives only the 4-piece bonus. Balance of the stronger combinations is not tuned yet.'],
+    ['Laser reworks', 'Build 16 swapped one attack for a laser attack of about the same threat score on: ' + Object.entries(D.LASER_REWORK).map(([id, [a, b]]) => nm(id) + ' (' + a + ' → ' + b + ')').join(', ') + '. Their attack tempo was kept from the Build 13 calibration and has not been re-measured.'],
     ['Placeholders', 'Most balance numbers (boss tempo, missions, pass, costs, Build 15 stage foes) are marked in the code as placeholders to tune after playtesting.'],
     ['Weapon numbers', 'Per-level weapon damage, cooldown and size live in each weapon\'s update code (weapons.js, weapons2.js) and are not tabulated here; the level-up text is the game\'s own description.'],
     ['Girl bonus hooks', 'The 18 Build 15 girls\' bonuses are applied by hooks in girls2.js; the bonus text here is the game\'s own description, not re-derived from the hook.'],

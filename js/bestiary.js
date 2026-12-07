@@ -17,8 +17,10 @@ const BEH_TEXT = {
   inkburst: 'Bursts into 6 ink drops when defeated', quill: 'Circles her at a distance and fires bursts of 3 quills',
   pages: 'Very tough, cannot be knocked back; fires slow rings of 8 pages',
 };
+for (const id in LASER_KIND) BEH_TEXT['laser_' + LASER_KIND[id].kind] = laserBehText(LASER_KIND[id]);   // the ten stage laser foes (lasers.js)
 const PAT_TEXT = { ring: 'rings', double: 'double rings', spiral: 'spirals', aimed: 'aimed fans', flower: 'flower bursts', wall: 'walls with a gap',
-  rain: 'falling shots', orbit: 'curving shots', mines: 'mines', burst: 'splitting orbs', dash: 'charges', teleport: 'teleports' };
+  rain: 'falling shots', orbit: 'curving shots', mines: 'mines', burst: 'splitting orbs', dash: 'charges', teleport: 'teleports',
+  laser: 'aimed lasers (a see-through copy of each beam shows for 1.1 s first)', cross: 'cross lasers (see-through copies show for 1.1 s first)' };
 let bNight = 1, bStage = 0, bestiaryAll = false;
 const fmtHp = n => n >= 10000 ? Math.round(n / 1000) + 'k' : Math.round(n).toLocaleString();
 function patSummary(d) {

@@ -139,8 +139,8 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   r = await pg.evaluate(() => ({ weapons: WEAPON_IDS.length, sets: WEAPON_IDS.filter(id => GSET[id] && GSET[id].two && GSET[id].four).length, names: new Set(WEAPON_IDS.map(id => GSET[id].name)).size }));
   ok('all 28 weapons have their own set with a 2-piece and 4-piece effect', r.weapons === 28 && r.sets === 28 && r.names === 28, r);
   const setRun = (id, pieces, evo, secs = 25) => pg.evaluate(([id, pieces, evo, secs]) => {
-    const g = SAVE.gear; g.inv = []; g.eq = {}; g.next = 1;
-    GEAR_SLOTS.forEach((s, i) => { const it = addGear(s.id, 0, i < pieces ? id : null); g.eq[s.id] = it.id; });
+    const g = SAVE.gear; g.inv = []; g.eqBy = {}; g.next = 1;   // Build 16: gear is per girl
+    GEAR_SLOTS.forEach((s, i) => { const it = addGear(s.id, 0, i < pieces ? id : null); wear(it); });
     selStage = 0; charIdx = 0; window.__god = 1; startGame(); P.weapons = [{ id, lvl: evo ? 5 : 1, evo, cd: 0, t0: 0 }];
     enemies.length = 0; for (let i = 0; i < 40; i++) spawn('stump', P.x + rand(-260, 260), P.y + rand(-260, 260));
     let subs = 0, maxB = 0;
@@ -160,7 +160,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('Tinker\'s Toolkit makes level-1 Gear Drones much stronger (2 and 4 pieces)', d2.dmg > d0.dmg * 1.8 && d4.dmg > d2.dmg, { none: d0.dmg, two: d2.dmg, four: d4.dmg });
   ok('evolved Gear Drones keep their lasers and gain with the full set', de4.dmg > de0.dmg, { none: de0.dmg, four: de4.dmg });
   // a set keeps working inside a fusion
-  r = await pg.evaluate(() => { const g = SAVE.gear; g.inv = []; g.eq = {}; GEAR_SLOTS.forEach(s => { const it = addGear(s.id, 0, 'cane'); g.eq[s.id] = it.id; });
+  r = await pg.evaluate(() => { const g = SAVE.gear; g.inv = []; g.eqBy = {}; GEAR_SLOTS.forEach(s => { const it = addGear(s.id, 0, 'cane'); wear(it); });
     selStage = 0; startGame(); P.weapons = [{ id: 'cane', lvl: 5, evo: true, cd: 0, t0: 0 }, { id: 'gumball', lvl: 5, evo: true, cd: 0, t0: 0 }]; doFuse('sugarstorm'); for (let i = 0; i < 100; i++) __sg.step(1);
     for (let i = 0; i < 60; i++) __sg.step(1); return { trails: bullets.filter(b => b.kind === 'cane' && b.trail).length, mul: P.gmul.fusion_sugarstorm }; });
   ok('a set keeps working inside a fusion (Peppermint trails in Sugar Rush Hurricane)', r.trails > 0 && r.mul === 1.15, r);
@@ -214,7 +214,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('other stages keep their spawn distance', Math.abs(r - 1) < 0.01, r);
 
   // ---------- 12. A full-length mixed run with everything on ----------
-  r = await pg.evaluate(() => { const g = SAVE.gear; g.inv = []; g.eq = {}; GEAR_SLOTS.forEach(s => { const it = addGear(s.id, 3, 'arrows'); g.eq[s.id] = it.id; });
+  r = await pg.evaluate(() => { const g = SAVE.gear; g.inv = []; g.eqBy = {}; GEAR_SLOTS.forEach(s => { const it = addGear(s.id, 3, 'arrows'); wear(it); });
     selStage = 2; startGame(); window.__god = 1; __sg.step(30 * 400); return { T: Math.round(T), state, lvl: P.lvl, ebMax: ebullets.length, types: [...new Set(enemies.map(e => e.type))].join(',') }; });
   ok('a 400-second Candy run with sets, damage numbers and bars runs clean', r.T >= 380 && r.state === 'play' && !errs.length, r);
   ok('no page errors', errs.length === 0, errs.slice(0, 5));

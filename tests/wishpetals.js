@@ -99,7 +99,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('all ten girls run at 1/5/7/10 stars with no errors', sig.every(s => s[4] === 0));
   ok('tiers set at 5/7/10', sig.every(s => s[2] === (s[1] >= 10 ? 3 : s[1] >= 7 ? 2 : s[1] >= 5 ? 1 : 0)));
   r = await pg.evaluate(() => {   // Ivy at 10 stars carrying Starlight Arrows: plain arrows only
-    girlInfo('ivy').stars = 10; charIdx = 1; toMenu(); SAVE.gear.eq = {}; startGame();   // no gear: a Shooting Star set (Build 13 starter kit) also changes arrows
+    girlInfo('ivy').stars = 10; charIdx = 1; toMenu(); SAVE.gear.eqBy = {}; startGame();   // no gear: a Shooting Star set (Build 13 starter kit) also changes arrows
     P.weapons.push({ id: 'arrows', lvl: 5, cd: 0 }); T = 200; __sg.step(300, 1 / 30);
     return bullets.filter(b => b.kind === 'arrow' && (b.sub || b.onHit)).length; });
   ok('a signature does not apply to the same weapon in another girl\'s hands', r === 0, r);

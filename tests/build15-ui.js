@@ -75,7 +75,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('after Keep the hub opens with the new girl chosen, and it is saved', r.screen === 'hub' && r.fw === undefined && r.girl === full && r.chosen === full && r.chip.includes(fullName) && r.stored && r.stored.girl === full && !('fw' in r.stored), { full, girl: r.girl, chip: r.chip, screen: r.screen });
   await shot('hub-after-first-wish');
   await load();
-  r = await pg.evaluate(() => ({ screen, girl: CHARS[charIdx].id, gear: SAVE.gear.inv.length, eq: Object.keys(SAVE.gear.eq).length }));
+  r = await pg.evaluate(() => ({ screen, girl: CHARS[charIdx].id, gear: SAVE.gear.inv.length, eq: Object.keys(eqOf()).length }));
   ok('after a reload she is still chosen and the hub opens directly; no gear at all', r.screen === 'hub' && r.girl === full && r.gear === 0 && r.eq === 0, r);
   await pg.click('#goPlay'); await pg.waitForTimeout(250);
   r = await pg.evaluate(() => $('stGirl').textContent);
@@ -91,7 +91,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
 
   // ---------- An existing (Build 14-shaped) save ----------
   await seedPastFirstWish(pg, URL, { girls: { stella: { stars: 1, shards: 0 }, ivy: { stars: 2, shards: 3 } }, gear: JSON.parse(JSON.stringify(STARTER_KIT)), stardust: 700, girl: 'ivy' });
-  r = await pg.evaluate(() => ({ screen, fw: 'fw' in SAVE, stella: owned('stella'), girl: CHARS[charIdx].id, gear: SAVE.gear.inv.length, eq: Object.keys(SAVE.gear.eq).length }));
+  r = await pg.evaluate(() => ({ screen, fw: 'fw' in SAVE, stella: owned('stella'), girl: CHARS[charIdx].id, gear: SAVE.gear.inv.length, eq: Object.keys(eqOf()).length }));   // Build 16: the kit goes to the chosen girl
   ok('an existing save never sees the first wish and keeps Stella, its girls and its starter kit', r.screen === 'hub' && !r.fw && r.stella && r.girl === 'ivy' && r.gear === 4 && r.eq === 4, r);
   r = await pg.evaluate(() => { selStage = 0; selNight = 1; startGame(); const o = { girl: P.ch.id, set: P.gset.arrows || 0, gear: SAVE.gear.inv.length }; endGame(false); $('choose').click(); showScreen('gearScreen'); o.tiles = document.querySelectorAll('#gearInv .it').length; return o; });
   ok('its gear still works in runs and on the gear screen (nothing removed)', r.girl === 'ivy' && r.set === 2 && r.gear === 4 && r.tiles === 4, r);
@@ -153,7 +153,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('the gear bag comes before the worn-set list, which is folded until tapped', r.order.join() === 'gearInv,gearFold' && r.body === 'none' && r.after !== 'none' && r.txt > 20, r);
   await pg.waitForTimeout(200); await shot('gear-fold-open');
   await pg.evaluate(() => { setFold($('gearFold'), false); $('gearInv').querySelector('.it').click(); }); await pg.waitForTimeout(200); await shot('gear-items');
-  r = await pg.evaluate(() => { girlsFrom = 'hub'; girlView = 1; showScreen('menu'); girlView = 1; renderGirls(); const vis = () => ['starPanel', 'sigPanel', 'talents', 'gearPanel'].filter(id => !$(id).classList.contains('hidden'));
+  r = await pg.evaluate(() => { girlsFrom = 'hub'; girlView = 1; wear(GEAR().inv[0], 'ivy'); showScreen('menu'); girlView = 1; renderGirls();   /* Build 16: gear is per girl, so Ivy wears a piece */ const vis = () => ['starPanel', 'sigPanel', 'talents', 'gearPanel'].filter(id => !$(id).classList.contains('hidden'));
     const a = vis(); document.querySelector('[data-gtab="talents"]').click(); const b2 = vis(); document.querySelector('[data-gtab="gearPanel"]').click(); const c = vis();
     const tabH = Math.min(...[...document.querySelectorAll('#girlTabs button')].map(e => e.getBoundingClientRect().height)), hero = $('girlHero').getBoundingClientRect().bottom, tabs = $('girlTabs').getBoundingClientRect().top;
     return { a, b: b2, c, tabH: Math.round(tabH), under: tabs > hero, worn: document.querySelectorAll('#gearPanel .it.worn').length }; });

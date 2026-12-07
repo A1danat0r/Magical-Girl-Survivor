@@ -1,5 +1,5 @@
 // Gear-set icons (Build 14): one emblem per weapon set, drawn as flat SVG shapes in the set's colour like the canvas art.
-// Each emblem fits a 64x64 box. A gear piece shows its slot's shape (wand, outfit, ribbon, brooch) carrying its set's emblem.
+// Each emblem fits a 64x64 box. A gear piece shows its slot's shape (one of eight) carrying its set's emblem.
 const ICONS = (() => {
   const O = '#2a1440';           // outline ink
     // Flat shapes with no outline, like the game's own canvas drawings.
@@ -93,6 +93,15 @@ const ICONS = (() => {
     if (slot === 'ribbon') body = `<path d="M32 30L6 14c-4 6-4 26 0 32zM32 30l26-16c4 6 4 26 0 32z" fill="${c}" ${st()}/><path d="M28 34l-8 26 7-4 5 6 2-26zM36 34l8 26-7-4-5 6-2-26z" fill="${c}" fill-opacity=".8" ${st(1.6)}/>
       <circle cx="32" cy="31" r="10" fill="#fff" ${st()}/>` + g(23.5, 22.5, .27);
     if (slot === 'brooch') body = `<circle cx="32" cy="32" r="27" fill="#ffd27a" ${st()}/><circle cx="32" cy="32" r="21" fill="#2a1440"/><g fill="#ffd27a">${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<circle cx="${(32 + Math.cos(a) * 24.2).toFixed(1)}" cy="${(32 + Math.sin(a) * 24.2).toFixed(1)}" r="1.6" fill="#fff"/>`; }).join('')}</g>` + g(14, 14, .56);
+    // Build 16 slots, drawn the same flat way: tiara, gloves, boots and earrings.
+    if (slot === 'tiara') body = `<path d="M8 46L12 20l12 14 8-22 8 22 12-14 4 26z" fill="#ffd27a" ${st()}/><path d="M8 46h48v8H8z" fill="#ffd27a" ${st()}/>
+      <circle cx="12" cy="20" r="4" fill="${c}"/><circle cx="52" cy="20" r="4" fill="${c}"/><circle cx="32" cy="12" r="4" fill="${c}"/>` + g(20, 30, .38);
+    if (slot === 'gloves') body = `<path d="M18 60V34c-6-4-8-10-4-12 3-1 6 3 8 6V10c0-4 6-4 6 0v14V6c0-4 6-4 6 0v18V8c0-4 6-4 6 0v18-12c0-4 6-4 6 0v26c0 10-4 14-8 20z" fill="${c}" fill-opacity=".9" ${st()}/>
+      <path d="M18 52h28" stroke="#fff" stroke-width="4" opacity=".85"/>` + g(20, 26, .36);
+    if (slot === 'boots') body = `<path d="M18 6h18v34c8 2 18 6 20 14v4H12V40z" fill="${c}" fill-opacity=".9" ${st()}/><path d="M12 58h44" stroke="#fff" stroke-width="4" opacity=".85"/>
+      <path d="M18 14h18" stroke="#fff" stroke-width="3" opacity=".7"/><path d="M36 30l14-10-4 10 10 0" fill="none" stroke="#fff" stroke-width="2.4" opacity=".6"/>` + g(14, 20, .34);
+    if (slot === 'earrings') body = `<path d="M18 4v10M46 4v10" stroke="#ffd27a" stroke-width="3" stroke-linecap="round"/><circle cx="18" cy="16" r="4" fill="#ffd27a"/><circle cx="46" cy="16" r="4" fill="#ffd27a"/>
+      <path d="M18 20L6 40l12 18 12-18zM46 20L34 40l12 18 12-18z" fill="${c}" fill-opacity=".9" ${st()}/>` + g(10, 32, .25) + g(34, 32, .25);
     return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="itm" aria-hidden="true">${body}</svg>`;
   }
   return { emblem, item };

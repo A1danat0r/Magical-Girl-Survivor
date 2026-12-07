@@ -29,7 +29,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
     const untuned = BOSS_POOLS.flatMap(p => p.mid.slice(1).concat(p.boss.slice(1))).filter(id => !BOSS_TUNE[id]);
     return { kinds: [...kinds].sort(), tempos, untuned, origTempo: BOSS_POOLS.map(p => BOSS_TEMPO[p.mid[0]] + '/' + BOSS_TEMPO[p.boss[0]]).join(' ') };
   });
-  ok('all 12 attack patterns plus summons are used', r.kinds.length === 13, r.kinds);
+  ok('all 12 attack patterns plus summons, and the two Build 16 laser attacks, are used', r.kinds.length === 15 && r.kinds.includes('laser') && r.kinds.includes('cross'), r.kinds);
   ok('every new boss has a calibrated tempo; the original ten are unchanged', !r.tempos.length && !r.untuned.length && /^(1\/1 ){9}1\/1$/.test(r.origTempo), r);
   // the run spawns this run's chosen bosses at 5:00 and 10:00
   await start(1, "RUN.mid = 'prismjelly'; RUN.boss = 'hydra';");
@@ -136,7 +136,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
     bNight = 9; renderBestiary(); const capped = bNight;
     const cv = document.querySelector('#bList canvas'), px = cv.getContext('2d').getImageData(0, 0, 64, 64).data; let ink = 0; for (let i = 3; i < px.length; i += 4) if (px[i]) ink++;
     return { rows: rows.length, unseen, hp1, hp2, capped, ink }; });
-  ok('the bestiary lists foes, 5 minibosses and 5 main bosses; unmet ones hidden', r.rows === 4 + 10 && r.unseen === r.rows - 2, r);
+  ok('the bestiary lists foes, 5 minibosses and 5 main bosses; unmet ones hidden', r.rows === 5 + 10 && r.unseen === r.rows - 2, r);
   ok('stats scale with the Night (health 1.6x at Night 2) and stop at the Night reached', r.hp1 !== r.hp2 && r.capped === 3, r);
   ok('bestiary pictures are drawn', r.ink > 200, r.ink);
   r = await pg.evaluate(() => { const s = upgradeSave({ v: 2, stardust: 5, maxNight: 1, frontier: 2, girls: { stella: { stars: 1, shards: 0 } } }); return { slime: s.seen.slime, crab: s.seen.crab, hopper: s.seen.hopper, mouse: s.seen.mouse, owl: s.seen.owl, queen: s.seen.queen, ogre: s.seen.ogre }; });
@@ -158,12 +158,12 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
       { id: 4, slot: 'brooch', rar: 3, lvl: 1, set: 'drones' }, { id: 5, slot: 'outfit', rar: 1, lvl: 2, set: 'vines' } ] } };
     const s = upgradeSave(JSON.parse(JSON.stringify(old)));
     // refund: wand 20 + upgrades 40*1 + 40*2 = 140; outfit rare 60 -> 200
-    return { ids: s.gear.inv.map(i => i.id), eq: s.gear.eq, dust: s.stardust, note: s.legacyGear, again: upgradeSave(JSON.parse(JSON.stringify(s))).stardust };
+    return { ids: s.gear.inv.map(i => i.id), eq: s.gear.eq || Object.values(s.gear.eqBy || {})[0] || {}, dust: s.stardust, note: s.legacyGear, again: upgradeSave(JSON.parse(JSON.stringify(s))).stardust };
   });
   ok('old pieces without a set are removed and refunded (salvage + upgrade spend); set pieces, common ones too, stay', JSON.stringify(r.ids) === '[3,4,5]' && r.dust === 300 && r.note.pieces === 2 && r.note.dust === 200 && !r.eq.wand && r.eq.outfit === 5 && r.eq.ribbon === 3, r);
   ok('the removal happens only once', r.again === 300, r.again);
   await seedPastFirstWish(pg, URL);
-  r = await pg.evaluate(() => { showScreen('gearScreen'); return { inv: SAVE.gear.inv.map(i => i.slot + ':' + i.rar + ':' + i.set), eq: Object.keys(SAVE.gear.eq).length }; });
+  r = await pg.evaluate(() => { showScreen('gearScreen'); return { inv: SAVE.gear.inv.map(i => i.slot + ':' + i.rar + ':' + i.set), eq: allWornIds().length }; });
   ok('a new player gets no starter kit (Build 15; Builds 13 and 14 gave four common pieces)', r.inv.length === 0 && r.eq === 0, r);
   r = await pg.evaluate(() => { localStorage.setItem('mgs-save-v1', JSON.stringify({ v: 2, stardust: 0, girls: { stella: { stars: 1, shards: 0 } }, gear: { starter: 1, next: 3, eq: { wand: 1 }, inv: [{ id: 1, slot: 'wand', rar: 1, lvl: 1 }, { id: 2, slot: 'wand', rar: 0, lvl: 1, set: 'comets' }] } })); loadSave();
     const stored = JSON.parse(localStorage.getItem('mgs-save-v1')); showScreen('gearScreen'); return { stored: stored.gear.inv.length, dust: stored.stardust, hint: /turned into/.test($('gearHint').textContent), kit: SAVE.gear.inv.length }; });
