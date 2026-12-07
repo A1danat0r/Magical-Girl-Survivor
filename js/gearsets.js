@@ -166,18 +166,19 @@ function gsWrap() {
     };
   }
 }
-// Count the worn pieces of each set (gear is shared by every girl) and switch the sets on for this run.
+// Count the worn pieces of each set (Build 16: the girl playing this run's own gear) and switch the sets on for this run.
+// Eight slots still use the 2-piece and 4-piece thresholds, so she can run two 4-piece sets, a 4 and two 2s, or four 2s.
 function gsStart() {
   P.gset = {}; P.gmul = {}; P.vulnSlow = 0; P.gsHeal = 0;
-  const cnt = gsCounts(), txt = [];
+  const cnt = gsCounts(P.ch.id), txt = [];
   for (const id in cnt) { const t = cnt[id] >= 4 ? 2 : cnt[id] >= 2 ? 1 : 0; if (!t) continue;
     P.gset[id] = t; if (t >= 2) P.gmul[id] = 1.15; txt.push(GSET[id].name + ' (' + cnt[id] + ')'); }
   if (P.gset.watch >= 2) P.vulnSlow = 1.2;
   P.gsetText = txt.join(', ');
 }
-function gsCounts() {
+function gsCounts(gid) {
   const cnt = {}; if (typeof equipped !== 'function') return cnt;
-  for (const s of GEAR_SLOTS) { const it = equipped(s.id); if (it && it.set && GSET[it.set]) cnt[it.set] = (cnt[it.set] || 0) + 1; }
+  for (const s of GEAR_SLOTS) { const it = equipped(s.id, gid || gearGirl()); if (it && it.set && GSET[it.set]) cnt[it.set] = (cnt[it.set] || 0) + 1; }
   return cnt;
 }
 gsWrap();

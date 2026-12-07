@@ -24,7 +24,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('ten stages in order, Moonlit Shrine last', r.ids.join() === 'grove,caverns,candy,tower,lagoon,sky,carnival,snow,library,shrine' && r.pools === 10, r.ids);
   ok('the five new stages have their terrain rules', r.gim.slice(4, 9).join() === 'tide,wind,rides,ice,ink', r.gim);
   const sh = r.shrine;
-  ok('Moonlit Shrine data unchanged (foes, swarm, bosses, moonbeams, spawn distance)', sh.gimmick === 'moonbeam' && sh.far === 1.25 && JSON.stringify(sh.enemies) === '[["fox",0,4],["lantern",50,3],["guardian",150,2]]' &&
+  ok('Moonlit Shrine data unchanged (foes, swarm, bosses, moonbeams, spawn distance)', sh.gimmick === 'moonbeam' && sh.far === 1.25 && JSON.stringify(sh.enemies.filter(e => e[0] !== 'moonmirror')) === '[["fox",0,4],["lantern",50,3],["guardian",150,2]]' &&   /* Build 16 adds the Moon Mirror laser foe from 6:00 */
     sh.swarm.join() === 'fox,lantern' && r.pool9.mid.join() === 'foxes,kitsune,komainu,kasa,moonmoth' && r.pool9.boss.join() === 'witch,tengu,koiempress,lanternoni,tsukuyomi', sh);
   ok('Shrine tuning identical: stage multipliers 2.00/1.48, boss shots 28, foe stats, boss tempos',
     Math.abs(r.sm9.hp - 2) < 1e-9 && Math.abs(r.sm9.dmg - 1.48) < 1e-9 && r.shot[9] === 28 && JSON.stringify(r.foes) === '[[16,9,76],[14,7,45],[80,18,30],[4500,24,80],[32000,36,54]]' &&
@@ -172,7 +172,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
     bStage = 9; renderBestiary(); const shrineShots = [...document.querySelectorAll('#bList .beast.boss .st')].find(s => /Shots/.test(s.textContent)).textContent;
     bestiaryAll = false; return { noText, btn, rows, names: names.slice(0, 4), shots: shots[0], shrineShots };
   });
-  ok('bestiary: ten stage buttons, Midnight Carnival lists its 4 foes and 10 bosses, every foe has mechanics text', r.btn.length === 10 && r.btn.every(h => h >= 30) && r.rows === 14 && !r.noText.length && /Confetti Imp/.test(r.names[0]), r);
+  ok('bestiary: ten stage buttons, Midnight Carnival lists its 4 foes, its laser foe and 10 bosses, every foe has mechanics text', r.btn.length === 10 && r.btn.every(h => h >= 30) && r.rows === 15 && !r.noText.length && /Confetti Imp/.test(r.names[0]), r);
   ok('bestiary: Shrine boss shots still 41 at Night 1 (28 x 1.48)', /41/.test(r.shrineShots), r.shrineShots);
   r = await pg.evaluate(() => { SAVE.maxNight = 2; SAVE.frontier = 0; selNight = 1; showScreen('stages');
     const n = document.querySelectorAll('#stageList .stage').length, open = document.querySelectorAll('#stageList .stage:not(.locked)').length;

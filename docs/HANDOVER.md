@@ -2,27 +2,28 @@
 
 As of 2026-12-03. A copy of the private handover doc, with personal details left out. (The private Claude copy of the handover was last updated on 1 December and is behind this file.)
 
-## Pickup state (checked 2026-12-03; read this first)
+## Pickup state (checked 2026-12-05; read this first)
 
 Everything below was checked directly, not taken from earlier notes.
 
 | What | Actual state |
 | --- | --- |
 | `main` (local and GitHub) | 28209a4, the merge of Build 14 (pull request #7). Pull requests #1 to #7 are all merged and none are open. |
-| Working copy and GitHub | Build 15 is committed as 2e57af8 on branch `build15` (based on 28209a4) and was pushed to GitHub on 3 December at the owner's request. A follow-up commit on the same branch updates this handover. **There is no pull request yet and nothing is merged into `main`**; opening and merging one each need the owner's yes. The app's game files (version 7) are identical to the game files in 2e57af8. |
+| Build 16 (newest) | On the local branch `build16` (from 22b13b4), **not committed, pushed or published**. Approved by the owner on 5 December: eight gear slots, gear per girl, late-run laser foes (one themed foe per stage, changed from one shared foe the same day) and boss lasers (see "Build 16"). Tests on 5 Dec after the per-stage change: build16 44/44, build15-stages 40/40 (two checks updated for the laser foes), build15-ui 51/51, build15-girls 67/67, build15-popping 16/16, build14 34/34, build13 43/43 (twice), build12 48/48, wishpetals 30/30, gear and expansion (all ten stages, Nights 1 and 3) with no errors. App version 8, "1.7 (Build 16)", was built from this uncommitted working tree on 5 December with the owner's approval (same signing key as version 7; all 24 game files in the app match the branch) and uploaded to Drive (Anime Survivors): (link in the private handover copy). The Build 16 reference spreadsheet, regenerated from the code at the same time, is beside it: (link in the private handover copy). Committing and pushing still need the owner's yes. |
+| Build 15 on GitHub | Build 15 is committed as 2e57af8 on branch `build15` (based on 28209a4) and was pushed to GitHub on 3 December at the owner's request. A follow-up commit on the same branch updates this handover. **There is no pull request yet and nothing is merged into `main`**; opening and merging one each need the owner's yes. The app's game files (version 7) are identical to the game files in 2e57af8. |
 | Playable Claude link | Still runs Build 12 (artifact version 1796125261-f738, published on 1 December). Builds 13 to 15 have not been published there. |
-| Android app | Version 7 = "1.6 (Build 15)", built on 3 December from the `build15` working copy. The game files in the app match the working copy exactly. The file is in the owner's Google Drive folder "Anime Survivors" (MagicalGirlSurvivors-v7.apk, 248,167 bytes, SHA-256 fb8607022a5a91241c5e7affb3f10353a6a7dfdd9d076dee828ac12df89c76d9). It is signed with the same key, so it installs over version 6. The app kit and signing key are on the owner's machine and are not in this repository. |
+| Android app | Version 9 = "1.7.1 (Build 16, laser update)", built on 6 December from the uncommitted `build16` working copy with the owner's approval: see-through laser warnings at about 50%, a different laser behaviour for each stage, and every laser starting from its enemy. All 24 game files in the app match the working copy. In the owner's Google Drive folder "Anime Survivors" (MagicalGirlSurvivors-v9.apk, 256,429 bytes, SHA-256 8b24f86e252394a52b8017f45db8edadc8a4e8c35955de584f8fc7c65bf324c5): (link in the private handover copy), with the regenerated reference spreadsheet beside it: (link in the private handover copy). Same signing key, so it installs over version 8 (5 December, (link in the private handover copy), which has the first, dashed laser warnings). The app kit and signing key are on the owner's machine and are not in this repository. |
 | Automated tests | Before the push (3 Dec): build15-stages 40/40, build15-girls 67/67, build15-ui 51/51, build15-popping 16/16, build14 34/34, build12 48/48, wishpetals 30/30 (8 runs, after a test fix), build13 43/43 on 3 reruns (failed once: the orbit-curve check is randomly flaky, 0.293 against a 0.3 limit), gear and expansion with no errors. Earlier, all suites passed on a simulated Pixel 7 (headless Chromium), with the counts listed under "Build 15 → Tests". The build12 pause-row check is known to be flaky: it failed once and passed on two reruns. These tests have not been run on a real device. |
 | Owner playtest (evening of 2026-12-03, app version 7) | The owner played through all ten stages. He found the game "a blast" and really liked all the new stages. No bugs were passed on. |
 | Reference spreadsheet | MagicalGirlSurvivors-Reference-Build15.xlsx, in the Drive folder "Anime Survivors" next to the app (uploaded 3 Dec; size checked against the local file). Documentation only. |
-| Not yet tested | **Gear-bag stress testing has not been done.** The owner got swept up in playing and plans to do it on 4 December: a full bag, scrolling inside the bag and the Girls grid, equipping, selling and set icons. The other Build 15 playtest items are still to be checked one by one. |
+| Not yet tested | **Gear-bag stress testing.** On 5 December the owner reported that the bag scrolled smoothly (no item count; not a formal stress test). A full bag, equipping, selling and set icons are not reported yet. The other Build 15 playtest items are still to be checked one by one. |
 
 **Decisions made:** the Shrine's clear reward stays at 550 Stardust. Shiori was recoloured from the usual shrine-maiden red and white to teal and jade. The owner felt this wasn't needed, since shrine-maiden colours are a common look, but he did not ask for it to be changed back. Leave it unless he asks.
 
 **Reference spreadsheet (made 3 Dec at the owner's request):** a log of everything important in the game, generated from the code: enemies, bosses, stages and scaling, girls, weapons, charms, gear and the main rules. It is in the owner's Drive folder "Anime Survivors" as MagicalGirlSurvivors-Reference-Build15.xlsx (59,015 bytes), and on this machine in `~/mgs-reference/`. See "Reference spreadsheet" below for how to refresh it.
 
 **How to pick up:**
-1. `cd` into the repository. Run `git fetch`, then check that `git branch --show-current` prints `build15`, that `git status --short` is empty and that `git status` says the branch is up to date with `origin/build15`. If not, stop and ask before changing anything.
+1. `cd` into the repository. Run `git fetch`. Build 16 lives only as uncommitted changes on the local branch `build16`; `git status --short` lists them. Build 15 is on `origin/build15`. If what you see differs, stop and ask before changing anything.
 2. To run the tests, see "How it was tested". Playwright comes from the idle-game project's `node_modules`, used read-only; never change that project.
 3. Wait for the owner's gear-bag results. Fix anything he reports on `build15`, then rerun the build15 tests together with build14, build13, build12 and wishpetals.
 4. The owner must say yes separately to each of these: open a pull request for `build15`, merge it, publish to the playable link, and build another app version. Approval for one does not cover the next. Don't publish while the owner could be playing.
@@ -619,6 +620,63 @@ Run on the `build15` working tree on a simulated Pixel 7 (headless Chromium), 20
 - **Fresh saves in tests:** older suites seed a save that is past the first wish (`tests/seed.js`), and `build14.js` counts girls from `CHARS`.
 - **`playthrough.js`:** no errors. Both bot runs (Stella, Momo) lost Stage 1. With the old starter set put back, Stella clears it again, so her loss comes from the intended no-starting-gear change. Momo's survival over five runs is the same on Build 14 (122–702 s) and Build 15 (167–699 s), so it is chance.
 
+## Build 16: eight gear slots, gear per girl, lasers
+
+Approved by the owner on 5 December ("start"), after he settled the slots, their stats and the gear screen layout. Built on the local branch `build16` (from `build15`, 22b13b4). Not committed, pushed or published. The two endgame modes come in later builds (gauntlet next, then the shifting dungeon); see "Next-build notes".
+
+### Eight slots (`js/gear.js`, `js/icons.js`)
+
+| Slot | Stat per point of gear power (Common level 1 = 1 point) | Epic and better special |
+| --- | --- | --- |
+| Wand | +3% damage | Every 10th hit casts a free starburst (unchanged) |
+| Outfit | +8 health | Taking damage drops a healing petal (unchanged) |
+| Ribbon | 1.5% less damage taken (all ribbon total capped at 30%) | Below half health, take 10% less damage |
+| Brooch | +2% recharge (capped at 35%) | Start every run with a random charm (unchanged) |
+| Tiara (new) | +2.5% experience | +1 banish every run |
+| Gloves (new) | +2% attack size | +5% critical hit chance |
+| Boots (new) | +2% speed and +5% pickup range | Every 15 s, a 2 s burst of +30% speed |
+| Earrings (new) | +1% chest luck (better 3- and 5-upgrade chests) | +1 level-up reroll every run |
+
+- The owner's decisions: boots took movement speed and pickup range from the ribbon, which now gives less damage taken only. The old ribbon special (5% more experience) is gone; the tiara carries experience now.
+- Set bonuses keep the 2-piece and 4-piece thresholds. Eight slots allow two 4-piece sets, a 4-piece and two 2-piece sets, or four 2-piece sets; eight of one set still gives only the 4-piece bonus. Balance of the stronger combinations is not tuned yet.
+- The Gear Pod draws from all eight slots, so each slot now comes up half as often as before.
+- The bag holds 120 pieces (was 60), since each girl now needs her own set.
+
+### Gear per girl (`js/gear.js`, `js/save.js`, `js/gearsets.js`, `js/hub.js`, `js/summon.js`)
+
+- Each girl has her own loadout (`SAVE.gear.eqBy[girl][slot]`). A piece can be worn by only one girl at a time: wearing it on another girl takes it off the first ("Take and wear", with a line saying who has it).
+- Runs, set bonuses and the Girls screen's gear tab use the playing or viewed girl's own gear. New Gear Pod pieces are worn by the girl chosen for runs if they are an upgrade.
+- Save upgrade (`migrateGearPerGirl`): the old shared loadout goes to the chosen girl (or Stella, or the first girl owned); the other girls start with empty slots. No piece is removed. The gear screen says so once (`SAVE.gearPerGirl`).
+
+### Gear screen (`index.html`, `css/style.css`)
+
+A smaller girl in the middle with four slots down each side, as the owner agreed: tiara, earrings, brooch and outfit on the left; ribbon, wand, gloves and boots on the right, each with a line to the part of her it dresses. The filter tabs cover all eight slots. Bag tiles worn by another girl show her initial.
+
+### Lasers (`js/lasers.js`)
+
+- **Laser foes, one per stage** (changed on 5 December at the owner's request: at first one shared "Beam Sprite"; now each stage has its own themed laser foe). Starlit Grove: Moonbloom (a night flower). Crystal Caverns: Prism Shard (a crystal). Candy Cloud Kingdom: Lolly Spinner (a swirl lollipop). Clockwork Tower: Lens Drone (a brass cog). Seafoam Lagoon: Lantern Angler (an anglerfish). Sky Garden Isles: Glint Dragonfly. Midnight Carnival: Spotlight Bulb. Aurora Snowfield: Frost Flake (a snowflake). Enchanted Library: Reading Glass (a magnifying glass). Moonlit Shrine: Moon Mirror (a shrine mirror). On 5 December they shared one behaviour; since 6 December each has its own (below). Each has one eye that follows its aim and turns red while winding up. They appear only from 6:00 (the last four minutes), so the early game is unchanged. Every 4.6-5.6 s (within 520 px) it stops and attacks; since 6 December each one moves and fires in its own way (see below). Defeating it during the warning cancels the beam. Code: `LASER_FOES` and `LASER_DRAW` in js/lasers.js.
+- **Laser warning reworked (6 December, owner's request).** The wind-up is now a see-through copy of the beam itself: the same width, colour and white core, at about half opacity (0.4 rising to 0.6 over the warning, so the timing reads), then the beam fires at full strength. The owner asked for about 50%; no published industry figure exists, and common practice is a warning the same shape as the attack that stays distinct and shows when it will land. The old dashed line, dark edge and source ring are gone. Timing, damage and cancelling are unchanged, and it is still drawn above weapon effects. Boss lasers use the same look. Code: `drawLasers`, `drawLaserBeam` and `LASER_GHOST` in js/lasers.js.
+- **Each stage's laser foe now has its own behaviour and laser type (6 December, owner's request; designed as one set).** Shared rules stay: only from 6:00, health 26, at most 5 alive, a 1 s see-through warning of every beam, and defeating the foe during the warning cancels all of its beams. Code: `LASER_KIND`, `laserAttack` and `laserFoeStep` in js/lasers.js; the bestiary text comes from `LASER_KIND`.
+  - Moonbloom (Starlit Grove): plants itself once within 380 px and stops moving; one long laser (12 damage).
+  - Prism Shard (Crystal Caverns): three beams, one straight at her and one each side at ±0.42 rad (9 each). (Was a V of two until the Lolly Spinner change made the two look alike.)
+  - Lolly Spinner (Candy Cloud Kingdom): two candy-stripe beams from the lollipop, angled to pass 46 px either side of her; standing still between them is safe (10 each).
+  - Lens Drone (Clockwork Tower): four shorter beams (520 px) in a plus, turned 22.5° more each time (10 each).
+  - Lantern Angler (Seafoam Lagoon): slow swimmer; one extra-wide beam (half-width 18, 640 px, 16 damage).
+  - Glint Dragonfly (Sky Garden Isles): fast; darts sideways for 0.35 s, then a thin beam that reaches 1150 px (11).
+  - Spotlight Bulb (Midnight Carnival): a beam that sweeps 1 rad across her over 0.9 s; the warning shows the start, a fainter end and the arc between (12).
+  - Frost Flake (Aurora Snowfield): drifts in close (150-220 px); six short beams (300 px) outward in a star (9 each).
+  - Reading Glass (Enchanted Library): the same line twice, the second 0.6 s after the first (10 each).
+  - Moon Mirror (Moonlit Shrine): one bent beam: from the mirror to 70 px past her, then reflecting off to one side for 520 px (10 per part).
+  Owner rule (6 December): every laser must start from its enemy (the Lolly Spinner's stripes and the Moon Mirror's second beam used to start beside it); tests/build16.js checks this. Neither change is in app version 8; both are in version 9 (6 December). The per-beam damage and patterns are first values and have not been playtested.
+- **Boss lasers**: two new attacks. `laser:n` fans n beams at her; `cross` fires four beams in a plus that turns each time. Both warn for 1.1 s and hit once for 1.5 × the boss shot base.
+- **Reworked bosses** (one attack swapped for a laser attack of about the same threat score, so the Build 13 tempo calibration still roughly holds; not re-measured): Lumen Moth Matron, Prism Jelly, Sugarplum Dragon, Gear Wyrm, Moonlit Whale, Thunderbird, Ferris Wheel Golem, Aurora Queen Borealis, Icicle Wraith, Chronicle Sphinx, Lady Tsukuyomi and Moonmoth Priestess. The original boss of each pool is unchanged.
+- Warning lines and beams are drawn after every weapon effect and particle, with a dark edge, so they stay readable. Shot clearing and popping never remove a laser.
+- The bestiary explains both.
+
+### Tests
+
+`tests/build16.js` (42 checks): the save upgrade, eight slots, one girl per piece, each girl's own loadout, every new stat and special, set combinations, merging, the 120-piece bag, the gear screen layout (no overlaps, nothing clipped), the Girls tab, laser foe timing (never before 6:00), wind-up, a single hit, a safe miss, cancelling, immunity to popping, drawing order, and every reworked boss firing. Older tests were updated for per-girl gear (`build12`, `build13`, `build14`, `build15-ui`, `wishpetals`), for the two new boss attacks and for the extra bestiary row (`build13`).
+
 ## Reference spreadsheet
 
 `tools/build-reference.js` builds a spreadsheet log of the game from its own code. It opens `index.html` in headless Chromium and reads the live data tables (ETYPES, STAGES, BOSS_POOLS, CHARS, SIG, WEAPONS, FUSIONS, PASSIVES, GSET, gear, Wish Pods, Wish Garden, missions), so the numbers come from the definitions, not from memory. It changes no game file.
@@ -652,6 +710,8 @@ The private Claude link cannot be wrapped in an app: logged out it shows only "S
 - Version 5 = "1.3.1 (Build 13, bestiary fix)": the same as version 4 plus the bestiary stage-button fix, same key and package; delivered as MagicalGirlSurvivors-v5.apk.
 - Version 6 = "1.4 (Build 14)", built from the `build14` working tree before it was committed (files copied directly, since `git archive` needs a commit); the game files are identical to commit cbccec3, now on `main`; same key and package; delivered as MagicalGirlSurvivors-v6.apk. Installs over version 5 and keeps the app's save.
 - Version 7 = "1.6 (Build 15)", built on 3 Dec from the uncommitted `build15` working tree (files copied directly); same key and package; delivered as MagicalGirlSurvivors-v7.apk (248,167 bytes, SHA-256 fb860702…c76d9). Installs over version 6 and keeps the app's save, which the game migrates to the ten-stage layout.
+- Version 8 = "1.7 (Build 16)", built on 5 Dec from the uncommitted `build16` working tree (files copied directly; all 24 match); same key and package; delivered as MagicalGirlSurvivors-v8.apk (256,429 bytes, SHA-256 766fcf26…30c1a) with the regenerated MagicalGirlSurvivors-Reference-Build16.xlsx (61,277 bytes) beside it in Drive. Packaging checks: signature verified (v2/v3, same certificate as version 7), version code 8, archive intact, and the packaged game loads and runs a stage past 6:00 with no errors.
+- Version 9 = "1.7.1 (Build 16, laser update)", built on 6 Dec from the uncommitted `build16` working tree (all 24 files match); same key and package; MagicalGirlSurvivors-v9.apk (256,429 bytes, the same size as version 8 by coincidence of signing padding; SHA-256 8b24f86e…bf324c5) with MagicalGirlSurvivors-Reference-Build16-v9.xlsx (62,201 bytes) beside it. Checks: signature verified with the same certificate as versions 7 and 8, version code 9, archive intact, the packaged lasers.js has the laser types, and the packaged game runs a stage past 6:00 with no errors. Tests run on the same code first: build16 51/51, build15-stages 40/40, build15-ui 51/51, build15-girls 67/67, build15-popping 16/16, build14 34/34, build13 43/43, build12 48/48, wishpetals 30/30, gear and expansion with no errors.
 - The build kit, signing key and rebuild script live outside the repository on the build machine, with its own README. Keep the key: every update must use the same key and package to install over the old one.
 - The app keeps its own save. Browser or Claude-page saves do not carry over automatically: copy the backup code from Settings in the browser and load it in the app.
 - Tested: build, signature (v2 and v3), package contents, and the bundled game at the app's internal address in simulated Chrome (full run, save kept across reload, backup code). No emulator (no hardware acceleration here) and no real-phone test yet.

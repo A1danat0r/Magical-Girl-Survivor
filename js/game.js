@@ -1,5 +1,5 @@
 // Core loop: state, input, spawning, combat systems, rendering, HUD and menus.
-const BUILD = 'Build 15 (Ten stages, 28 girls, first wish)';
+const BUILD = 'Build 16 (Eight gear slots, gear per girl, lasers)';
 const cv = document.getElementById('c'), screenCtx = cv.getContext('2d', { alpha: false });
 let ctx = screenCtx;   // the drawing target; swapped to an off-screen buffer when buffered drawing is on   // opaque canvas: less compositor work on Android
 const $ = id => document.getElementById(id);
@@ -104,7 +104,7 @@ function explode(x, y, r, d, color, f = 60) {
   fx.push({ k: 'boom', x, y, r, t: 0, max: 0.3, color });
   Snd.play('boom');
 }
-function hurtMul() { return P.trans > 0 ? 0 : P.shield * (1 - 0.06 * (P.pas.lantern || 0)); }
+function hurtMul() { return P.trans > 0 ? 0 : P.shield * (1 - 0.06 * (P.pas.lantern || 0)) * (1 - (P.meta.dr || 0)) * (P.gearRibbon && P.hp < P.maxHp / 2 ? 0.9 : 1); }   // ribbons: less damage taken (Build 16)
 function heal(n) { P.hp = Math.min(P.maxHp, P.hp + n); }
 function mkZone(o) { if (!o.src) o.src = curSrc; o.life *= P.dur; o.tt = 0; o.max = o.life; o.dead = false; return o; }
 function shoot(o) {
@@ -165,7 +165,7 @@ function recalc() {
   P.extra = Math.ceil(g('mirror') / 2);
   const old = P.maxHp; P.maxHp = 100 + P.bHp + 20 * g('rose') + M.hp; if (P.maxHp > old) P.hp += P.maxHp - old;
   P.regen = P.bRegen + 0.35 * g('rose');
-  P.projSpd = 1 + 0.1 * g('lens'); P.dur = 1 + 0.1 * g('hourglass'); P.knockMul = 1 + 0.2 * g('spring'); P.crit = 0.06 * g('foxtail');
+  P.projSpd = 1 + 0.1 * g('lens'); P.dur = 1 + 0.1 * g('hourglass'); P.knockMul = 1 + 0.2 * g('spring'); P.crit = 0.06 * g('foxtail') + (P.gearCrit || 0);
   P.xpMul = 1 + M.xp + P.bXp + 0.08 * g('sugar');
 }
 const needFor = L => Math.floor(4 + L * 2.2 + L * L * 0.045);
@@ -484,8 +484,9 @@ function update(dt) {
   T += dt;
   const [ix, iy] = inputVec();
   P.moving = ix || iy;
-  let spd = P.speed;
-  if (STAGE.gimmick === 'sticky') terrainNear(P.x, P.y, t => { if ((t.x - P.x) ** 2 + (t.y - P.y) ** 2 < t.r * t.r) spd = P.speed * 0.55; }, 'sticky');
+  if (P.gearBoots) { P.bootOn -= dt; if ((P.bootT -= dt) <= 0) { P.bootT = 15; P.bootOn = 2; } }   // Epic+ boots: a 2 s burst every 15 s
+  const base = P.speed * (P.bootOn > 0 ? 1.3 : 1); let spd = base;
+  if (STAGE.gimmick === 'sticky') terrainNear(P.x, P.y, t => { if ((t.x - P.x) ** 2 + (t.y - P.y) ** 2 < t.r * t.r) spd = base * 0.55; }, 'sticky');
   if (P.moving) { P.x += ix * spd * dt; P.y += iy * spd * dt; const l = Math.hypot(ix, iy); P.fx = ix / l; P.fy = iy / l; if (Math.abs(ix) > 0.15) P.dir = ix < 0 ? -1 : 1; }
   if (STAGE.gimmick === 'conveyor') terrainNear(P.x, P.y, t => { if (Math.abs(P.x - t.x) < t.w / 2 && Math.abs(P.y - t.y) < t.h / 2) { P.x += t.dx * 95 * dt; P.y += t.dy * 95 * dt; } }, 'conveyor');
   stageTick2(dt, ix, iy, spd);   // Build 15 terrain: tide, wind, rides, ice, ink and pages (stages2.js)
@@ -506,7 +507,7 @@ function update(dt) {
     [bullets, zones, strikes, rings, beams].forEach((a, i) => { for (let k = n0[i]; k < a.length; k++) if (!a[k].src) a[k].src = w.id; });
   }
   curSrc = null;
-  updateBullets(dt); updateMisc(dt); updateParts(dt);
+  updateBullets(dt); updateMisc(dt); updateParts(dt); updateLasers(dt);   // lasers.js
   for (const a of [enemies, bullets, ebullets, zones, strikes, rings, beams, gems, pickups, hazards]) sweep(a);
   if (banner && (banner.t -= dt) <= 0) banner = null;
   if (window.__god) P.hp = P.maxHp;   // automated tests only
@@ -610,6 +611,7 @@ function renderScene() {
   ctx.globalCompositeOperation = 'lighter';
   for (const p of parts) drawPart(p);
   ctx.globalCompositeOperation = 'source-over';
+  drawLasers();   // Build 16: laser warnings and beams sit above every weapon effect (lasers.js)
   if (enemyBars) for (const e of enemies) if (!e.boss && !e.hide && e.hp < e.max && vis(e.x, e.y, e.r)) {
     const x = e.rx ?? e.x, y = (e.ry ?? e.y) + e.r + 5, w = Math.max(18, e.r * 1.6), f = clamp(e.hp / e.max, 0, 1);
     ctx.fillStyle = 'rgba(20,8,40,.7)'; ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, 5); ctx.fillStyle = e.elite ? '#ffe27a' : '#ff7aa8'; ctx.fillRect(x - w / 2, y, w * f, 3);
@@ -988,10 +990,10 @@ function applyChoice(c) {
   else if (c.t === 'evo') { const w = P.weapons.find(x => x.id === c.id); w.evo = true; if (w.id === 'bubbles') P.shield = 0.6; P.evos.push(WEAPONS[c.id].evo); P.evoIds.push(c.id); }
   else { heal(40); P.bonusDmg += 0.04; recalc(); }
 }
-// Treasure chest: 1, 3 or 5 upgrades at once (Lucky Sprout improves the odds).
+// Treasure chest: 1, 3 or 5 upgrades at once (Lucky Sprout and earrings improve the odds).
 function openChest() {
   RUN.chests = (RUN.chests || 0) + 1;
-  const r = Math.random(), luck = fl('lucky') * 0.04, n = r < 0.08 + luck ? 5 : r < 0.45 + luck * 2 ? 3 : 1, got = [];
+  const r = Math.random(), luck = fl('lucky') * 0.04 + (P.meta.luck || 0), n = r < 0.08 + luck ? 5 : r < 0.45 + luck * 2 ? 3 : 1, got = [];
   for (let i = 0; i < n; i++) {
     const opts = makeChoices().filter(c => c.t !== 'treat' && c.t !== 'fuse'); const c = opts[0] || { t: 'treat' };
     got.push(cardHTML(c, i)); applyChoice(c);   // card text first, so it shows the level each upgrade reached
@@ -1115,9 +1117,9 @@ function toMenu() {
 }
 // Permanent bonuses for a girl: Wish Garden, her stars, talents, gear.
 function metaBonus(ch) {
-  const sb = starBonus(girlInfo(ch.id).stars), gb = typeof gearBonus === 'function' ? gearBonus() : {};
+  const sb = starBonus(girlInfo(ch.id).stars), gb = typeof gearBonus === 'function' ? gearBonus(ch.id) : {};
   return { dmg: 0.04 * fl('star') + sb.dmg + 0.05 * tal(ch.id, 'power') + (gb.dmg || 0), hp: 10 * fl('rose') + sb.hp + 15 * tal(ch.id, 'vital') + (gb.hp || 0),
-    cd: 0.03 * fl('moon') + (gb.cd || 0), speed: 0.03 * fl('wind') + (gb.speed || 0), pickup: 0.1 * fl('clover') + (gb.pickup || 0), area: 0, xp: gb.xp || 0 };
+    cd: 0.03 * fl('moon') + (gb.cd || 0), speed: 0.03 * fl('wind') + (gb.speed || 0), pickup: 0.1 * fl('clover') + (gb.pickup || 0), area: gb.area || 0, xp: gb.xp || 0, dr: gb.dr || 0, luck: gb.luck || 0 };
 }
 function startGame() {
   Snd.init();
@@ -1133,7 +1135,7 @@ function startGame() {
   if (typeof gearStart === 'function') gearStart();
   gsStart();
   dmgTexts = []; chestFx = null; curSrc = null;
-  enemies = []; bullets = []; ebullets = []; zones = []; strikes = []; rings = []; beams = []; parts = []; gems = []; pickups = []; fx = []; hazards = []; beamsMoon = [];
+  enemies = []; bullets = []; ebullets = []; zones = []; strikes = []; rings = []; beams = []; parts = []; gems = []; pickups = []; fx = []; hazards = []; beamsMoon = []; lasers = [];
   T = 0; kills = 0; shake = 0; flash = 0; eclipse = 0; slowmo = 0; camX = 0; camY = 0; pending = 0; spawnAcc = 0; coins = 0; bossKills = 0; eliteT = 0; moonT = 3; standT = 0;
   stirDone = false; owlDone = false; queenDone = false; swarmIdx = 0; winT = 0; banner = null; evoState = null;
   hideScreens(); for (const id of ['lvl', 'pause', 'end', 'chest']) $(id).classList.add('hidden');

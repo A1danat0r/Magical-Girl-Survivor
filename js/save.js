@@ -31,7 +31,7 @@ function freshSave() {
   // Build 15: a new save has no girl yet and waits for its first wish (fw); before, Stella started alone.
   return { v: 2, fw: 1, stardust: 0, petals: 20, flowers: {}, talents: {}, girls: {}, maxNight: 1, frontier: 0, stars: {},
     records: { bestNight: 1, bestStage: 0, fastest: {}, mostKills: 0, runs: 0, clears: 0 }, book: { evo: {}, fusion: {} },
-    gear: { inv: [], eq: {}, next: 1 }, daily: null, seen: {}, twistSeed: (Math.random() * 1e9) | 0,
+    gear: { inv: [], eqBy: {}, next: 1 }, daily: null, seen: {}, twistSeed: (Math.random() * 1e9) | 0,
     pity: { char: 0, charEpic: 0, gear: 0, gearEpic: 0 }, focus: null, lastPull: null, origin: 'new' };
 }
 // Version 1 saves keep everything: every girl they could play stays unlocked at 1 star, old girl levels become
@@ -65,17 +65,28 @@ function removeLegacyGear(out) {
   let dust = 0;
   for (const it of old) { dust += 20 * (it.rar + 1); for (let l = 1; l < (it.lvl || 1); l++) dust += 40 * l * (it.rar + 1); }
   g.inv = g.inv.filter(it => it.set);
-  for (const k in g.eq) if (!g.inv.some(it => it.id === g.eq[k])) delete g.eq[k];
+  for (const m of [g.eq || {}, ...Object.values(g.eqBy || {})]) for (const k in m) if (!g.inv.some(it => it.id === m[k])) delete m[k];
   out.stardust += dust; out.legacyGear = { pieces: old.length, dust, date: todayStr() };
   return out;
 }
+// Build 16: gear is per girl. The shared loadout goes to the girl chosen for runs (or Stella, or the first girl
+// owned); the other girls start with empty slots, since a piece can be worn by only one girl at a time.
+function migrateGearPerGirl(out) {
+  const g = out.gear; if (!g || !g.eq) return out;
+  g.eqBy = g.eqBy || {};
+  const ownedIds = Object.keys(out.girls || {}).filter(id => (out.girls[id].stars || 0) >= 1);
+  const gid = (out.girl && ownedIds.includes(out.girl)) ? out.girl : ownedIds.includes('stella') ? 'stella' : ownedIds[0];
+  if (gid && Object.keys(g.eq).length) { g.eqBy[gid] = g.eq; out.gearPerGirl = { girl: gid, date: todayStr() }; }
+  delete g.eq;
+  return out;
+}
 function upgradeSave(s) {
-  if (s.v === 1) { const o = removeLegacyGear(seedSeen(migrateV1(s))); delete o.fw; return migrateStages10(o, s); }
+  if (s.v === 1) { const o = migrateGearPerGirl(removeLegacyGear(seedSeen(migrateV1(s)))); delete o.fw; return migrateStages10(o, s); }
   const out = Object.assign(freshSave(), s);
   if (!s.fw) delete out.fw;   // Build 15: saves from before the first wish never see it
   if (!s.girls) out.girls = { stella: { stars: 1, shards: 0 } };   // and keep the Stella they started with
   if (!s.seen) seedSeen(out);
-  removeLegacyGear(out);
+  removeLegacyGear(out); migrateGearPerGirl(out);
   out.pity = Object.assign(freshSave().pity, s.pity || {});
   return migrateStages10(out, s);   // Build 15: the Moonlit Shrine moves from stage index 4 to 9 (stages2.js)
 }
@@ -86,7 +97,8 @@ function loadSave() {
     const s = JSON.parse(raw);
     if (s.v === 1) { try { localStorage.setItem(SAVE_KEY + '-backup', raw); } catch (_) { } }   // keep the old save untouched beside the new one
     if (!(s.stageLayout >= 10)) { try { localStorage.setItem(SAVE_KEY + '-pre10', raw); } catch (_) { } }   // Build 15: keep the five-stage save too
-    SAVE = upgradeSave(s); if (s.v === 1 || !s.seen || (SAVE.legacyGear && !s.legacyGear) || !(s.stageLayout >= 10)) writeSave();
+    const sharedGear = !!(s.gear && s.gear.eq);   // checked first: the upgrade moves it
+    SAVE = upgradeSave(s); if (sharedGear || s.v === 1 || !s.seen || (SAVE.legacyGear && !s.legacyGear) || !(s.stageLayout >= 10)) writeSave();
   } catch (_) { saveOK = false; }
 }
 function writeSave() { SAVE.stageLayout = 10; try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); saveOK = true; } catch (_) { saveOK = false; } }

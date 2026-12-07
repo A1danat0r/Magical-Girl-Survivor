@@ -92,11 +92,11 @@ function renderGirls() {
     S.tiers.map((tr, i) => `<div class="sig${gi.stars >= SIG_AT[i] ? ' on' : ''}"><em>${SIG_AT[i]} ★</em><span><b>${tr[0]}</b><br>${tr[1]}</span></div>`).join('') + `</div>`;
   $('talents').innerHTML = `<h3>Talents <small>${dust(SAVE.stardust)}</small></h3>` + TALENTS.map(t => { const own = tal(ch.id, t.id);
     return `<div class="talRow"><span><b>${t.name}</b><small>${t.desc}</small></span><button class="toggle tal" data-t="${t.id}" aria-pressed="${!!own}" ${own || lk || SAVE.stardust < t.cost ? 'disabled' : ''}>${own ? '✓ Owned' : '✦ ' + t.cost}</button></div>`; }).join('');
-  const P4 = GEAR_SLOTS.map(sl => equipped(sl.id)), wn = gsCounts()[ch.weapon] || 0, GS = GSET[ch.weapon];
-  $('gearPanel').innerHTML = `<h3>Gear <small>shared by every girl</small></h3><div class="wornRow">` +
+  const P4 = GEAR_SLOTS.map(sl => equipped(sl.id, ch.id)), wn = gsCounts(ch.id)[ch.weapon] || 0, GS = GSET[ch.weapon];
+  $('gearPanel').innerHTML = `<h3>Gear <small>her own</small></h3><div class="wornRow">` +
     P4.map((it, i) => it ? `<span class="it worn" style="--c:${RARITY[it.rar].color}">${ICONS.item(it.slot, it.set)}<span class="rn">${RARITY[it.rar].name}</span><span class="lv">Lv ${it.lvl}</span></span>`
       : `<span class="it" style="--c:#555555"><b>${G(GEAR_SLOTS[i].g)}</b><span class="rn">Empty</span></span>`).join('') + `</div>` +
-    (GS ? `<p><b style="color:${W_.color}">${esc(GS.name)} set</b> (her weapon): ${wn}/4 worn.${wn >= 2 ? ' ✓ ' + esc(GS.two) : ' 2 pieces: ' + esc(GS.two)}</p>` : '');
+    (GS ? `<p><b style="color:${W_.color}">${esc(GS.name)} set</b> (her weapon): ${Math.min(wn, 4)}/4 worn.${wn >= 2 ? ' ✓ ' + esc(GS.two) : ' 2 pieces: ' + esc(GS.two)}</p>` : '');
   document.querySelectorAll('#girlTabs [data-gtab]').forEach(b => { const on = b.dataset.gtab === girlTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); $(b.dataset.gtab).classList.toggle('hidden', !on); });
   const toStages = girlsFrom === 'stages';
   $('choose1').textContent = lk ? 'Not with you yet' : vi !== charIdx ? 'Choose ' + ch.name : toStages ? 'Back to stages' : 'Chosen ✓';

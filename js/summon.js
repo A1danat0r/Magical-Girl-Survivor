@@ -56,7 +56,7 @@ function pullGear(forceRare) {
   if (forceRare) rar = Math.max(rar, 2);
   if (rar >= 3) pity.gearEpic = 0;
   const before = SAVE.stardust, it = addGear(pick(GEAR_SLOTS).id, rar, Math.random() < SET_FOCUS_SHARE ? gearFocus() : pick(Object.keys(GSET))), kept = GEAR().inv.includes(it);
-  return { pod: 'gear', rar, slot: it.slot, set: it.set, gid: it.id, worn: kept && GEAR().eq[it.slot] === it.id, salvaged: !kept, dust: SAVE.stardust - before };
+  return { pod: 'gear', rar, slot: it.slot, set: it.set, gid: it.id, worn: kept && eqOf()[it.slot] === it.id, salvaged: !kept, dust: SAVE.stardust - before };
 }
 // The only place rewards are granted: spend, roll, apply, save. Returns the results for the animation.
 function doPull(pod, n) {
@@ -92,7 +92,7 @@ function renderSummon() {
   drawPortraits($('fPick'));
   const gf = gearFocus(), GS = GSET[gf];
   $('gsPick').style.borderColor = WEAPONS[gf].color;
-  $('gsPick').innerHTML = `${ICONS.emblem(gf)}<span><small>Wishing for</small><b style="color:${WEAPONS[gf].color}">${esc(GS.name)}</b><small>${esc(WEAPONS[gf].name)} · ${gsCounts()[gf] || 0}/4 worn</small></span>`;
+  $('gsPick').innerHTML = `${ICONS.emblem(gf)}<span><small>Wishing for</small><b style="color:${WEAPONS[gf].color}">${esc(GS.name)}</b><small>${esc(WEAPONS[gf].name)} · ${Math.min(gsCounts()[gf] || 0, 4)}/4 worn</small></span>`;
   $('gsInfo').innerHTML = `<b style="color:${WEAPONS[gf].color}">${esc(GS.name)} set</b> (${esc(WEAPONS[gf].name)}). <b>2 pieces:</b> ${esc(GS.two)} <b>4 pieces:</b> ${esc(GS.four)} +15% damage.`;
   document.querySelectorAll('[data-pull]').forEach(b => { const n = +b.dataset.n; b.disabled = SAVE.petals < (n === 10 ? PULL10_COST : PULL_COST); });
   $('charPity').textContent = `Full girl within ${CHAR_PITY - SAVE.pity.char} wishes`;
@@ -102,7 +102,7 @@ function renderSummon() {
     <p>Half of all shard bundles go to the girl you are wishing for; the rest go to any girl still short of 10 stars. 10 shards bring a new girl into your team. Stars 2 to 5 cost ${STAR_COST.slice(1, 5).join(', ')} shards; stars 6 to 10 cost ${STAR_COST.slice(5).join(', ')}. Big signature upgrades arrive at 5, 7 and 10 stars.</p>
     <p>A full character brings a new girl with ${FULL_NEW_BONUS} bonus shards (your wished-for girl first, if she is locked). If she is already with you it becomes ${FULL_DUP_SHARDS} shards. Shards for a girl at 10 stars become ${OVERFLOW_DUST} Stardust each, so nothing is wasted. ×10 costs ${PULL10_COST} and always includes an Epic or better bundle. An Epic or better bundle comes at least every ${CHAR_EPIC_PITY} wishes (next within ${CHAR_EPIC_PITY - SAVE.pity.charEpic}).</p>`;
   $('gearOdds').innerHTML = `<ul>${gearOdds().map((p, i) => `<li style="--c:${RARITY[i].color}"><b>${RARITY[i].name}</b> ${pct(p)}</li>`).join('')}</ul>
-    <p>Each wish gives one piece for a random slot (wand, outfit, ribbon or brooch). Half of all pieces belong to the weapon set you are wishing for; the rest belong to a random weapon's set. Better pieces are worn automatically. Three of the same slot and rarity merge into the next rarity on the Gear screen. ×10 always has a Rare or better.${fl('lucky') ? ' Lucky Sprout is improving these odds.' : ''}</p>`;
+    <p>Each wish gives one piece for a random slot (wand, outfit, ribbon, brooch, tiara, gloves, boots or earrings). Half of all pieces belong to the weapon set you are wishing for; the rest belong to a random weapon's set. Better pieces are worn automatically by the girl chosen for runs. Three of the same slot and rarity merge into the next rarity on the Gear screen. ×10 always has a Rare or better.${fl('lucky') ? ' Lucky Sprout is improving these odds.' : ''}</p>`;
   const lp = SAVE.lastPull;
   $('sumLast').innerHTML = lp ? `<b>Last wish (${lp.pod === 'char' ? 'Character' : 'Gear'} Pod):</b> ${lp.res.map(r => `<span style="color:${RARITY[r.rar].color}">${esc(resultText(r))}</span>`).join(' · ')}` : '';
 }
