@@ -51,9 +51,11 @@
   <div class="pills"><span id="girlsDust" class="pill"></span></div>
   <div id="chars" class="gGrid"></div>
   <div id="girlHero" class="panel"></div>
-  <div id="starPanel" class="panel"></div>
-  <div id="sigPanel" class="panel"></div>
-  <div id="talents" class="panel"></div>
+  <div id="girlTabs" class="tabs gTabs" role="tablist"><button class="toggle" data-gtab="starPanel" role="tab">★ Stars</button><button class="toggle" data-gtab="sigPanel" role="tab">✧ Signature</button><button class="toggle" data-gtab="talents" role="tab">✦ Talents</button><button class="toggle" data-gtab="gearPanel" role="tab">⚚︎ Gear</button></div>
+  <div id="starPanel" class="panel gtab"></div>
+  <div id="sigPanel" class="panel gtab"></div>
+  <div id="talents" class="panel gtab"></div>
+  <div id="gearPanel" class="panel gtab"></div>
   <div class="row2"><button id="girlGear" class="toggle">⚚︎ Her gear</button><button id="choose1" class="big"></button></div>
 </section>
 
@@ -65,6 +67,7 @@
 </section>
 
 <section id="gearScreen" class="ov hidden eqscreen">
+  <div class="rdTop"><button class="toggle rdBack back" aria-label="Back">◀</button><h2>Gear</h2><span></span></div>
   <div class="eqTop">
     <div class="eqHead"><button id="eqPrev" class="toggle" aria-label="Previous girl">◀</button><b id="eqName"></b><button id="eqNext" class="toggle" aria-label="Next girl">▶</button></div>
     <div class="eqStage">
@@ -78,9 +81,10 @@
     <div id="gearTabs" class="tabs"></div>
     <div id="gearInv" class="gGrid4"></div>
     <div id="gearDetail" class="panel"></div>
-    <div id="gearSets" class="setChip"></div>
-    <p id="gearHint" class="hint"></p>
-    <button class="toggle back">Back</button>
+    <div id="gearFold" class="panel fold">
+      <button class="foldHead" aria-expanded="false" aria-controls="gearFoldBody"><span>Worn sets <small id="gearSetsN"></small></span><i>▾</i></button>
+      <div id="gearFoldBody" class="foldBody"><div id="gearSets" class="setChip"></div><p id="gearSetText" class="setText"></p><p id="gearHint" class="hint"></p></div>
+    </div>
   </div>
 </section>
 
@@ -117,58 +121,72 @@
   <div id="pickList"></div>
 </section>
 
+<section id="firstWish" class="ov rd hidden">
+  <div class="rdTop"><span></span><h2>Your first wish</h2><span></span></div>
+  <p class="sub">A free ×10 from the Character Pod. <b class="gold">One full girl is guaranteed.</b> Reroll as often as you like, then keep the one you love.</p>
+  <div id="fwGrid" class="sumgrid fwgrid"></div>
+  <p id="fwHint" class="hint"></p>
+  <div class="row2 fwBar"><button id="fwReroll" class="toggle">↻ Reroll<br><small>free</small></button><button id="fwKeep" class="big">Keep</button></div>
+  <p class="hint">Have a backup code from another device? <button id="fwLoad" class="linkBtn">Load it in Settings</button></p>
+</section>
+
 <section id="summonFx" class="hidden">
   <canvas id="sfx"></canvas>
   <button id="sumSkip" class="toggle">Skip</button>
   <div id="sumRes" class="ov hidden"></div>
 </section>
 
-<section id="missionsScreen" class="ov hidden">
-  <h2>Missions</h2>
+<section id="missionsScreen" class="ov rd hidden">
+  <div class="rdTop"><button class="toggle rdBack back" aria-label="Back">◀</button><h2>Missions</h2><span></span></div>
   <div class="purse"><span id="mPetals" class="petals"></span></div>
   <div class="row ptabs"><button class="toggle" data-mtab="missions">Daily and weekly</button><button class="toggle" data-mtab="pass">Starlight Pass</button></div>
   <div id="mBody" class="mbody"></div>
-  <button class="toggle back">Back</button>
 </section>
 
-<section id="bestiary" class="ov hidden">
-  <h2>Bestiary</h2>
+<section id="bestiary" class="ov rd hidden">
+  <div class="rdTop"><button class="toggle rdBack back" aria-label="Back">◀</button><h2>Bestiary</h2><span></span></div>
   <div class="nightsel"><button id="bPrev" class="toggle" aria-label="Previous Night">◀</button><b id="bNight"></b><button id="bNext" class="toggle" aria-label="Next Night">▶</button></div>
   <div id="bStages" class="tabs"></div>
   <p id="bHint" class="hint"></p>
   <div id="bList" class="blist"></div>
-  <button class="toggle back">Back</button>
 </section>
 
-<section id="records" class="ov hidden">
-  <h2>Records</h2>
+<section id="records" class="ov rd hidden">
+  <div class="rdTop"><button class="toggle rdBack back" aria-label="Back">◀</button><h2>Records</h2><span></span></div>
   <div id="recStats" class="stats"></div>
-  <h3>Evolution and Fusion book</h3>
+  <h3>Evolution and Fusion book <small id="recBookN"></small></h3>
   <div id="recBook" class="book"></div>
-  <button class="toggle back">Back</button>
 </section>
 
-<section id="settings" class="ov hidden">
-  <h2>Settings</h2>
-  <div class="row">
-    <button id="practice" class="toggle" aria-pressed="false">Practice mode: off</button>
-    <button id="dnum2" class="toggle">Damage numbers: on</button>
-    <button id="ebar2" class="toggle">Enemy health bars: on</button>
-    <button id="speed2" class="toggle">Game speed: 1×</button>
-    <button id="saver2" class="toggle">Phone saver: on</button>
+<section id="settings" class="ov rd hidden">
+  <div class="rdTop"><button class="toggle rdBack back" aria-label="Back">◀</button><h2>Settings</h2><span></span></div>
+  <div class="panel fold open" data-fold="play">
+    <button class="foldHead" aria-expanded="true" aria-controls="setPlay"><span>Game options</span><i>▾</i></button>
+    <div id="setPlay" class="foldBody row">
+      <button id="practice" class="toggle" aria-pressed="false">Practice mode: off</button>
+      <button id="dnum2" class="toggle">Damage numbers: on</button>
+      <button id="ebar2" class="toggle">Enemy health bars: on</button>
+      <button id="speed2" class="toggle">Game speed: 1×</button>
+      <button id="saver2" class="toggle">Phone saver: on</button>
+    </div>
   </div>
-  <p id="saveOrigin" class="hint"></p>
-  <h3>Backup</h3>
-  <p class="hint">Progress saves in this browser. Copy this code somewhere safe to restore it later or on another device.</p>
-  <textarea id="saveCode" rows="3" aria-label="Backup code"></textarea>
-  <div class="row">
-    <button id="copyCode" class="toggle">Copy code</button>
-    <button id="loadCode" class="toggle">Load pasted code</button>
-    <button id="resetSave" class="toggle">Reset progress</button>
+  <div class="panel fold" data-fold="backup">
+    <button class="foldHead" aria-expanded="false" aria-controls="setBackup"><span>Backup and save</span><i>▾</i></button>
+    <div id="setBackup" class="foldBody">
+      <p class="hint">Progress saves in this browser. Copy this code somewhere safe to restore it later or on another device.</p>
+      <textarea id="saveCode" rows="3" aria-label="Backup code"></textarea>
+      <div class="row">
+        <button id="copyCode" class="toggle">Copy code</button>
+        <button id="loadCode" class="toggle">Load pasted code</button>
+        <button id="resetSave" class="toggle">Reset progress</button>
+      </div>
+      <p id="saveMsg" class="hint"></p>
+      <p id="saveOrigin" class="hint"></p>
+    </div>
   </div>
-  <p id="saveMsg" class="hint"></p>
-  <div id="devPanel" class="devpanel hidden">
-    <h3>Developer options</h3>
+  <div id="devPanel" class="panel fold devpanel hidden" data-fold="dev">
+    <button class="foldHead" aria-expanded="false" aria-controls="setDev"><span>Developer options</span><i>▾</i></button>
+    <div id="setDev" class="foldBody">
     <p class="hint">For testing wishes and systems without grinding. These change this save for real: copy your backup code above first.</p>
     <div class="row">
       <button class="toggle" data-dev="petals">+1,000 Wish Petals</button>
@@ -183,8 +201,8 @@
     <label class="hint">Next run's main boss <select id="devBoss"></select></label>
     <p id="devMsg" class="hint"></p>
     <button class="toggle" data-dev="hide">Hide developer options</button>
+    </div>
   </div>
-  <button class="toggle back">Back</button>
 </section>
 
 <section id="lvl" class="ov hidden">
@@ -235,17 +253,20 @@
 <script src="js/data.js"></script>
 <script src="js/stages.js"></script>
 <script src="js/bosses.js"></script>
+<script src="js/stages2.js"></script>
 <script src="js/save.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/poses.js"></script>
 <script src="js/weapons.js"></script>
 <script src="js/weapons2.js"></script>
+<script src="js/girls2.js"></script>
 <script src="js/signature.js"></script>
 <script src="js/gearsets.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/game.js"></script>
 <script src="js/gear.js"></script>
 <script src="js/summon.js"></script>
+<script src="js/firstwish.js"></script>
 <script src="js/missions.js"></script>
 <script src="js/bestiary.js"></script>
 <script src="js/hub.js"></script>

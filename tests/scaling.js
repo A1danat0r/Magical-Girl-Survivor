@@ -5,8 +5,8 @@
 const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'] }); const pg = await ctx.newPage();
-  await pg.goto('file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(300);
-  await pg.tap('#start'); await pg.waitForTimeout(100);
+  await require('./seed').seedPastFirstWish(pg, 'file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(300);   // Build 15: past the first wish
+  await pg.evaluate(() => { charIdx = 0; selStage = 0; selNight = 1; startGame(); });   // Build 15: start directly (the old Start button is on the stage screen now) await pg.waitForTimeout(100);
   const info = await pg.evaluate(() => { state = 'end'; lightFx = true; enemies = []; gems = []; bullets = []; zones = []; parts = []; fx = []; pickups = []; banner = null;
     document.getElementById('end').classList.add('hidden'); return { DPR, dev: devicePixelRatio, canvasW: cv.width, deviceW: Math.round(W * devicePixelRatio) }; });
   const shot = async (k) => { await pg.evaluate(k => { __sg.P.x = 1000 + k / (Z * DPR); __sg.P.y = 500; }, k); await pg.waitForTimeout(150); return (await pg.screenshot()).toString('base64'); };

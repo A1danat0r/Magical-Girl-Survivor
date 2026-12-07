@@ -1,5 +1,5 @@
 // Core loop: state, input, spawning, combat systems, rendering, HUD and menus.
-const BUILD = 'Build 14 (New menus, Girls screen, gear grid and set icons)';
+const BUILD = 'Build 15 (Ten stages, 28 girls, first wish)';
 const cv = document.getElementById('c'), screenCtx = cv.getContext('2d', { alpha: false });
 let ctx = screenCtx;   // the drawing target; swapped to an off-screen buffer when buffered drawing is on   // opaque canvas: less compositor work on Android
 const $ = id => document.getElementById(id);
@@ -132,6 +132,7 @@ function kill(e) {
   burst(e.x, e.y, e.pc, e.boss ? 80 : 6, e.boss ? 360 : 120);
   if (e.beh === 'split' && !e.small) for (let i = 0; i < 2; i++) { const c = spawn(e.type, e.x + rand(-12, 12), e.y + rand(-12, 12)); c.small = true; c.r *= 0.7; c.hp = c.max = e.max * 0.35; c.xp = 0; }
   if (e.beh === 'burst') for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ebullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95, r: 6, dmg: 6 * RUN.dmgMul, life: 3, color: '#ffb347', dead: false }); }
+  if (KILL2[e.beh]) KILL2[e.beh](e);   // Build 15: shots some new foes leave when defeated (stages2.js)
   if (RUN.twists.includes('bursting') && !e.boss && e.r < 16 && Math.random() < 0.3) hazards.push({ x: e.x, y: e.y, r: 24, life: 3, max: 3, dps: 8 * RUN.dmgMul, color: '#b8f27a', dead: false });
   if (e.elite) RUN.elites = (RUN.elites || 0) + 1;
   if (e.elite) { for (let i = 0; i < 4; i++) addCoin(e.x + rand(-40, 40), e.y + rand(-40, 40), 2); for (let i = 0; i < 6; i++) addGem(e.x + rand(-40, 40), e.y + rand(-40, 40), 5); pickups.push({ k: 'chest', x: e.x, y: e.y, dead: false }); showBanner('Elite defeated!', 'It dropped a treasure chest'); }
@@ -272,6 +273,7 @@ function updateEnemies(dt) {
         if (e.bt <= 0 && d < 480) { e.bt = 3.2; e.burst = 3; e.bT = 0; }
         if (e.burst > 0 && (e.bT -= dt) <= 0) { e.burst--; e.bT = 0.16; eshot(e.x, e.y, Math.atan2(uy, ux), 175, 6, '#7ff0e0'); e.puff = 0.15; }
         break; }
+      default: if (BEH2[e.beh]) { const o = BEH2[e.beh](e, dt, d, ux, uy, sp); if (o) { mx = o[0]; my = o[1]; sp = o[2]; } }   // Build 15 foes (stages2.js)
     }
     e.x += (mx * sp + e.kx) * dt; e.y += (my * sp + e.ky) * dt; e.kx *= dec; e.ky *= dec;
     if (!e.boss && !e.flyer) pushOutOfSolids(e, e.r * 0.8);
@@ -486,6 +488,7 @@ function update(dt) {
   if (STAGE.gimmick === 'sticky') terrainNear(P.x, P.y, t => { if ((t.x - P.x) ** 2 + (t.y - P.y) ** 2 < t.r * t.r) spd = P.speed * 0.55; }, 'sticky');
   if (P.moving) { P.x += ix * spd * dt; P.y += iy * spd * dt; const l = Math.hypot(ix, iy); P.fx = ix / l; P.fy = iy / l; if (Math.abs(ix) > 0.15) P.dir = ix < 0 ? -1 : 1; }
   if (STAGE.gimmick === 'conveyor') terrainNear(P.x, P.y, t => { if (Math.abs(P.x - t.x) < t.w / 2 && Math.abs(P.y - t.y) < t.h / 2) { P.x += t.dx * 95 * dt; P.y += t.dy * 95 * dt; } }, 'conveyor');
+  stageTick2(dt, ix, iy, spd);   // Build 15 terrain: tide, wind, rides, ice, ink and pages (stages2.js)
   pushOutOfSolids(P, P.r);   // trees, lollipops and stone lanterns are solid
   if (STAGE.gimmick === 'crystals') terrainNear(P.x, P.y, t => { const ox = P.x - t.x, oy = P.y - t.y, dd = Math.hypot(ox, oy) || 1, m = t.r + P.r - dd; if (m > 0) { P.x += ox / dd * m; P.y += oy / dd * m; } }, 'crystals');
   heal(P.regen * dt);
@@ -556,6 +559,7 @@ function renderScene() {
   if (!P) return;
 
   for (const m of beamsMoon) { const a = Math.min(1, m.life, (m.max - m.life) * 2); glowAt(ctx, m.x, m.y, m.r * 1.3, '#fff2c8', 0.35 * a); ctx.strokeStyle = 'rgba(255,242,200,' + 0.7 * a + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, TAU); ctx.stroke(); }
+  drawStage2(ctx, vis);   // Build 15: wind streaks, floating pages, carousel horses (stages2.js)
   for (const h of hazards) if (vis(h.x, h.y, h.r)) { ctx.globalAlpha = 0.45 * Math.min(1, h.life); ctx.fillStyle = h.color; ctx.beginPath(); ctx.ellipse(h.x, h.y, h.r, h.r * 0.7, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   if (RUN && RUN.twists.includes('thorny') && standT > 0.8) { ctx.strokeStyle = '#7a3a4a'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ctx.moveTo(P.x + Math.cos(a) * 16, P.y + 10 + Math.sin(a) * 6); ctx.lineTo(P.x + Math.cos(a) * 26, P.y + 4 + Math.sin(a) * 9 - Math.min(1, standT - 0.8) * 10); } ctx.stroke(); }
   for (const z of zones) if (vis(z.x, z.y, z.r)) drawZone(z);

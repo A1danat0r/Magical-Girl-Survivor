@@ -29,6 +29,7 @@ function drawGirl(c, x, y, s, ch, t, dir, moving, hurt) {
     for (const sd of [-1, 1]) { c.save(); c.translate(sd * 10, -20); c.rotate(sd * 0.35 + sw); c.beginPath(); c.ellipse(sd * 3, 9, 5, 11, 0, 0, TAU); c.fill(); c.restore(); }
   }
   if (ch.style === 'pony') { c.save(); c.translate(-9, -22); c.rotate(-0.5 + Math.sin(t * 6) * (moving ? 0.25 : 0.06)); c.beginPath(); c.ellipse(-4, 8, 5, 12, 0, 0, TAU); c.fill(); c.restore(); }
+  if (typeof drawHairBack2 === 'function') drawHairBack2(c, ch, t, moving);   // Build 15 girls' hairstyles (girls2.js)
   // legs and shoes
   c.fillStyle = '#fff4f0'; c.fillRect(-5, 6, 3.5, 7); c.fillRect(1.5, 6, 3.5, 7);
   c.fillStyle = ch.shoe; c.fillRect(-5.8, 11.5, 5, 3); c.fillRect(1, 11.5, 5, 3);
@@ -43,7 +44,7 @@ function drawGirl(c, x, y, s, ch, t, dir, moving, hurt) {
   // fringe and side locks
   c.fillStyle = ch.hair; c.beginPath(); c.arc(0, -18, 10.8, Math.PI, 0);
   c.lineTo(10.8, -14); c.lineTo(6.5, -12.5); c.lineTo(3.5, -15.5); c.lineTo(0.5, -12); c.lineTo(-3, -15.5); c.lineTo(-6.5, -12.5); c.lineTo(-10.8, -14); c.closePath(); c.fill();
-  c.fillRect(-11, -17, 3, ch.style === 'bob' ? 8 : 11); c.fillRect(8, -17, 3, ch.style === 'bob' ? 8 : 11);
+  c.fillRect(-11, -17, 3, ch.style === 'bob' || ch.style === 'spiky' ? 8 : 11); c.fillRect(8, -17, 3, ch.style === 'bob' || ch.style === 'spiky' ? 8 : 11);
   // eyes
   c.fillStyle = ch.eye; c.beginPath(); c.ellipse(-2.6, -14.5, 2.1, 3, 0, 0, TAU); c.ellipse(5.2, -14.5, 2.1, 3, 0, 0, TAU); c.fill();
   c.fillStyle = '#fff'; c.beginPath(); c.arc(-2, -15.6, 0.9, 0, TAU); c.arc(5.8, -15.6, 0.9, 0, TAU); c.fill();
@@ -71,6 +72,7 @@ function drawGirl(c, x, y, s, ch, t, dir, moving, hurt) {
     case 'bigbow':
       c.fillStyle = '#ff5fa0'; c.beginPath(); c.moveTo(0, -28); c.lineTo(-11, -34); c.lineTo(-10, -22); c.closePath(); c.moveTo(0, -28); c.lineTo(11, -34); c.lineTo(10, -22); c.closePath(); c.fill();
       c.fillStyle = '#fff'; c.beginPath(); c.arc(0, -28, 2.6, 0, TAU); c.fill(); break;
+    default: if (typeof drawAcc2 === 'function') drawAcc2(c, ch, t, moving);   // Build 15 girls' accessories (girls2.js)
   }
   c.restore();
 }
@@ -255,7 +257,7 @@ function drawDecor(c, dec, bx, by, h) {
     for (let i = 0; i < 4; i++) { c.fillStyle = '#ffb3d9'; c.beginPath(); c.ellipse(bx + h(10 + i) * 200, by + h(20 + i) * 200, 3, 1.6, h(30 + i) * 3, 0, TAU); c.fill(); }
     if (h(4) < 0.16) { c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x1, y1 + 4, 14, 5, 0, 0, TAU); c.fill(); c.fillStyle = '#8a8aa0'; c.fillRect(x1 - 4, y1 - 18, 8, 22); c.fillRect(x1 - 11, y1 - 30, 22, 12); c.fillRect(x1 - 13, y1 - 34, 26, 5);
       glowAt(c, x1, y1 - 24, 18, '#ffd27a', 0.8); }
-  }
+  } else drawDecor2(c, dec, bx, by, h);   // Build 15 stages (stages2.js)
 }
 function drawTerrain(c, t) {
   if (t.k === 'crystal') {
@@ -275,7 +277,7 @@ function drawTerrain(c, t) {
     for (let i = -2; i <= 2; i++) { const cx = t.x + t.dx * i * 26 + (t.dy ? 0 : 0), cy = t.y + t.dy * i * 10, px = -t.dy, py = t.dx;
       c.moveTo(cx - t.dx * 6 + px * 8, cy - t.dy * 6 + py * 8); c.lineTo(cx + t.dx * 4, cy + t.dy * 4); c.lineTo(cx - t.dx * 6 - px * 8, cy - t.dy * 6 - py * 8); }
     c.stroke();
-  }
+  } else drawTerrain2(c, t);   // Build 15 stages (stages2.js)
 }
 function drawChest(c, x, y) {
   c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x, y + 12, 16, 5, 0, 0, TAU); c.fill();
@@ -336,7 +338,7 @@ function drawMonster(c, e, t, r, face) {
       c.beginPath(); c.ellipse(0, r * 0.25, 3, 4, 0, 0, TAU); c.fill(); break;
     case 'guardian': c.fillStyle = col; c.beginPath(); c.roundRect(-r * 0.8, -r * 0.6, r * 1.6, r * 1.4, r * 0.3); c.fill(); c.beginPath(); c.arc(0, -r * 0.6, r * 0.6, Math.PI, 0); c.fill();
       c.fillStyle = '#6a6a7a'; c.beginPath(); c.arc(-r * 0.25, -r * 0.55, r * 0.15, 0, TAU); c.arc(r * 0.25, -r * 0.55, r * 0.15, 0, TAU); c.fill(); c.fillStyle = '#4fbf6a'; c.beginPath(); c.ellipse(r * 0.4, -r * 0.9, r * 0.3, r * 0.12, 0, 0, TAU); c.fill(); break;
-    default: drawBossGeneric(c, e, t, r, face);
+    default: if (!drawMonster2(c, e, t, r, face)) drawBossGeneric(c, e, t, r, face);   // Build 15 foes (stages2.js)
   }
 }
 function drawBossGeneric(c, e, t, r, face) {

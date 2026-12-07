@@ -3,7 +3,7 @@ const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
   const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'] }); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto('file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(400);
-  await pg.tap('.ch[data-i="2"]'); await pg.tap('#start');
+  await pg.evaluate(() => { charIdx = 2; selStage = 0; selNight = 1; startGame(); });   // Build 15: start Noctia directly (the old girl-card tap is gone)
   // 1) Screen shake: Noctia + hammer + comets, levelled, 20 simulated seconds at 60fps
   const shakeFrac = await pg.evaluate(() => {
     const P = __sg.P; P.hp = P.maxHp = 1e9; P.bRegen = 0;

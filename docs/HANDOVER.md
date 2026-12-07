@@ -1,14 +1,38 @@
 # Magical Girl Survivors – Handover for Maya
 
-As of 2026-12-01. A copy of the private handover doc, with personal details left out.
+As of 2026-12-03. A copy of the private handover doc, with personal details left out. (The private Claude copy of the handover was last updated on 1 December and is behind this file.)
 
-**Latest:** Build 13 (boss pools, missions and the Starlight Pass, bestiary, 2x speed, developer options) is built and tested on a simulated phone on branch `build13`. It is not merged or published to the playable link; that waits for the owner's review. Build 12 is on `main` and live on the playable link. See "Build 13" below.
+## Pickup state (checked 2026-12-03; read this first)
+
+Everything below was checked directly, not taken from earlier notes.
+
+| What | Actual state |
+| --- | --- |
+| `main` (local and GitHub) | 28209a4, the merge of Build 14 (pull request #7). Pull requests #1 to #7 are all merged and none are open. |
+| Working copy and GitHub | Build 15 is committed as 2e57af8 on branch `build15` (based on 28209a4) and was pushed to GitHub on 3 December at the owner's request. A follow-up commit on the same branch updates this handover. **There is no pull request yet and nothing is merged into `main`**; opening and merging one each need the owner's yes. The app's game files (version 7) are identical to the game files in 2e57af8. |
+| Playable Claude link | Still runs Build 12 (artifact version 1796125261-f738, published on 1 December). Builds 13 to 15 have not been published there. |
+| Android app | Version 7 = "1.6 (Build 15)", built on 3 December from the `build15` working copy. The game files in the app match the working copy exactly. The file is in the owner's Google Drive folder "Anime Survivors" (MagicalGirlSurvivors-v7.apk, 248,167 bytes, SHA-256 fb8607022a5a91241c5e7affb3f10353a6a7dfdd9d076dee828ac12df89c76d9). It is signed with the same key, so it installs over version 6. The app kit and signing key are on the owner's machine and are not in this repository. |
+| Automated tests | Before the push (3 Dec): build15-stages 40/40, build15-girls 67/67, build15-ui 51/51, build15-popping 16/16, build14 34/34, build12 48/48, wishpetals 30/30 (8 runs, after a test fix), build13 43/43 on 3 reruns (failed once: the orbit-curve check is randomly flaky, 0.293 against a 0.3 limit), gear and expansion with no errors. Earlier, all suites passed on a simulated Pixel 7 (headless Chromium), with the counts listed under "Build 15 → Tests". The build12 pause-row check is known to be flaky: it failed once and passed on two reruns. These tests have not been run on a real device. |
+| Owner playtest (evening of 2026-12-03, app version 7) | The owner played through all ten stages. He found the game "a blast" and really liked all the new stages. No bugs were passed on. |
+| Reference spreadsheet | MagicalGirlSurvivors-Reference-Build15.xlsx, in the Drive folder "Anime Survivors" next to the app (uploaded 3 Dec; size checked against the local file). Documentation only. |
+| Not yet tested | **Gear-bag stress testing has not been done.** The owner got swept up in playing and plans to do it on 4 December: a full bag, scrolling inside the bag and the Girls grid, equipping, selling and set icons. The other Build 15 playtest items are still to be checked one by one. |
+
+**Decisions made:** the Shrine's clear reward stays at 550 Stardust. Shiori was recoloured from the usual shrine-maiden red and white to teal and jade. The owner felt this wasn't needed, since shrine-maiden colours are a common look, but he did not ask for it to be changed back. Leave it unless he asks.
+
+**Reference spreadsheet (made 3 Dec at the owner's request):** a log of everything important in the game, generated from the code: enemies, bosses, stages and scaling, girls, weapons, charms, gear and the main rules. It is in the owner's Drive folder "Anime Survivors" as MagicalGirlSurvivors-Reference-Build15.xlsx (59,015 bytes), and on this machine in `~/mgs-reference/`. See "Reference spreadsheet" below for how to refresh it.
+
+**How to pick up:**
+1. `cd` into the repository. Run `git fetch`, then check that `git branch --show-current` prints `build15`, that `git status --short` is empty and that `git status` says the branch is up to date with `origin/build15`. If not, stop and ask before changing anything.
+2. To run the tests, see "How it was tested". Playwright comes from the idle-game project's `node_modules`, used read-only; never change that project.
+3. Wait for the owner's gear-bag results. Fix anything he reports on `build15`, then rerun the build15 tests together with build14, build13, build12 and wishpetals.
+4. The owner must say yes separately to each of these: open a pull request for `build15`, merge it, publish to the playable link, and build another app version. Approval for one does not cover the next. Don't publish while the owner could be playing.
+5. Not wanted: paid services, store uploads, secrets in the app, making the repository or game public, or clearing anyone's saves.
 
 **Build 13 playtest (app version 4):** the bestiary's stage buttons were hidden by a layout bug, so only Stage 1 could be viewed. This is fixed on the branch and in app version 5; app version 4 still has the bug. The tester's notes for the next build are in `docs/PLAYTEST-NOTES.md` and in the open items below.
 
 ## Status at a glance
 
-Build 10 (expansion 3: gear) is merged into `main` and is the current game. The pull requests are [#1](https://github.com/A1danat0r/Magical-Girl-Survivor/pull/1) (prototype) and [#2](https://github.com/A1danat0r/Magical-Girl-Survivor/pull/2) (expansion). The game has five stages, Endless Nights, the Wish Garden, 28 weapons, 6 fusions, transformations, 10 girls and gear. Balance is not tuned yet, so bugs and rough edges go in the Playtest notes doc.
+Build 14 is merged into `main` (pull requests #1 to #7 are all merged). Build 15 is the newest build. It is committed and pushed on the `build15` branch (not merged), and the owner plays it through Android app version 7. The playable link still runs Build 12. Build 15 has ten stages, Endless Nights, the Wish Garden, 28 weapons, 6 fusions, transformations, 28 girls and gear. Balance is not tuned yet, so bugs and rough edges go in the Playtest notes doc.
 
 - **Playable:** the private Claude artifact (owner only). Publishing a new build there reloads any open copy, so announce a publish before doing it.
 - **Testing:** the owner plays on an Android phone in Chrome. Firefox is out of scope; the small flicker left there is accepted.
@@ -41,6 +65,8 @@ Maya leads the creative work and proposes; the owner approves rather than invent
 A run lasts about 10 minutes on one stage, ends when the stage's final boss falls, and pays out Stardust. You drag anywhere to move, attacks fire on their own, and a level-up pauses the game with three cards.
 
 ### Stages
+
+Build 15 makes this ten stages, with the Moonlit Shrine moving to Stage 10; see "Build 15". The table below is the original five.
 
 Each stage has three enemy types, a midpoint boss at 5:00 and a final boss at 10:00. Later stages hit harder (+25% enemy health and +12% damage per stage).
 
@@ -88,6 +114,8 @@ Level-ups include rerolls and banishes, and chests can drop during a run.
 **Transformation:** picking up experience gems fills a meter. When it is full, tap the Transform! button. The girl plays her own finisher cinematic (for example, Stella's Constellation Volley), which blasts the foes nearby. Then for 15 seconds her weapons recharge twice as fast.
 
 ### Girls
+
+Build 15 adds 18 girls (28 in all) and replaces the free Stella with a first wish; see "Build 15". The table below is the original ten.
 
 | Girl | Role | Starting weapon | How to unlock |
 | --- | --- | --- | --- |
@@ -184,8 +212,8 @@ A tiny flicker remains in Firefox, and the owner chose to test in Chrome only.
 - [ ] Playtest Build 12: Stage 1 with Puffcaps, Stages 3 and 4 with the new shooters, Stage 5, gear set strength, damage numbers.
 - [ ] Character shard prices: deliberately unchanged; revisit after more playtesting.
 - [ ] Possible next creative round, for Maya to propose: more twists, new stages.
-- [ ] Review Build 13 (branch `build13`); merge and publish only with the owner's yes.
-- [ ] Review Build 14 (branch `build14`, built on `build13`); merge and publish only with the owner's yes.
+- [x] Build 13 merged by the owner (pull request #6, 2026-12-02 11:23 UTC). Not published.
+- [x] Build 14 merged by the owner (pull request #7, 2026-12-02 11:25 UTC). Not published; publishing needs the owner's yes.
 - [ ] Playtest Build 14: the new menus on the phone, the Girls screen flow, the gear grid, and whether shot-clearing makes Stage 5 fairer without trivialising it.
 - [ ] Playtest Build 13: boss variety and fairness per stage, mission and pass reward amounts, 2x speed on the phone.
 - [ ] Check on the phone whether Phone saver keeps it cooler, and whether the 2× pixel cap looks soft. Turn it off in Settings to compare.
@@ -195,7 +223,34 @@ A tiny flicker remains in Firefox, and the owner chose to test in Chrome only.
   - Paper Lanterns: 8 flames each, and the 2:00 Moonlit Shrine swarm is 34 lanterns (up to 272 flames); the tester suggests 6;
   - test Phone saver on the real phone;
   - keep the highlighting of owned items and upgrades, which the tester loves.
+- [x] Build 15 committed (2e57af8) and pushed to `build15` on 3 December. A pull request, merging and publishing each still need the owner's yes.
+- [ ] Playtest Build 15 (app version 7). On 3 December the owner played all ten stages, loved them; no bugs were passed on. Still to check:
+  - **gear-bag stress test: not done yet, planned for 4 December;**
+  - the first wish and the lock;
+  - Stage 1 with no starting gear (it should still be beatable after a few tries);
+  - the five new stages and their ground rules;
+  - whether shot popping gives a fighting chance at the Shrine (now Stage 10);
+  - the new girls' bonuses and signature tiers;
+  - the back button and scrolling on the phone.
+- [x] Stage-clear Stardust: the owner chose to keep 100 + 50 × stage index, so the Shrine pays 550 (3 Dec).
+- [ ] Twin Moon Foxes balance is still open, now as a Stage 10 miniboss.
 - [ ] Stage 5 minibosses: Twin Moon Foxes measure far more dangerous than the four new ones (see Build 13). Decide whether to tone the foxes down or raise the others.
+
+### Next build proposal (2026-12-02; approved by the owner the same day and built as Build 15, see below)
+
+The full proposal and the new-girl roster pitch are in a private Claude page for the owner: https://claude.ai/artifact/K2NWcmKR7gqEhqp96ChjPK. Please keep the roster's individual designs out of progress updates, so they stay a surprise.
+
+**New requests:**
+1. Every main screen gets a top-left back button that stays visible while scrolling, with less scrolling overall.
+2. New players get a free first ten-pull with a guaranteed girl and unlimited rerolls. They can lock one result and reroll the rest. This replaces the automatic Stella.
+3. No starting gear set, including the Build 13 starter kit.
+4. Ten stages instead of five. Stage 10 should match today's Stage 5, with Stages 5 to 9 bridging the gap from Stage 4.
+5. One girl for every base weapon: 18 new girls. The roster must be approved before any is built.
+6. Some orbital gear sets pop enemy shots before evolution.
+
+**Already done:** set icons and the gear grid (14), the bestiary (13; its text could be fuller), boss pools (13), evolution icons and charm slots (13/14), missions and the pass (13), 2× speed (13/14), removal of gear without a set (13), developer options (13).
+
+**Future idea, not this build:** a 30-minute endgame mode with shifting scenery.
 
 ## Build 11: Wish Petals update
 
@@ -460,6 +515,131 @@ From the Build 13 orbital analysis, with the owner's decisions:
 
 Regression results on the branch: `build13.js` 43/43, `build12.js` 48/48, `wishpetals.js` 30/30; `gear.js`, `expansion.js` and `expansion2.js` run with no errors; `playthrough.js` has no page errors, and Stella clears the stage. The second run (Momo, 1 star, auto-picked cards) is defeated, which also happens on unchanged Build 13 (at 4:08), so it is not a Build 14 regression. These tests were updated for the new menus: `build12.js` (set picker and set chips), `build13.js` (home missions panel), `wishpetals.js` (gear grid tiles and filters), `playthrough.js` (choose on the Girls screen, start from the stages). One run of `build12.js` once failed its pause check and then passed three times in a row; treat it as flaky.
 
+## Build 15: ten stages, 18 new girls, the first wish, early shot popping
+
+The owner approved the proposal and the roster on 2026-12-02 and asked for one big build. It is on the branch `build15`, committed as 2e57af8 and pushed on 3 December; it is not merged. The 30-minute shifting-scenery mode is still a future idea and is not in it.
+
+### Ten stages (`js/stages2.js`; small hooks in `game.js`, `draw.js`, `stages.js`, `bosses.js`, `save.js`)
+
+| # | Stage | Ground rule | Foes (★ shoots) |
+| --- | --- | --- | --- |
+| 1–4 | Starlit Grove, Crystal Caverns, Candy Cloud Kingdom, Clockwork Tower | Unchanged | Unchanged |
+| 5 | Seafoam Lagoon | Current pools push you sideways | Bubble Jelly, Ribbon Eel, ★ Pearl Clam, Snapshell Turtle |
+| 6 | Sky Garden Isles | Every 9 s a gust (with warning streaks) pushes foes and all shots, not you | ★ Dandelion Puff, Bumble Guard, ★ Kite Sprite, Topiary Bear |
+| 7 | Midnight Carnival | Merry-go-rounds carry you round and fling you off after 0.7 s | Confetti Imp, ★ Balloon Pup, ★ Jack-in-the-Box, Carousel Horse |
+| 8 | Aurora Snowfield | Ice: you glide and turn wide | Snow Bunny, Penguin Slider, ★ Frost Sprite, ★ Snow Yeti |
+| 9 | Enchanted Library | Ink halves your speed; floating pages soak up enemy shots (8 each) | Flapping Tome, ★ Ink Blot, ★ Quill Sprite, ★ Grimoire Golem |
+| 10 | Moonlit Shrine | Unchanged (moved from 5 to 10) | Unchanged |
+
+- **Boss pools:** each new stage has 5 minibosses and 5 main bosses (50 new), tuned with `bossThreat` and measured the Build 13 way. The Shrine's bosses are unchanged.
+- **Difficulty (`stageMul` in `js/stages.js`):** Stages 1–4 keep +25% health and +12% damage per stage. From Clockwork Tower (×1.75 / ×1.36) health and damage rise evenly to Stage 10, which keeps the old Stage 5 numbers exactly (×2.00 / ×1.48). Boss shot damage follows the same idea (`bossShotBase`).
+- **Enemy shots rise step by step.** The measured average number of enemy shots on screen from the stage's own foes (0:00–4:50) is:
+
+  | Stage | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Average shots on screen | 11 | 26 | 28 | 41 | 51 | 52 | 55 |
+
+- **Endless Nights:** a Night is now ten stages.
+- **Stage clear Stardust:** still 100 + 50 × stage index, so the Shrine now pays 550 instead of 300. The owner decided on 3 Dec to keep it.
+- **Save migration (`migrateStages10`):** runs once for any save without `stageLayout ≥ 10`.
+  - Shrine stars, fastest time and best stage move from index 4 to 9.
+  - The frontier number is kept, so a save that had reached the Shrine now has Stage 5 open and Stages 6–10 open one by one.
+  - The old stage data is kept in the save (`stages5`), and the raw old save under `mgs-save-v1-pre10`.
+
+### 18 new girls (`js/girls2.js`, `js/poses.js`, `js/signature.js`, small hooks in `draw.js`)
+
+There is now one girl per base weapon (28). An evolution is the same girl powered up, and fusions have no girl of their own. All join through the Character Pod. Each girl has her own look, a reveal pose, a passive bonus and three signature tiers (5, 7 and 10 stars).
+
+| Girl | Weapon | Bonus |
+| --- | --- | --- |
+| Lulu | Orbital Ribbons | Orbiting weapons spin 10% faster |
+| Mimi | Heart Wand | 8% chance to heal 1 when a foe is defeated |
+| Marina | Bubble Barrier | Takes 6% less damage |
+| Hana | Sakura Storm | Attacks 8% bigger |
+| Noelle | Star Bell | Gem pickup range ×1.3 |
+| Iris | Crystal Prism Laser | Beams deal 10% more |
+| Opal | Geode Grenade | +10% against armoured foes |
+| Wren | Echo Chime | Knockback ×1.25 |
+| Quinn | Crystal Spikes | Ground effects last 10% longer |
+| Pippa | Gumball Blaster | 10% of shots fire twice |
+| Nimbus | Cotton Cloud | Foes within 150 px move 8% slower |
+| Sunny | Sprinkle Rain | Moves 8% faster |
+| Rivet | Cog Saw | Orbiting weapons 10% bigger |
+| Kiki | Steam Vent | Clouds and vents 12% bigger |
+| Bo | Spring Punch | +15 health, knockback ×1.2 |
+| Shiori | Paper Talisman | Shots pierce 1 more foe |
+| Akari | Lantern Light | Glows reach 12% further |
+| Kagura | Moon Blade | +10% against bosses |
+
+Shiori was recoloured (teal hair, indigo and jade, no red bow) so she doesn't resemble an existing shrine-maiden character.
+
+### First wish and no starting gear (`js/firstwish.js`, `js/save.js`, `js/gear.js`)
+
+- **First wish:** a brand-new save starts with no girl and opens "Your first wish". It is a free ×10 from the Character Pod with exactly one full girl guaranteed; the other nine are shard bundles from the usual odds.
+- **Rerolls and the lock:** rerolls are unlimited and instant. Tap one result to lock it (one at a time, movable), and Reroll changes the other nine.
+- **What is saved:** nothing, until Keep. Keep grants the results like normal wishes, but they don't count for pity, missions or the pass. The girl received becomes the chosen girl.
+- **Existing saves:** they never see the first wish and keep Stella.
+- **No starting gear:** `starterKit()` gives nothing now. Existing saves keep any kit they have.
+
+### Back buttons and less scrolling (`index.html`, `css/style.css`, `js/hub.js`)
+
+- **Title bar:** every menu screen (stages, Girls, Wish Garden, gear, Wish Pods, picker, missions, bestiary, records, settings) has the same bar, ◀ at the top left and the title in the middle. It stays on screen while the page scrolls, and the old bottom Back buttons are gone.
+- **Girls screen:** Stars, Signature, Talents and Gear are now tabs.
+- **Gear screen:** the set list is folded under the bag.
+- **Settings:** grouped into folds.
+- **Effect:** the Girls screen scrolls 100 px instead of 870, the gear screen about 490 instead of 1,023, and records 734 instead of 1,803.
+
+### Early shot popping (`js/weapons.js` `orbPop`, `js/gearsets.js`)
+
+The owner asked for this to be "decently powerful". Only shots heading your way are popped, and mines and big orbs stay immune.
+
+- **Streamer (Orbital Ribbons) and Buzzsaw (Cog Saw):**
+  - 2 pieces: the base weapon pops shots, each orb every 0.5 s within 1.5× its size.
+  - 4 pieces: every 0.3 s within 2×.
+  - Evolved, with the full set: every 0.25 s.
+- **Soda Pop (Bubble Barrier):** each bubble soaks up 1 shot (2 pieces) or 2 shots (4 pieces), then pops.
+- **Measured:** in a Shrine-style lantern swarm, level 3 ribbons let about 30% fewer flames through with 2 pieces and about 50% fewer with 4.
+
+### Tests
+
+Run on the `build15` working tree on a simulated Pixel 7 (headless Chromium), 2026-12-02. This is not real-device verification.
+
+- **New suites:**
+  - `build15-stages.js` 40/40 (about 40 minutes);
+  - `build15-girls.js` 67/67;
+  - `build15-ui.js` 51/51;
+  - `build15-popping.js` 16/16.
+- **Older suites:**
+  - `build14.js` 34/34;
+  - `build13.js` 43/43;
+  - `wishpetals.js` 30/30;
+  - `build12.js` 47/48 once, then 48/48 twice. The pause-row check is the flaky one noted in Build 14.
+  - `gear.js`, `expansion.js` (all 10 stages, Nights 1 and 3), `expansion2.js`, `flicker.js`, `repaint.js`, `ground.js`, `judder.js`, `jitter.js`, `scaling.js`, `buffered.js` and `firefox_ua.js` all ran with no errors.
+- **Test changes:** the last six of those had been broken since the hub was added (they tapped the old Start button). They now seed a save and start the run directly.
+- **Fresh saves in tests:** older suites seed a save that is past the first wish (`tests/seed.js`), and `build14.js` counts girls from `CHARS`.
+- **`playthrough.js`:** no errors. Both bot runs (Stella, Momo) lost Stage 1. With the old starter set put back, Stella clears it again, so her loss comes from the intended no-starting-gear change. Momo's survival over five runs is the same on Build 14 (122–702 s) and Build 15 (167–699 s), so it is chance.
+
+## Reference spreadsheet
+
+`tools/build-reference.js` builds a spreadsheet log of the game from its own code. It opens `index.html` in headless Chromium and reads the live data tables (ETYPES, STAGES, BOSS_POOLS, CHARS, SIG, WEAPONS, FUSIONS, PASSIVES, GSET, gear, Wish Pods, Wish Garden, missions), so the numbers come from the definitions, not from memory. It changes no game file.
+
+**Tabs:** About (build, branch, commit, uncommitted-file count and a fingerprint of the game files), Stages, Scaling (stage × Night multipliers as live formulas, plus the Endless Nights twists), Foes, Telegraphs, Bosses (all 100, with their attack cycles and tempo), Boss attacks, Girls (bonus, finisher, 5★/7★/10★ signatures), Stars, Weapons (with charms, evolutions and gear sets), Fusions, Charms, Gear, Gear sets, Run rules, Progression (Wish Garden, talents, pod odds and pity, first wish, missions, pass) and Notes (uncertainties).
+
+**Hand-written parts:** enemy attack timings, telegraphs, boss pattern details, stage terrain rules, the per-level charm effects, run rules and gear formulas exist only as code. They are typed into the script with the source file named beside them. When that code changes, update those rows in the script.
+
+**Verified telegraphs (3 Dec):**
+- Shadow Fox: no warning before it vanishes, only an orange puff as it goes. After 0.45 s it reappears 165 px from where she was, and a dashed orange circle marks the landing spot during that 0.45 s.
+- Teleporting bosses (Masked Kitsune, Lady Tsukuyomi, Midnight Magician, Aurora Fox, Thousand Crane): no warning before or after. They appear 240 px away and fire a ring of 8.
+- Boss charges: no warning.
+- Carousel Horse: rears up with a gold ring for 0.6 s before it charges.
+- Sky Garden wind: faint streaks warn 1.2 s before each gust.
+
+**To refresh after a game change:**
+1. ExcelJS is not part of the repository. Install it outside the repository: `mkdir -p ~/mgs-reference/tool && cd ~/mgs-reference/tool && npm init -y && npm install exceljs@4`.
+2. From the repository, run: `PLAYWRIGHT=<the idle-game project's node_modules/playwright, used read-only> EXCELJS=~/mgs-reference/tool/node_modules/exceljs node tools/build-reference.js ~/mgs-reference/MagicalGirlSurvivors-Reference-Build<N>.xlsx`. Headless Chromium needs the same libraries as the tests (see "How it was tested").
+3. Check the counts the script prints: 10 stages, 38 foes, 100 bosses, 28 girls, 28 weapons, 6 fusions, 12 charms and 28 sets in Build 15.
+4. Upload the file to the Drive folder only with the owner's yes. Uploading a new reference is not a game release.
+
 ## Android app (APK)
 
 The private Claude link cannot be wrapped in an app: logged out it shows only "Sign in to view this page", and Claude sign-in generally does not work inside an embedded app view. So the APK bundles the game files instead and runs offline; nothing was made public.
@@ -470,7 +650,8 @@ The private Claude link cannot be wrapped in an app: logged out it shows only "S
 - Version 3 = "1.2 (Build 12)", the playtest fixes and weapon gear sets from the `playtest-dec1` branch, same key and package; delivered the same way as MagicalGirlSurvivors-v3.apk. It installs over v2 and keeps the app's save.
 - Version 4 = "1.3 (Build 13)", built from the uncommitted `build13` branch for testing, same key and package; delivered the same way as MagicalGirlSurvivors-v4.apk. It installs over version 3. On first launch it removes the app save's gear without a set and refunds Stardust.
 - Version 5 = "1.3.1 (Build 13, bestiary fix)": the same as version 4 plus the bestiary stage-button fix, same key and package; delivered as MagicalGirlSurvivors-v5.apk.
-- Version 6 = "1.4 (Build 14)", built from the uncommitted `build14` working tree (files copied directly, since `git archive` needs a commit) for the owner to playtest before any push; same key and package; delivered as MagicalGirlSurvivors-v6.apk. Installs over version 5 and keeps the app's save.
+- Version 6 = "1.4 (Build 14)", built from the `build14` working tree before it was committed (files copied directly, since `git archive` needs a commit); the game files are identical to commit cbccec3, now on `main`; same key and package; delivered as MagicalGirlSurvivors-v6.apk. Installs over version 5 and keeps the app's save.
+- Version 7 = "1.6 (Build 15)", built on 3 Dec from the uncommitted `build15` working tree (files copied directly); same key and package; delivered as MagicalGirlSurvivors-v7.apk (248,167 bytes, SHA-256 fb860702…c76d9). Installs over version 6 and keeps the app's save, which the game migrates to the ten-stage layout.
 - The build kit, signing key and rebuild script live outside the repository on the build machine, with its own README. Keep the key: every update must use the same key and package to install over the old one.
 - The app keeps its own save. Browser or Claude-page saves do not carry over automatically: copy the backup code from Settings in the browser and load it in the app.
 - Tested: build, signature (v2 and v3), package contents, and the bundled game at the app's internal address in simulated Chrome (full run, save kept across reload, backup code). No emulator (no hardware acceleration here) and no real-phone test yet.

@@ -1,11 +1,12 @@
 const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
 const OUT = (process.env.OUT || '/tmp/');
+const { seedPastFirstWish } = require('./seed');   // Build 15: a cleared save now opens the first wish; seed one past it
 (async () => {
   const b = await chromium.launch(); const errs = [];
   for (const ci of [0, 4]) {
     const ctx = await b.newContext({ ...devices['Pixel 7'] }); const pg = await ctx.newPage();
     pg.on('pageerror', e => errs.push(e.message + ' ' + e.stack)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-    await pg.goto('file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(500);
+    await seedPastFirstWish(pg, 'file://' + require('path').resolve(__dirname, '../index.html'));
     if (ci === 0) await pg.screenshot({ path: OUT + 'a-menu.png' });
     await pg.evaluate(() => { for (const ch of CHARS) girlInfo(ch.id).stars = Math.max(1, girlInfo(ch.id).stars); selStage = 0; selNight = 1; showScreen('menu'); });   // all girls owned for this check
     await pg.evaluate(() => { girlsFrom = 'stages'; girlView = 0; renderGirls(); });   // Build 14: choose on the Girls screen, start from the stages
@@ -23,7 +24,7 @@ const OUT = (process.env.OUT || '/tmp/');
   }
   const ctx = await b.newContext({ ...devices['Pixel 7 landscape'] }); const pg = await ctx.newPage();
   pg.on('pageerror', e => errs.push(e.message));
-  await pg.goto('file://' + require('path').resolve(__dirname, '../index.html')); await pg.waitForTimeout(500);
+  await seedPastFirstWish(pg, 'file://' + require('path').resolve(__dirname, '../index.html'));
   await pg.screenshot({ path: OUT + 'c-land-menu.png' });
   await pg.evaluate(() => { selStage = 0; selNight = 1; showScreen('menu'); $('start').click(); }); await pg.evaluate(() => { __sg.step(300); __sg.P.xp = __sg.P.need; __sg.step(1); }); await pg.waitForTimeout(500);
   await pg.screenshot({ path: OUT + 'c-land-level.png' });

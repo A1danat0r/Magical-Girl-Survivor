@@ -181,13 +181,13 @@ function screenTickSummon() {
 // ---------- Summon animation ----------
 let SFX = null;
 const reducedMotion = () => matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-function playSummon(pod, res) {
+function playSummon(pod, res, done) {   // done (Build 15 first wish): called instead of showing the results
   const top = Math.max(...res.map(r => r.rar)), full = res.find(r => r.full), rm = reducedMotion();
-  SFX = { pod, res, top, full, rm, t: 0, build: rm ? 0.6 : 1.8 + 0.35 * top, phase: 'build', pt: [], col: RARITY[top].color, last: performance.now() };
+  SFX = { pod, res, top, full, rm, done, t: 0, build: rm ? 0.6 : 1.8 + 0.35 * top, phase: 'build', pt: [], col: RARITY[top].color, last: performance.now() };
   $('summonFx').classList.remove('hidden'); $('sumRes').classList.add('hidden'); $('sumSkip').classList.remove('hidden');
   Snd.play('chest'); requestAnimationFrame(sfxFrame);
 }
-function sfxEnd() { if (!SFX) return; SFX.phase = 'done'; showSumResults(); }
+function sfxEnd() { if (!SFX) return; SFX.phase = 'done'; if (SFX.done) { const d = SFX.done; SFX = null; $('summonFx').classList.add('hidden'); d(); return; } showSumResults(); }
 function showSumResults() {
   const s = SFX, n = s.res.length, cost = n === 10 ? PULL10_COST : PULL_COST; $('sumSkip').classList.add('hidden');
   const res = s.res.slice().sort((a, b) => b.rar - a.rar);   // best first (Build 14)

@@ -28,7 +28,8 @@ const DAILY = [
 // Save version 2 (Wish Petals update): girls hold { stars, shards }; Stella is the only starter.
 const STARTERS_V1 = ['stella', 'ivy', 'noctia', 'tinka', 'momo'];
 function freshSave() {
-  return { v: 2, stardust: 0, petals: 20, flowers: {}, talents: {}, girls: { stella: { stars: 1, shards: 0 } }, maxNight: 1, frontier: 0, stars: {},
+  // Build 15: a new save has no girl yet and waits for its first wish (fw); before, Stella started alone.
+  return { v: 2, fw: 1, stardust: 0, petals: 20, flowers: {}, talents: {}, girls: {}, maxNight: 1, frontier: 0, stars: {},
     records: { bestNight: 1, bestStage: 0, fastest: {}, mostKills: 0, runs: 0, clears: 0 }, book: { evo: {}, fusion: {} },
     gear: { inv: [], eq: {}, next: 1 }, daily: null, seen: {}, twistSeed: (Math.random() * 1e9) | 0,
     pity: { char: 0, charEpic: 0, gear: 0, gearEpic: 0 }, focus: null, lastPull: null, origin: 'new' };
@@ -49,10 +50,10 @@ function migrateV1(s) {
 // Build 13 bestiary: saves from before it count every foe of the stages already reached, and the original
 // bosses of stages already cleared, as met.
 function seedSeen(out) {
-  const reached = out.maxNight > 1 ? STAGES.length - 1 : out.frontier;
-  for (let i = 0; i <= reached; i++) {
-    const st = STAGES[i]; for (const [id] of st.enemies) out.seen[id] = 1; for (const id of st.swarm) out.seen[id] = 1;
-    if (i < reached || out.maxNight > 1) { out.seen[BOSS_POOLS[i].mid[0]] = 1; out.seen[BOSS_POOLS[i].boss[0]] = 1; }
+  const OLD5 = [0, 1, 2, 3, 9], reached = out.maxNight > 1 ? 4 : out.frontier;   // such saves use the five-stage order (Shrine = 4)
+  for (let j = 0; j <= reached; j++) {
+    const i = OLD5[j], st = STAGES[i]; for (const [id] of st.enemies) out.seen[id] = 1; for (const id of st.swarm) out.seen[id] = 1;
+    if (j < reached || out.maxNight > 1) { out.seen[BOSS_POOLS[i].mid[0]] = 1; out.seen[BOSS_POOLS[i].boss[0]] = 1; }
   }
   return out;
 }
@@ -69,12 +70,14 @@ function removeLegacyGear(out) {
   return out;
 }
 function upgradeSave(s) {
-  if (s.v === 1) return removeLegacyGear(seedSeen(migrateV1(s)));
+  if (s.v === 1) { const o = removeLegacyGear(seedSeen(migrateV1(s))); delete o.fw; return migrateStages10(o, s); }
   const out = Object.assign(freshSave(), s);
+  if (!s.fw) delete out.fw;   // Build 15: saves from before the first wish never see it
+  if (!s.girls) out.girls = { stella: { stars: 1, shards: 0 } };   // and keep the Stella they started with
   if (!s.seen) seedSeen(out);
   removeLegacyGear(out);
   out.pity = Object.assign(freshSave().pity, s.pity || {});
-  return out;
+  return migrateStages10(out, s);   // Build 15: the Moonlit Shrine moves from stage index 4 to 9 (stages2.js)
 }
 let SAVE = freshSave(), saveOK = true;
 function loadSave() {
@@ -82,10 +85,11 @@ function loadSave() {
     const raw = localStorage.getItem(SAVE_KEY); if (!raw) return;
     const s = JSON.parse(raw);
     if (s.v === 1) { try { localStorage.setItem(SAVE_KEY + '-backup', raw); } catch (_) { } }   // keep the old save untouched beside the new one
-    SAVE = upgradeSave(s); if (s.v === 1 || !s.seen || (SAVE.legacyGear && !s.legacyGear)) writeSave();
+    if (!(s.stageLayout >= 10)) { try { localStorage.setItem(SAVE_KEY + '-pre10', raw); } catch (_) { } }   // Build 15: keep the five-stage save too
+    SAVE = upgradeSave(s); if (s.v === 1 || !s.seen || (SAVE.legacyGear && !s.legacyGear) || !(s.stageLayout >= 10)) writeSave();
   } catch (_) { saveOK = false; }
 }
-function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); saveOK = true; } catch (_) { saveOK = false; } }
+function writeSave() { SAVE.stageLayout = 10; try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); saveOK = true; } catch (_) { saveOK = false; } }
 function exportCode() { return btoa(unescape(encodeURIComponent(JSON.stringify(SAVE)))); }
 function importCode(code) {
   const s = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
@@ -152,7 +156,7 @@ function settleRun(r) {
     out.stars = st; out.newStars = Math.max(0, st - (SAVE.stars[k] || 0)); SAVE.stars[k] = Math.max(SAVE.stars[k] || 0, st);
     const f = rec.fastest[r.stage]; if (!f || r.time < f) rec.fastest[r.stage] = Math.round(r.time);
     if (r.night === SAVE.maxNight && r.stage === SAVE.frontier) {
-      if (r.stage === STAGES.length - 1) { SAVE.maxNight++; SAVE.frontier = 0; out.unlocks.push('Night ' + SAVE.maxNight + ' begins: all five stages, harder and richer'); }
+      if (r.stage === STAGES.length - 1) { SAVE.maxNight++; SAVE.frontier = 0; out.unlocks.push('Night ' + SAVE.maxNight + ' begins: all ' + STAGES.length + ' stages, harder and richer'); }
       else { SAVE.frontier++; out.unlocks.push(STAGES[SAVE.frontier].name + ' is open'); }
     }
   }

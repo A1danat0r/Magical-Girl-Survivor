@@ -21,5 +21,10 @@ Chromium needs libnspr4, libnss3 and libasound, which are not installed system-w
 - `build12.js` — Build 12: the chest + level-up freeze (and other simultaneous events), solid scenery, the six-charm cap, the weapon damage breakdown, the health bar on top, damage numbers and enemy health bars, the chest animation, all 28 weapon gear sets, the new ranged foes and the Moonlit Shrine spawn distance.
 - `build14.js` — Build 14: evolved orbital shot clearing (cooldown, mines and big orbs immune), the speed button beside pause, charm slot boxes, the new menus (Girls screen, stage start bar, gear grid with filters, 28 set icons, aligned Wish Pods, pickers, best-first results).
 - `build13.js` — Build 13: boss pools (5 minibosses and 5 main bosses per stage) and their patterns, 2x speed, level-up weapon and charm slots with evolution icons, missions and the Starlight Pass, the bestiary, developer options.
+- `build15-stages.js` — Build 15: ten stages (the Moonlit Shrine last and unchanged), a 10-minute run on each new stage, all 50 new pool bosses, measured pool balance, the enemy-shot ramp from Stage 4 to 10 (printed as INFO), the five new terrain rules, the bestiary and stage list, and the Build 14 save migration (Shrine stage index 4 → 9). Takes about 40 minutes.
+- `build15-girls.js` — Build 15: 28 girls covering all 28 base weapons, each new girl's bonus measured against Stella, her three signature tiers, reveal poses and portraits.
+- `build15-ui.js` — Build 15: the first wish (one full girl guaranteed, rerolls, the lock, nothing saved before Keep, no pity or mission progress), no starting gear, the title bar with the back button staying on screen on every menu screen, folds and tabs.
+- `build15-popping.js` — Build 15: the stage difficulty curve (Stage 10 = the old Stage 5), Streamer and Buzzsaw gear popping shots before evolution, Soda Pop bubbles soaking shots, mines and big orbs immune, and how much a Shrine-style lantern swarm is thinned (printed as INFO).
+- `seed.js` — helper: older suites seed a save that is past the first wish, since a fresh save now opens it.
 
 Simulated-phone results are not real-device verification.

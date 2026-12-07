@@ -3,6 +3,7 @@
 // girls (with evolutions and fusions), gear pulls, merge and upgrade, the equipment screen, the summon
 // animation, skip, reload mid-animation and reduced motion. Screenshots go to OUT.
 const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
+const { seedPastFirstWish } = require('./seed');   // Build 15: a cleared save now opens the first wish; seed one past it
 const OUT = process.env.OUT || '/tmp/';
 const URL = 'file://' + require('path').resolve(__dirname, '../index.html');
 const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? ' ' + JSON.stringify(info) : '')); if (!cond) process.exitCode = 1; };
@@ -12,9 +13,9 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   const load = async () => { await pg.goto(URL); await pg.waitForTimeout(400); };
   await load(); await pg.evaluate(() => localStorage.clear()); await load();
 
-  // 1. New game: Stella alone, 20 petals
-  let r = await pg.evaluate(() => ({ owned: CHARS.filter(c => owned(c.id)).map(c => c.id), petals: SAVE.petals, origin: SAVE.origin, v: SAVE.v }));
-  ok('new game is Stella only', r.owned.join() === 'stella' && r.v === 2 && r.origin === 'new', r);
+  // 1. New game: 20 petals, and (Build 15) no girl until the first wish instead of Stella alone
+  let r = await pg.evaluate(() => ({ owned: CHARS.filter(c => owned(c.id)).map(c => c.id), petals: SAVE.petals, origin: SAVE.origin, v: SAVE.v, fw: SAVE.fw }));
+  ok('new game has no girl yet and waits for the first wish', r.owned.length === 0 && r.fw === 1 && r.v === 2 && r.origin === 'new' && r.petals === 20, r);
   await pg.screenshot({ path: OUT + 'w-hub.png' });
 
   // 2. Migration of a version 1 save, non-destructive
@@ -32,7 +33,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('v1 backup code imports and migrates', r.owned === 6 && r.lumi, r);
 
   // 3. Fresh again for the economy
-  await pg.evaluate(() => { localStorage.clear(); }); await load();
+  await seedPastFirstWish(pg, URL);
   r = await pg.evaluate(() => { const before = SAVE.gear.inv.length, o = settleRun({ win: true, stage: 0, night: 1, time: 630, kills: 800, coins: 5, bosses: 2, evos: 2, evoIds: [], fusionIds: [], hpFrac: 0.8, girl: 'stella' });
     return { petals: o.petals, lines: o.petalLines, total: SAVE.petals, gear: SAVE.gear.inv.length - before }; });
   const daily = (r.lines.find(l => l[0] === 'Daily wish') || [0, 0])[1] + (r.lines.find(l => l[0] === 'Missions') || [0, 0])[1];   // missions (Build 13) can land on this run, depending on the date
@@ -123,6 +124,8 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
     SAVE.petals = 500; SAVE.stardust = 5000; const res = doPull('gear', 10); for (let i = 0; i < 3; i++) addGear('ribbon', 1);
     const it = GEAR().inv.find(i => i.slot === 'ribbon' && i.rar === 1), nu = doMerge(it); return { n: res.length, petals: SAVE.petals, merged: nu && gearName(nu) }; });
   ok('gear ×10 costs 100 and merge still works', r.n === 10 && r.petals === 400 && /Rare Ribbon/.test(r.merged), r);
+  // Build 15 has no starter kit, so random pulls can leave the bag without a wand: add a common one for the steps below.
+  await pg.evaluate(() => { if (!GEAR().inv.some(i => i.slot === 'wand')) addGear('wand', 0, 'arrows'); });
   await pg.evaluate(() => showScreen('hub')); await pg.tap('#goGear'); await pg.waitForTimeout(300);
   await pg.tap('.slot[data-slot="wand"]'); await pg.waitForTimeout(100);
   const tiles = await pg.$$('#gearInv .it'); if (tiles.length > 1) await tiles[tiles.length - 1].tap(); await pg.waitForTimeout(150);
@@ -177,7 +180,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
 
   // 12. Reduced motion: short build, no shake
   const ctx2 = await b.newContext({ ...devices['Pixel 7'], reducedMotion: 'reduce' }); const p2 = await ctx2.newPage(); p2.on('pageerror', e => errs.push('rm: ' + e.message));
-  await p2.goto(URL); await p2.waitForTimeout(300); await p2.evaluate(() => { SAVE.petals = 20; showScreen('summon'); }); await p2.tap('[data-pull="gear"][data-n="1"]');
+  await seedPastFirstWish(p2, URL); await p2.evaluate(() => { SAVE.petals = 20; showScreen('summon'); }); await p2.tap('[data-pull="gear"][data-n="1"]');
   await p2.waitForTimeout(1600); r = await p2.evaluate(() => ({ build: 0, res: !$('sumRes').classList.contains('hidden') }));
   ok('reduced motion: short animation reaches results in under 1.6 s', r.res, r);
   await ctx2.close();
