@@ -1,21 +1,21 @@
 # Magical Girl Survivors – Handover for Maya
 
-As of 2026-12-03. A copy of the private handover doc, with personal details left out. (The private Claude copy of the handover was last updated on 1 December and is behind this file.)
+As of 2026-12-10. A copy of the private handover doc, with personal details left out. The private Claude copy was brought up to date on 10 December.
 
-## Pickup state (checked 2026-12-05; read this first)
+## Pickup state (checked 2026-12-10; read this first)
 
 Everything below was checked directly, not taken from earlier notes.
 
 | What | Actual state |
 | --- | --- |
-| `main` (local and GitHub) | 28209a4, the merge of Build 14 (pull request #7). Pull requests #1 to #7 are all merged and none are open. |
-| Build 16 (newest) | On the local branch `build16` (from 22b13b4), **not committed, pushed or published**. Approved by the owner on 5 December: eight gear slots, gear per girl, late-run laser foes (one themed foe per stage, changed from one shared foe the same day) and boss lasers (see "Build 16"). Tests on 5 Dec after the per-stage change: build16 44/44, build15-stages 40/40 (two checks updated for the laser foes), build15-ui 51/51, build15-girls 67/67, build15-popping 16/16, build14 34/34, build13 43/43 (twice), build12 48/48, wishpetals 30/30, gear and expansion (all ten stages, Nights 1 and 3) with no errors. App version 8, "1.7 (Build 16)", was built from this uncommitted working tree on 5 December with the owner's approval (same signing key as version 7; all 24 game files in the app match the branch) and uploaded to Drive (Anime Survivors): (link in the private handover copy). The Build 16 reference spreadsheet, regenerated from the code at the same time, is beside it: (link in the private handover copy). Committing and pushing still need the owner's yes. |
-| Build 15 on GitHub | Build 15 is committed as 2e57af8 on branch `build15` (based on 28209a4) and was pushed to GitHub on 3 December at the owner's request. A follow-up commit on the same branch updates this handover. **There is no pull request yet and nothing is merged into `main`**; opening and merging one each need the owner's yes. The app's game files (version 7) are identical to the game files in 2e57af8. |
-| Playable Claude link | Still runs Build 12 (artifact version 1796125261-f738, published on 1 December). Builds 13 to 15 have not been published there. |
-| Android app | Version 9 = "1.7.1 (Build 16, laser update)", built on 6 December from the uncommitted `build16` working copy with the owner's approval: see-through laser warnings at about 50%, a different laser behaviour for each stage, and every laser starting from its enemy. All 24 game files in the app match the working copy. In the owner's Google Drive folder "Anime Survivors" (MagicalGirlSurvivors-v9.apk, 256,429 bytes, SHA-256 8b24f86e252394a52b8017f45db8edadc8a4e8c35955de584f8fc7c65bf324c5): (link in the private handover copy), with the regenerated reference spreadsheet beside it: (link in the private handover copy). Same signing key, so it installs over version 8 (5 December, (link in the private handover copy), which has the first, dashed laser warnings). The app kit and signing key are on the owner's machine and are not in this repository. |
-| Automated tests | Before the push (3 Dec): build15-stages 40/40, build15-girls 67/67, build15-ui 51/51, build15-popping 16/16, build14 34/34, build12 48/48, wishpetals 30/30 (8 runs, after a test fix), build13 43/43 on 3 reruns (failed once: the orbit-curve check is randomly flaky, 0.293 against a 0.3 limit), gear and expansion with no errors. Earlier, all suites passed on a simulated Pixel 7 (headless Chromium), with the counts listed under "Build 15 → Tests". The build12 pause-row check is known to be flaky: it failed once and passed on two reruns. These tests have not been run on a real device. |
+| `main` (local and GitHub) | d17b3a8, the merge of pull request #10 (10 December: reference-spreadsheet tooling and handover notes; no game files). Pull requests #1 to #10 are all merged and none are open. Local `main` and GitHub `main` were the same commit on 10 December. |
+| Build 16 (newest) | Merged into `main` on 7 December: pull request #8 (Build 15) and #9 (Build 16), a storm backup at the owner's request. The game reads "Build 16 (Eight gear slots, gear per girl, lasers)". It holds eight gear slots, gear per girl, a themed laser foe per stage with its own laser type, see-through laser warnings at about 50%, and boss lasers (see "Build 16"). Pull request #10 (10 December) added only the measured reference-spreadsheet tooling and handover notes. |
+| Build 15 | Merged into `main` through pull request #8 on 7 December. |
+| Playable Claude link | Still runs Build 12 (artifact version 1796125261-f738, published on 1 December; checked 10 December). Builds 13 to 16 have not been published there. Publishing needs the owner's yes. |
+| Android app | Version 9 = "1.7.1 (Build 16, laser update)", built on 6 December from the `build16` working copy with the owner's approval: see-through laser warnings at about 50%, a different laser behaviour for each stage, and every laser starting from its enemy. All 24 game files in the app match `main` exactly (checked 10 December), so the app the owner plays is what is on GitHub. In the owner's Google Drive folder "Anime Survivors" (MagicalGirlSurvivors-v9.apk, 256,429 bytes, SHA-256 8b24f86e252394a52b8017f45db8edadc8a4e8c35955de584f8fc7c65bf324c5): (link in the private handover copy), with the regenerated reference spreadsheet beside it: (link in the private handover copy). Same signing key, so it installs over version 8 (5 December, (link in the private handover copy), which has the first, dashed laser warnings). The app kit and signing key are on the owner's machine and are not in this repository. |
+| Automated tests | Last full run on 6 December, on the Build 16 code now in `main` (before app version 9): build16 51/51, build15-stages 40/40, build15-ui 51/51, build15-girls 67/67, build15-popping 16/16, build14 34/34, build13 43/43, build12 48/48, wishpetals 30/30, gear and expansion with no errors. Not rerun since: pull request #10 changed no game file. Known flaky checks: the build13 orbit-curve check and the build12 pause row. All on a simulated Pixel 7 (headless Chromium), not a real device. |
 | Owner playtest (evening of 2026-12-03, app version 7) | The owner played through all ten stages. He found the game "a blast" and really liked all the new stages. No bugs were passed on. |
-| Reference spreadsheet | MagicalGirlSurvivors-Reference-Build15.xlsx, in the Drive folder "Anime Survivors" next to the app (uploaded 3 Dec; size checked against the local file). Documentation only. |
+| Reference spreadsheet | The newest copy (8 December) adds measured tabs (weapon stats, laser foe and boss laser timings, Night 1 runs) made by `tools/reference-sims.js`; it is in the Drive folder "Anime Survivors" (link in the private handover copy), and the version 9 copy was moved to the folder's Archive. Documentation only. |
 | Not yet tested | **Gear-bag stress testing.** On 5 December the owner reported that the bag scrolled smoothly (no item count; not a formal stress test). A full bag, equipping, selling and set icons are not reported yet. The other Build 15 playtest items are still to be checked one by one. |
 
 **Decisions made:** the Shrine's clear reward stays at 550 Stardust. Shiori was recoloured from the usual shrine-maiden red and white to teal and jade. The owner felt this wasn't needed, since shrine-maiden colours are a common look, but he did not ask for it to be changed back. Leave it unless he asks.
@@ -23,17 +23,17 @@ Everything below was checked directly, not taken from earlier notes.
 **Reference spreadsheet (made 3 Dec at the owner's request):** a log of everything important in the game, generated from the code: enemies, bosses, stages and scaling, girls, weapons, charms, gear and the main rules. It is in the owner's Drive folder "Anime Survivors" as MagicalGirlSurvivors-Reference-Build15.xlsx (59,015 bytes), and on this machine in `~/mgs-reference/`. See "Reference spreadsheet" below for how to refresh it.
 
 **How to pick up:**
-1. `cd` into the repository. Run `git fetch`. Build 16 lives only as uncommitted changes on the local branch `build16`; `git status --short` lists them. Build 15 is on `origin/build15`. If what you see differs, stop and ask before changing anything.
+1. `cd` into the repository. Run `git fetch`, then check that `main` matches `origin/main` and `git status --short` is empty. Everything up to Build 16 is merged into `main`. If what you see differs, stop and ask before changing anything.
 2. To run the tests, see "How it was tested". Playwright comes from the idle-game project's `node_modules`, used read-only; never change that project.
-3. Wait for the owner's gear-bag results. Fix anything he reports on `build15`, then rerun the build15 tests together with build14, build13, build12 and wishpetals.
-4. The owner must say yes separately to each of these: open a pull request for `build15`, merge it, publish to the playable link, and build another app version. Approval for one does not cover the next. Don't publish while the owner could be playing.
+3. Next work (agreed 10 December, not started): a weapons-only pass giving six weapons a clearer identity (see "Next work: weapon identity pass"). Gear-bag results and the Build 15/16 playtest items below are still open.
+4. The owner must say yes separately to each of these: commit, push, open a pull request, merge it, publish to the playable link, and build another app version. Approval for one does not cover the next. Don't publish while the owner could be playing.
 5. Not wanted: paid services, store uploads, secrets in the app, making the repository or game public, or clearing anyone's saves.
 
 **Build 13 playtest (app version 4):** the bestiary's stage buttons were hidden by a layout bug, so only Stage 1 could be viewed. This is fixed on the branch and in app version 5; app version 4 still has the bug. The tester's notes for the next build are in `docs/PLAYTEST-NOTES.md` and in the open items below.
 
 ## Status at a glance
 
-Build 14 is merged into `main` (pull requests #1 to #7 are all merged). Build 15 is the newest build. It is committed and pushed on the `build15` branch (not merged), and the owner plays it through Android app version 7. The playable link still runs Build 12. Build 15 has ten stages, Endless Nights, the Wish Garden, 28 weapons, 6 fusions, transformations, 28 girls and gear. Balance is not tuned yet, so bugs and rough edges go in the Playtest notes doc.
+Builds 1 to 16 are merged into `main` (pull requests #1 to #10, the last on 10 December). Build 16 is the newest build, and the owner plays it through Android app version 9. The playable link still runs Build 12. The game has ten stages, Endless Nights, the Wish Garden, 28 weapons, 6 fusions, transformations, 28 girls and gear with eight slots per girl. Balance is not tuned yet, so bugs and rough edges go in the Playtest notes doc.
 
 - **Playable:** the private Claude artifact (owner only). Publishing a new build there reloads any open copy, so announce a publish before doing it.
 - **Testing:** the owner plays on an Android phone in Chrome. Firefox is out of scope; the small flicker left there is accepted.
@@ -238,6 +238,19 @@ A tiny flicker remains in Firefox, and the owner chose to test in Chrome only.
 - [ ] **Next build idea (owner, 8 December; notes only, not approved to build):** the pink heart weapon (Heart Wand, `heart`) could apply **Charm**, turning foes it hits into temporary allies. A small cap on how many foes can be charmed at once keeps it fun without neutralising a whole swarm or becoming overpowered. The exact cap, how long Charm lasts and the rest of the tuning are still undecided.
 - [ ] Twin Moon Foxes balance is still open, now as a Stage 10 miniboss.
 - [ ] Stage 5 minibosses: Twin Moon Foxes measure far more dangerous than the four new ones (see Build 13). Decide whether to tone the foxes down or raise the others.
+
+### Next work: weapon identity pass (agreed 10 December; not started)
+
+A weapons-only pass. Nothing is built yet; a design is shown to the owner first.
+- Cog Saw hunts the nearest foe, cuts straight through and snaps back.
+- Star Bell rings a rhythmic knockback arc, then a piercing wave.
+- Wishing Comets strike single targets and leave gravity-well craters.
+- Crystal Spikes raise pillars that shatter into piercing shards.
+- Thorn Vines anchor damaging bramble lanes; stronger foes break free faster, and nothing is locked down for good.
+- Lantern Light keeps its close-range aura (unchanged).
+- Evolutions amplify each weapon's own identity instead of all becoming screen-wide attacks.
+- Review only the matching weapon gear sets for redesign needs; no general gear overhaul.
+- On hold: general balance, girl nerfs, late-run difficulty and enemy scaling, laser-foe changes, and any new content. The Heart Wand Charm idea stays a separate, undecided proposal.
 
 ### Next build proposal (2026-12-02; approved by the owner the same day and built as Build 15, see below)
 
@@ -520,7 +533,7 @@ Regression results on the branch: `build13.js` 43/43, `build12.js` 48/48, `wishp
 
 ## Build 15: ten stages, 18 new girls, the first wish, early shot popping
 
-The owner approved the proposal and the roster on 2026-12-02 and asked for one big build. It is on the branch `build15`, committed as 2e57af8 and pushed on 3 December; it is not merged. The 30-minute shifting-scenery mode is still a future idea and is not in it.
+The owner approved the proposal and the roster on 2026-12-02 and asked for one big build. It is on the branch `build15`, committed as 2e57af8, pushed on 3 December and merged into `main` through pull request #8 on 7 December. The 30-minute shifting-scenery mode is still a future idea and is not in it.
 
 ### Ten stages (`js/stages2.js`; small hooks in `game.js`, `draw.js`, `stages.js`, `bosses.js`, `save.js`)
 
@@ -624,7 +637,7 @@ Run on the `build15` working tree on a simulated Pixel 7 (headless Chromium), 20
 
 ## Build 16: eight gear slots, gear per girl, lasers
 
-Approved by the owner on 5 December ("start"), after he settled the slots, their stats and the gear screen layout. Built on the local branch `build16` (from `build15`, 22b13b4). Not committed, pushed or published. The two endgame modes come in later builds (gauntlet next, then the shifting dungeon); see "Next-build notes".
+Approved by the owner on 5 December ("start"), after he settled the slots, their stats and the gear screen layout. Built on the branch `build16` (from `build15`, 22b13b4), committed as 3f125fa and merged into `main` through pull request #9 on 7 December. Not published to the playable link. The two endgame modes come in later builds (gauntlet next, then the shifting dungeon); see "Next-build notes".
 
 ### Eight slots (`js/gear.js`, `js/icons.js`)
 
