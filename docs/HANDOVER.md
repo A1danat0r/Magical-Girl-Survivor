@@ -234,6 +234,8 @@ A tiny flicker remains in Firefox, and the owner chose to test in Chrome only.
   - the new girls' bonuses and signature tiers;
   - the back button and scrolling on the phone.
 - [x] Stage-clear Stardust: the owner chose to keep 100 + 50 × stage index, so the Shrine pays 550 (3 Dec).
+- [x] Builds 15 and 16 merged into `main` (pull requests #8 and #9, 7 December, a storm backup at the owner's request). Not published.
+- [ ] **Next build idea (owner, 8 December; notes only, not approved to build):** the pink heart weapon (Heart Wand, `heart`) could apply **Charm**, turning foes it hits into temporary allies. A small cap on how many foes can be charmed at once keeps it fun without neutralising a whole swarm or becoming overpowered. The exact cap, how long Charm lasts and the rest of the tuning are still undecided.
 - [ ] Twin Moon Foxes balance is still open, now as a Stage 10 miniboss.
 - [ ] Stage 5 minibosses: Twin Moon Foxes measure far more dangerous than the four new ones (see Build 13). Decide whether to tone the foxes down or raise the others.
 

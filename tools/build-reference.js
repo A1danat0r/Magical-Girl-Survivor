@@ -5,9 +5,11 @@
 // file they come from: re-check those when that code changes.
 //
 // Usage: PLAYWRIGHT=<path to playwright> EXCELJS=<path to exceljs> node tools/build-reference.js [out.xlsx]
-// Documentation only: it changes no game file.
+// Documentation only: it changes no game file. The measured tabs (Weapon stats, laser timings, Night 1 runs) take
+// about two minutes; set SKIP_SIMS=1 to leave them out.
 const path = require('path'), fs = require('fs'), crypto = require('crypto'), { execSync } = require('child_process');
-const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
+const SIMS = require('./reference-sims');   // measured tables: weapons, laser timings, Night 1 runs
 const ExcelJS = require(process.env.EXCELJS || 'exceljs');
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'));
@@ -32,6 +34,12 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
       need: Array.from({ length: 30 }, (_, i) => needFor(i + 1)),
     };
   });
+  // Boss laser cycles from the code: each pattern's pause (PAT_CD, default 2.4 s) divided by the boss's tempo.
+  const BL = await pg.evaluate(() => Object.fromEntries(Object.keys(LASER_REWORK).map(id => { const t = BOSS_TEMPO[id] || 1, pat = ETYPES[id].pat;
+    const q = pat.map(p => [p, (PAT_CD[patInfo(p).k] || 2.4) / t]); return [id, { tempo: t, pat: q, cycle: q.reduce((a, x) => a + x[1], 0) }]; })));
+  const M = process.env.SKIP_SIMS ? null : { weapons: await SIMS.weapons(pg), foes: await SIMS.laserFoes(pg), bosses: await SIMS.bossLasers(pg),
+    runs: await SIMS.runs(b, 'file://' + path.join(ROOT, 'index.html'), devices, D.STAGES.length) };
+  if (M) for (const rs of M.runs) for (const r of rs) errs.push(...r.errs);
   await b.close();
   if (errs.length) throw new Error('Page errors: ' + errs.join('; '));
 
@@ -62,6 +70,7 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
     ['What this is', 'A reference log of the game generated from its code: enemies, bosses, stages and scaling, girls, weapons, charms, gear and sets, and the main progression and combat rules.'],
     ['Game build', D.BUILD],
     ['Source', `Repository branch "${SRC.branch}", based on commit ${SRC.commit}, with ${SRC.dirty} uncommitted changed or new files${SRC.dirty ? ' (this build is not committed yet)' : ''}. Game-file fingerprint ${SRC.hash}.`],
+    ['Measured tabs', M ? 'Weapon stats, the laser columns of Foes, Boss laser timings and Night 1 runs are measured in simulated play (see each tab\'s note); the numbers move a little from one generation to the next.' : 'Left out of this copy (SKIP_SIMS).'],
     ['Generated', new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC'],
     ['How numbers were taken', 'Read from the game\'s data tables while it runs (ETYPES, STAGES, BOSS_POOLS, CHARS, SIG, WEAPONS, FUSIONS, PASSIVES, GSET, gear, wish, garden and mission tables). Attack timings, telegraphs and rules that exist only as code were copied by hand from the named source file and line logic.'],
     ['Units', 'Distance in game pixels (her body radius is 14; the screen is roughly 400-450 px wide on a phone). Speed in pixels per second. Time in seconds. Touch damage is per second of contact; shot damage is per hit.'],
@@ -127,9 +136,17 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
     ...Object.fromEntries(Object.entries(D.LASER_KIND).map(([id, K]) => ['laser_' + K.kind, 'Build 16 laser foe (' + nm(id) + '), only from 6:00 (at most 5 alive). Keeps ' + K.near + '-' + K.far + ' px away' + (K.root ? ' and stops for good once within ' + K.root + ' px' : '') + '; within 520 px every 4.6-5.6 s it attacks: ' + K.text.toLowerCase() + '. Damage ' + K.dmg + ' per beam' + (K.w ? ', half-width ' + K.w : '') + (K.len ? ', ' + K.len + ' px long' : '') + (K.sweep ? ', turns ' + K.sweep + ' rad over ' + K.fire + ' s' : '') + '. Each beam shows a 1 s see-through copy first (opacity 0.4 rising to 0.6), fires for 0.3 s and hits once. Defeating it during the warning cancels its beams'])),
   };
   const foes = Object.entries(E).filter(([, d]) => !d.boss);
-  sheet('Foes', [['Foe', 18], ['id', 11], ['Stages', 8], ['Health', 8], ['Speed', 7], ['Touch damage/s', 9], ['Radius', 7], ['XP gem', 6], ['Flyer', 6], ['Most alive at once', 9], ['Behaviour', 10], ['Bestiary text', 40], ['Attack details (from code)', 62]],
-    foes.map(([id, d]) => [d.name, id, stagesOf(id).join(', '), d.hp, d.spd, d.dmg, d.r, d.xp, d.flyer ? 'Yes' : '', d.max || '', d.beh || 'walk', D.BEH_TEXT[d.beh] || D.BEH_TEXT.undefined, ATK[d.beh] || '']),
-    { note: 'Base values (Stage 1, Night 1, start of run). Multiply health and damage by the Scaling tab. Every foe also hurts by touch. Elites (every 120 s, or 60 s with Elite Hour) have 12× health, 1.5× size and damage, no knockback, and drop a treasure chest.' });
+  // Laser foes (Build 16): timings from lasers.js, attack spacing measured (60 s alone at 300 px on its own stage).
+  const LF = {}; for (const sid in D.LASER_FOES) { const id = D.LASER_FOES[sid][0], K = D.LASER_KIND[id], st = S.findIndex(x => x.id === sid), m = M && M.foes.find(f => f.id === id);
+    LF[id] = { dmg: K.dmg, dmgStage: Math.round(K.dmg * D.stageMul[st].dmg * 10) / 10, beams: m ? Math.round(m.beams) : '',
+      warn: K.kind === 'repeat' ? D.LASER.warn + ' (second beam ' + (D.LASER.warn + K.gap) + ')' : K.kind === 'dart' ? D.LASER.warn + ' (after a 0.35 s dart)' : D.LASER.warn,
+      fire: K.fire || D.LASER.fire, every: m ? Math.round(m.gapAvg * 10) / 10 + ' (' + Math.round(m.gapMin * 10) / 10 + '-' + Math.round(m.gapMax * 10) / 10 + ')' : '4.6-5.6 (code)',
+      tele: 'Stops and its eye turns red; a see-through copy of each beam (opacity 0.4 rising to 0.6) for the warning time' + (K.sweep ? ', plus where the sweep ends and the arc between' : '') + '. Defeating it during the warning cancels its beams. From 6:00, at most 5 alive.' }; }
+  sheet('Foes', [['Foe', 18], ['id', 11], ['Stages', 8], ['Health', 8], ['Speed', 7], ['Touch damage/s', 9], ['Radius', 7], ['XP gem', 6], ['Flyer', 6], ['Most alive at once', 9], ['Behaviour', 10], ['Bestiary text', 40], ['Attack details (from code)', 62],
+    ['Laser damage per beam (base)', 9], ['Laser damage on its stage', 9, '0.0'], ['Beams per attack', 8], ['Laser warning (s)', 11], ['Beam lasts (s)', 8], ['Attacks every (s, measured: average (range))', 14], ['Laser telegraph', 44]],
+    foes.map(([id, d]) => { const l = LF[id]; return [d.name, id, stagesOf(id).join(', '), d.hp, d.spd, d.dmg, d.r, d.xp, d.flyer ? 'Yes' : '', d.max || '', d.beh || 'walk', D.BEH_TEXT[d.beh] || D.BEH_TEXT.undefined, ATK[d.beh] || '',
+      ...(l ? [l.dmg, l.dmgStage, l.beams, l.warn, l.fire, l.every, l.tele] : ['', '', '', '', '', '', ''])]; }),
+    { note: 'Base values (Stage 1, Night 1, start of run). Multiply health and damage by the Scaling tab. Every foe also hurts by touch. Elites (every 120 s, or 60 s with Elite Hour) have 12× health, 1.5× size and damage, no knockback, and drop a treasure chest. Laser columns: the ten Build 16 laser foes; "on its stage" = base × that stage\'s damage multiplier (Night 1); attack spacing measured with the foe alone at 300 px for 60 s.' });
 
   // ---------- Telegraphs ----------
   const tele = Object.values(E).filter(d => d.boss && (d.pat || []).includes('teleport')).map(d => d.name).join(', ');
@@ -166,6 +183,14 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
     ['laser:n (Build 16)', 'n beams fanned at her (0.34 rad apart) after a 1.1 s see-through warning each; 1.5 × shot base damage, once per beam', 2.4], ['cross (Build 16)', '4 beams in a plus (1100 px) after a 1.1 s warning, turning 67.5° each time', 2.4],
   ], { note: 'From bosses.js bossPattern. Shot damage = the stage\'s boss shot base (Bosses tab) × the damage multiplier. A boss starts attacking 2.5-3.5 s after it arrives. With Blood Moon it attacks 1.6× as often below half health.' });
 
+  // ---------- Boss laser timings (Build 16) ----------
+  const roleOf = id => { for (let i = 0; i < S.length; i++) for (const k of ['mid', 'boss']) if (D.BOSS_POOLS[i][k].includes(id)) return [i, k === 'mid' ? 'Miniboss' : 'Main boss']; return [-1, ''];};
+  sheet('Boss laser timings', [['Boss', 22], ['id', 12], ['Stage', 16], ['Role', 10], ['Replaced attack', 12], ['New attack', 10], ['Beams', 7], ['Warning (s)', 8], ['Beam lasts (s)', 8], ['Damage per beam (base)', 9, '0.0'], ['Damage per beam on its stage', 9, '0.0'], ['Tempo ×', 8, '0.00'],
+    ['Pause after the laser (s)', 9, '0.00'], ['Full attack cycle (s, from code)', 10, '0.00'], ['Attack cycle (pattern: pause s)', 54], ['Attacks every (s, measured)', 10, '0.00'], ['Laser attack every (s, measured)', 10, '0.00']],
+    Object.entries(D.LASER_REWORK).map(([id, [from, to]]) => { const [st, role] = roleOf(id), c = BL[id], m = M && M.bosses.find(x => x.id === id), n = to === 'cross' ? 4 : +(to.split(':')[1] || 3), base = D.shotBase[st] * 1.5;
+      return [nm(id), id, S[st].name, role, from, to, n, 1.1, D.LASER.fire, base, base * D.stageMul[st].dmg, c.tempo, c.pat.find(p => p[0] === to)[1], c.cycle, c.pat.map(([p, t]) => p + ': ' + (Math.round(t * 100) / 100)).join(' → '), m ? m.atkGap : '', m ? m.laserGap : '']; }),
+    { note: 'Bosses whose laser attack was added in Build 16 (lasers.js). Each beam: a 1.1 s see-through warning from where the boss stands, then a 0.3 s beam that hits once for 1.5 × the stage\'s boss shot base (× stage and Night damage). Pause = the pattern\'s pause (2.4 s) ÷ tempo; the cycle repeats in order. Measured: the boss alone for 90 s on its stage (Night 1), first attack after 3 s. Blood Moon makes a boss attack 1.6× as often below half health.' });
+
   // ---------- Girls ----------
   sheet('Girls', [['Girl', 10], ['id', 9], ['Added', 10], ['Role', 20], ['Starting weapon', 20], ['Girl bonus', 34], ['Transformation finisher', 22], ['5★ signature', 40], ['7★ signature', 40], ['10★ signature', 40]],
     D.CHARS.map((c, i) => { const t = D.SIG[c.id] || []; return [c.name, c.id, i < 10 ? 'Before Build 15' : 'Build 15', c.role, D.WEAPONS[c.weapon].name, c.bonus, c.fin || '', ...t.map(x => x[0] + ': ' + x[1])]; }),
@@ -181,6 +206,36 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
   sheet('Weapons', [['Weapon', 20], ['id', 12], ['Girl', 9], ['What it does', 40], ['Level-ups (max ' + D.K.MAX_WLVL + ')', 40], ['Evolution charm', 18], ['Evolves into', 20], ['Evolved', 44], ['Gear set', 16], ['2-piece set', 40], ['4-piece set (+15% damage)', 44]],
     base.map(id => { const w = D.WEAPONS[id], g = D.GSET[id] || {}; return [w.name, id, owner(id), w.desc, w.up, (D.PASSIVES[w.pas] || {}).name || w.pas, w.evo, w.evoDesc, g.name, g.two, g.four]; }),
     { note: `To evolve: the weapon at level ${D.K.MAX_WLVL} plus at least one level of its charm; the evolution is offered on the next level-up. Up to ${D.K.MAX_WEAPONS} weapons (the starting one included).`, xSplit: 1 });
+  if (M) {
+    const r1 = x => Math.round(x * 10) / 10, r2 = x => Math.round(x * 100) / 100;
+    const size = w => { const o = w.sample, gen = D.WEAPONS[w.id] && (w.evo ? D.WEAPONS[w.id].E : D.WEAPONS[w.id].B);
+      if (w.orbit) return w.orbit + ' orbiting ' + (gen && gen.size ? 'blades, size ' + gen.size + ', orbit radius ' + gen.R : 'pieces');
+      if (w.auraR) return 'Field radius ' + Math.round(w.auraR);
+      if (!o) return w.top.length ? 'Area slam (see What it does)' : '';
+      if (w.main === 'beams') return 'Beam width ' + r1(o.w) + ', length ' + Math.round(o.len);
+      if (w.main === 'rings') return 'Ring out to radius ' + Math.round(o.maxR);
+      if (w.main === 'zones') return 'Zone radius ' + Math.round(o.r) + (o.max ? ', lasts ' + r2(o.max) + ' s' : '');
+      if (w.main === 'strikes') return 'Strike radius ' + Math.round(o.r);
+      return 'Projectile radius ' + r1(o.r) + (o.ex ? ', bursts radius ' + Math.round(o.ex) : ''); };
+    const pierce = w => w.main !== 'bullets' || !w.sample ? 'Hits all in its area' : w.sample.pierce >= 99 ? 'Unlimited' : 'Hits up to ' + (w.sample.pierce + 1) + ' foe' + (w.sample.pierce ? 's' : '');
+    const gp = w => D.WEAPONS[w.id] && (w.evo ? D.WEAPONS[w.id].E : D.WEAPONS[w.id].B) || {};
+    const cdTxt = w => w.orbit ? (gp(w).type === 'orbit' ? 'Continuous (each blade hits a foe every 0.35 s)' : 'Continuous') : w.auraR ? (gp(w).tick ? 'Continuous (ticks every ' + gp(w).tick + ' s)' : 'Continuous') : w.cd ? r2(w.cd) : '';
+    const wsRows = M.weapons.map(w => [w.name, w.id, w.form, w.top.length ? w.top[0][0] : '', w.top.slice(1).filter(([v]) => v > 0).map(([v, n]) => v + ' (' + n + ' hits)').join(', '), cdTxt(w), w.orbit || (w.auraR ? 1 : w.count || ''), size(w), pierce(w), r1(w.dps), w.hits]);
+    sheet('Weapon stats', [['Weapon', 22], ['id', 14], ['Form', 9], ['Damage per hit (main)', 9], ['Other hits (value, count in 20 s)', 26], ['Cooldown (s)', 14], ['Projectiles per volley', 9], ['Area / size (px)', 34], ['Pierce', 14], ['Estimated damage per second', 11, '#,##0.0'], ['Hits in 20 s', 8]], wsRows,
+      { note: 'Measured by running each weapon alone in the game for 20 s with every player bonus switched off (no charms, girl bonus, gear, crits, Moonlight or transformation) against 30 still, unkillable test targets in rings 70-320 px around her. Damage per second depends on that layout (more foes in reach = more damage), so compare weapons with each other rather than reading it as a promise. Cooldown = median time between volleys; fusions are measured with both evolved parts (fusions deal 1.5× and add a 230 px burst every 4 s).' });
+
+    const R = M.runs, avg = a => a.reduce((x, y) => x + y, 0) / a.length, mins = [...Array(10).keys()];
+    const runRows = [];
+    R.forEach((rs, st) => {
+      runRows.push([st + 1, S[st].name, 'Damage taken (average of ' + rs.length + ' runs)', ...mins.map(m => r1(avg(rs.map(r => r.dmgMin[m])))), r1(avg(rs.map(r => r.dmgMin.reduce((a, b) => a + b, 0))))]);
+      runRows.push([st + 1, S[st].name, 'Foes alive (average)', ...mins.map(m => Math.round(avg(rs.map(r => r.alive[m] || 0)))), '']);
+      runRows.push([st + 1, S[st].name, 'Foes alive (most, any run)', ...mins.map(m => Math.max(...rs.map(r => r.aliveMax[m]))), '']);
+      rs.forEach((r, k) => runRows.push([st + 1, S[st].name, 'Run ' + (k + 1) + ' evolutions (minute)', r.evos.length ? r.evos.map(([n, t]) => n + ' ' + r1(t / 60)).join('; ') : 'None by 10:00', '', '', '', '', '', '', '', '', '', 'Level ' + r.lvl]));
+    });
+    const ws = sheet('Night 1 runs', [['#', 5], ['Stage', 18], ['Measure', 30], ...mins.map(m => [m + '-' + (m + 1) + ' min', 9]), ['Total / note', 10]], runRows,
+      { note: 'Simulated, not real play: Night 1, the starting girl (Stella), a fresh save (no gear, talents or garden), the first card at every level-up, steered by a simple bot that backs away from foes, sidesteps shots and laser warnings and collects gems. She is kept alive so every run lasts 10 minutes; damage is health lost per minute (her health is 100). The bot is far better at dodging than it is at choosing upgrades, so treat these as relative between stages. Evolution rows list each evolution and the minute it happened.' });
+    ws.eachRow((row, i) => { const c = row.getCell(3).value; if (typeof c === 'string' && c.startsWith('Run ')) ws.mergeCells(i, 4, i, 13); });
+  }
   sheet('Fusions', [['Fusion', 22], ['Needs (both evolved)', 40], ['What it does', 60]],
     D.FUSIONS.map(f => [f.name, D.WEAPONS[f.a].evo + ' + ' + D.WEAPONS[f.b].evo + ' (' + D.WEAPONS[f.a].name + ' + ' + D.WEAPONS[f.b].name + ')', f.desc]),
     { note: 'Offered in place of a level-up as soon as both evolved weapons are held (game.js makeChoices).' });
@@ -237,7 +292,7 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
     ['Set bonuses, eight slots', 'Build 16 keeps the 2-piece and 4-piece thresholds (no higher tier). Eight slots allow two 4-piece sets, one 4-piece and two 2-piece sets, or four 2-piece sets; eight of one set still gives only the 4-piece bonus. Balance of the stronger combinations is not tuned yet.'],
     ['Laser reworks', 'Build 16 swapped one attack for a laser attack of about the same threat score on: ' + Object.entries(D.LASER_REWORK).map(([id, [a, b]]) => nm(id) + ' (' + a + ' → ' + b + ')').join(', ') + '. Their attack tempo was kept from the Build 13 calibration and has not been re-measured.'],
     ['Placeholders', 'Most balance numbers (boss tempo, missions, pass, costs, Build 15 stage foes) are marked in the code as placeholders to tune after playtesting.'],
-    ['Weapon numbers', 'Per-level weapon damage, cooldown and size live in each weapon\'s update code (weapons.js, weapons2.js) and are not tabulated here; the level-up text is the game\'s own description.'],
+    ['Weapon numbers', 'Per-level weapon damage, cooldown, count, size and pierce are measured in the game (Weapon stats tab), not copied from the code; the level-up text on the Weapons tab is the game\'s own description.'],
     ['Girl bonus hooks', 'The 18 Build 15 girls\' bonuses are applied by hooks in girls2.js; the bonus text here is the game\'s own description, not re-derived from the hook.'],
     ['Signature text', 'Signature tier text is the game\'s own description (signature.js); the exact numbers live in each tier\'s code.'],
     ['Hand-written rows', 'Attack details, telegraphs, boss attack patterns, gimmicks, charm per-level effects, run rules and gear formulas were copied by hand from the code on the date in About. Re-check them if that code changes.'],
