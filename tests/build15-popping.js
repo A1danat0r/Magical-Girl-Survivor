@@ -30,7 +30,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
     const res = { shots: dead('shot'), mines: dead('mine'), orbs: dead('orb'), firstSec }; state = 'menu'; return res;
   }, [wpn, gset, R, secs]);
 
-  const rib = { id: 'ribbons', lvl: 1, cd: 0, t0: 0 }, saw = { id: 'saw', lvl: 1, cd: 0, t0: 0 };
+  const rib = { id: 'ribbons', lvl: 1, cd: 0, t0: 0 };
   let r = await park(rib, {}, 82, 4);
   ok('base ribbons with no set do not pop shots', r.shots === 0, r);
   r = await park(rib, { ribbons: 1 }, 82, 6);
@@ -39,9 +39,19 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   const two = r.firstSec;
   r = await park(rib, { ribbons: 2 }, 82, 6);
   ok('Streamer 4 pieces pops faster than 2 pieces', r.firstSec > two, { four: r.firstSec, two });
-  r = await park(saw, {}, 95, 4);
+  // Build 17: the saw hunts along a lane; shots are parked on the lane, heading at her.
+  const lane = (gset, secs) => pg.evaluate(([gset, secs]) => {
+    selStage = 0; selNight = 1; window.__god = 1; startGame(); RUN.spawnMul = 0; pending = 0; P.weapons = [{ id: 'saw', lvl: 1, cd: 0, t0: 0 }]; P.gset = gset;
+    const foe = spawn('slime', P.x + 300, P.y); foe.hp = foe.max = 1e9; foe.spd = 0;
+    const mk = (x, kind) => { const b = { x: P.x + x, y: P.y, vx: kind === 'mine' ? 0 : -1, vy: 0, r: 8, dmg: 1, life: 99, color: '#ffffff', dead: false, tag: kind };
+      if (kind === 'mine') b.drag = 2.6; if (kind === 'orb') { b.r = 15; b.split = 99; } ebullets.push(b); return b; };
+    const shots = []; for (let i = 0; i < 12; i++) shots.push(mk(60 + i * 15, 'shot')); for (let i = 0; i < 4; i++) { shots.push(mk(65 + i * 40, 'mine')); shots.push(mk(70 + i * 40, 'orb')); }
+    for (let i = 0; i < secs * 30; i++) { pending = 0; if (__sg.state !== 'play') __sg.step(1); __sg.step(1); }
+    const dead = k => shots.filter(s => s.tag === k && s.dead).length, res = { shots: dead('shot'), mines: dead('mine'), orbs: dead('orb') }; state = 'menu'; return res;
+  }, [gset, secs]);
+  r = await lane({}, 4);
   ok('base Cog Saw with no set does not pop shots', r.shots === 0, r);
-  r = await park(saw, { saw: 1 }, 95, 8);
+  r = await lane({ saw: 1 }, 8);
   ok('Buzzsaw 2 pieces: base saw pops shots', r.shots >= 4 && r.mines === 0 && r.orbs === 0, r);
   r = await park({ id: 'ribbons', lvl: 5, evo: true, cd: 0, t0: 0 }, {}, 86, 4);
   ok('evolved Rainbow Cyclone still pops with no set (Build 14)', r.shots >= 8 && r.mines === 0, r);

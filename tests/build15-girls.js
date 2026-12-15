@@ -47,7 +47,7 @@ const NEW = ['lulu', 'mimi', 'marina', 'hana', 'noelle', 'iris', 'opal', 'wren',
       pippa: () => { let n = 0, d = 0; const w = { id: 'gumball', lvl: 1, cd: 0 }; foe('slime', 200, 0); for (let i = 0; i < 300; i++) { bullets.length = 0; w.cd = 0; WEAPONS.gumball.update(w, 0.01); n += bullets.length; d += bullets.filter(b => b.g2dup).length; } enemies.length = 0; return d / Math.max(1, n - d); },
       nimbus: () => { const e = foe('slime', 100, 0), x0 = e.x; e.kx = e.ky = 0; updateEnemies(0.1); const mv = Math.abs(e.x - x0); enemies.length = 0; return mv; },
       sunny: () => P.speed,
-      rivet: () => { const w = { id: 'saw', lvl: 1, cd: 0 }; WEAPONS.saw.update(w, 0.01); const [x, y] = w.pts[0]; return Math.hypot(x - P.x, y - P.y); },
+      rivet: () => { const w = { id: 'saw', lvl: 1, cd: 0 }; foe('slime', 200, 0); WEAPONS.saw.update(w, 0.01); enemies.length = 0; return bullets.find(b => b.kind === 'saw').r; },
       kiki: () => { const w = { id: 'steam', lvl: 1, cd: 0 }; WEAPONS.steam.update(w, 0.01); return zones[0].r; },
       bo: () => [P.maxHp, P.knockMul],
       shiori: () => { const w = { id: 'talisman', lvl: 1, cd: 0 }; foe('slime', 200, 0); WEAPONS.talisman.update(w, 0.01); enemies.length = 0; return bullets[0].pierce; },
@@ -72,7 +72,7 @@ const NEW = ['lulu', 'mimi', 'marina', 'hana', 'noelle', 'iris', 'opal', 'wren',
   ok('Pippa: shots sometimes fire twice (about 10%)', B.pippa.mine > 0.05 && B.pippa.mine < 0.16 && B.pippa.base === 0, B.pippa);
   ok('Nimbus: foes near her move 8% slower', near(ratio('nimbus'), 0.92, 0.02), B.nimbus);
   ok('Sunny: moves 8% faster', near(ratio('sunny'), 1.08), B.sunny);
-  ok('Rivet: orbiting weapons are 10% bigger', near(ratio('rivet'), 1.1), B.rivet);
+  ok('Rivet: saws are 10% bigger', near(ratio('rivet'), 1.1), B.rivet);
   ok('Kiki: clouds and vents are 12% bigger', near(ratio('kiki'), 1.12), B.kiki);
   ok('Bo: +15 health and stronger knockback', B.bo.mine[0] - B.bo.base[0] === 15 && near(B.bo.mine[1] / B.bo.base[1], 1.2), B.bo);
   ok('Shiori: shots pierce 1 more foe', B.shiori.mine - B.shiori.base === 1, B.shiori);

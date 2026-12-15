@@ -39,8 +39,8 @@ Six weapon slots. A weapon at level 5 plus its charm offers an evolution card on
 | Heart Wand | Starlight Tiara | Lovestruck Comet |
 | Bubble Barrier | Rose Locket | Pearl Tide Dome |
 | Sakura Storm | Blossom Charm | Thousand-Petal Blizzard |
-| Wishing Comets | Moonstone Amulet | Meteor Shower |
-| Star Bell | Lucky Clover | Miracle Chorus |
+| Wishing Comets | Moonstone Amulet | Wishing Star |
+| Star Bell | Lucky Clover | Grand Carillon |
 
 ## Code layout
 - `index.html` — page and menus
@@ -52,6 +52,7 @@ Six weapon slots. A weapon at level 5 plus its charm offers an evolution card on
 - `js/game.js` — game loop, input, combat systems, stage terrain, Night twists, HUD, level-up, chests, evolution, fusion and transformation cinematics
 - `js/stages.js` — the five stages, their enemies and bosses, Night twists and scaling
 - `js/weapons2.js` — the 16 expansion weapons, 6 new charms, 6 fusions and the 5 expansion girls
+- `js/weapons3.js` — Build 17: Cog Saw, Star Bell, Wishing Comets, Crystal Spikes and Thorn Vines redefined with a clearer identity each
 - `js/signature.js` — character stars and the 5/7/10-star signature weapon upgrades
 - `js/poses.js` — signature poses for the full-character reveal
 - `js/summon.js` — Wish Pods: odds, pity, pulls and the summon animation

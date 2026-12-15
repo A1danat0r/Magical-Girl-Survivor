@@ -8,6 +8,8 @@ const sigTierFor = stars => stars >= 10 ? 3 : stars >= 7 ? 2 : stars >= 5 ? 1 : 
 const starBonus = stars => ({ dmg: 0.03 * Math.max(0, stars - 1), hp: 5 * Math.max(0, stars - 1) });
 function sigTier(w) { return P && P.sigT && P.ch.weapon === w.id ? P.sigT : 0; }
 function sigEvery(w, k, dt, sec) { w[k] = (w[k] ?? sec * 0.5) - dt; if (w[k] <= 0) { w[k] = cdv(sec); return true; } return false; }
+const LUMI_TRAIL = 0.04, LUMI_TRAIL_N = 3, LUMI_RAIN = 0.35;   // Lumi 5 stars: stardust pools along the fall, each a share of the comet's hit
+const IVY_SPROUT_LEN = 110, IVY_SPROUT_DMG = 24, IVY_REGROW = 1, IVY_SPROUT_MAX = 8;   // Ivy's Overgrowth lane (at most 8 live sprouts), Creeping Briar regrowth scale
 const sdmg = (w, base, perL, evo) => w.evo ? evo : base + perL * w.lvl;
 function sub(b, e) { if (b) { b.sub = true; if (e) b.hit.add(e); } return b; }
 
@@ -32,21 +34,20 @@ const SIG = {
         strikes.push({ x, y, t: tt, max: tt, r: 46 * P.area, dmg: sdmg(w, 20, 6, 44), color: '#bfe3ff', dead: false, sub: true }); }
     } },
   ivy: { tiers: [
-    ['Creeping Briar', 'When a vine patch fades it creeps on to the nearest foe and grows again.'],
-    ['Thorn Lash', 'Every 2.5 seconds thorn whips lash out in four directions and root what they touch.'],
-    ['Overgrowth', 'Foes defeated while rooted burst into new vine patches.']],
-    start(t) { if (t >= 3) P.sigKill = e => { if (e.root > 0 && !e.boss && zones.length < 140 && Math.random() < 0.5)
-      zones.push(mkZone({ x: e.x, y: e.y, r: 40 * P.area, life: 1.6, tick: 0.35, dmg: 10, root: true, kind: 'vine', color: '#7be08a', sub: true })); }; },
+    ['Creeping Briar', 'When a bramble lane fades it regrows toward the nearest foe at three quarters of its length.'],
+    ['Thorn Lash', 'Every 2.5 seconds thorn whips lash out in four directions and snag what they touch.'],
+    ['Overgrowth', 'Foes defeated while snagged sprout a short bramble lane.']],
+    start(t) { if (t >= 3) P.sigKill = e => { if (e.root > 0 && !e.boss && zones.length < 140 && zones.reduce((c, z) => c + (z.sprout && !z.dead ? 1 : 0), 0) < IVY_SPROUT_MAX) { const n = nearest(e.x, e.y, 260, new Set([e])), z = vineLane(e.x, e.y, n ? Math.atan2(n.y - e.y, n.x - e.x) : e.x * 0.05, IVY_SPROUT_LEN * P.area, 18 * P.area, IVY_SPROUT_DMG, { sub: true, life: 1.6 }); if (z) z.sprout = true; } }; },
     mod(t, w, nw) {
-      for (const z of nw.zones) if (z.kind === 'vine' && !z.sub) z.onEnd = z => {
-        const e = nearest(z.x, z.y, 280); if (!e || zones.length > 160) return;
-        zones.push(mkZone({ x: e.x, y: e.y, r: z.r * 0.75, life: 1.4, tick: z.tick, dmg: z.dmg, root: true, kind: 'vine', color: z.color, sub: true }));
+      for (const z of nw.zones) if (z.kind === 'lane' && !z.sub) z.onEnd = z => {
+        const tx = z.x + Math.cos(z.seg.a) * z.seg.len, ty = z.y + Math.sin(z.seg.a) * z.seg.len, e = nearest(tx, ty, 320); if (!e || zones.length > 160) return;
+        vineLane(tx, ty, Math.atan2(e.y - ty, e.x - tx), z.seg.len * 0.75, z.r, z.dmg * IVY_REGROW, { sub: true, life: 1.4 });
       };
     },
     tick(t, w, dt) {
       if (t < 2 || !sigEvery(w, 'lashT', dt, 2.5)) return;
       const f = facing();
-      for (let i = 0; i < 4; i++) beams.push({ x: P.x, y: P.y, a: f + i * Math.PI / 2, len: 270 * P.area, w: 14, life: 0.3, max: 0.3, tick: 9, tt: 0, dmg: sdmg(w, 14, 3, 30), color: '#7be08a', kind: 'laser', root: true });
+      for (let i = 0; i < 4; i++) beams.push({ x: P.x, y: P.y, a: f + i * Math.PI / 2, len: 270 * P.area, w: 14, life: 0.3, max: 0.3, tick: 9, tt: 0, dmg: sdmg(w, 14, 3, 30), color: '#7be08a', kind: 'laser', snag: true });
     } },
   noctia: { tiers: [
     ['Hungry Curse', 'Curse circles drift after the nearest foe instead of staying put.'],
@@ -170,15 +171,16 @@ const SIG = {
     drawTop(t, w) { if (t < 3) return; const k = 1 - Math.max(0, w.nine || 0) / 4; for (let i = 0; i < 9; i++) { if (i / 9 > k) break; const a = i * TAU / 9 + realT * 2;
       glowAt(ctx, P.x + Math.cos(a) * 40, P.y - 10 + Math.sin(a) * 40, 9, '#c79bff', 0.8); } } },
   lumi: { tiers: [
-    ['Wish Trail', 'Comets leave a pool of stardust that keeps hurting foes.'],
-    ['Shooting Star Rain', 'Each comet splits into three smaller comets when it lands.'],
+    ['Wish Trail', 'Comets leave a trail of stardust along their fall.'],
+    ['Shooting Star Rain', 'Each comet lands three small comets on foes close to the crater.'],
     ['Supernova Heart', 'Every 10 seconds a heart-shaped supernova crashes down and heals her.']],
     mod(t, w, nw) {
       for (const s of nw.strikes) if (!s.sub) { const prev = s.after;
         s.after = x => { if (prev) prev(x);
-          if (zones.length < 150) zones.push(mkZone({ x: x.x, y: x.y, r: x.r * 0.8, life: 2.2, tick: 0.4, dmg: x.dmg * 0.15, kind: 'stardust', color: '#ffe27a', sub: true }));
-          if (t >= 2) for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + Math.random(), d = x.r * 1.1, tt = 0.35 + i * 0.06;
-            strikes.push({ x: x.x + Math.cos(a) * d, y: x.y + Math.sin(a) * d, t: tt, max: tt, r: x.r * 0.5, dmg: x.dmg * 0.4, color: '#ffd27a', dead: false, sub: true }); } };
+          for (let i = 0; i < LUMI_TRAIL_N && zones.length < 150; i++) zones.push(mkZone({ x: x.x + (160 * i / LUMI_TRAIL_N) * 0.45, y: x.y - 320 * i / LUMI_TRAIL_N * 0.45, r: 26 * P.area, life: 1.8, tick: 0.4, dmg: x.dmg * LUMI_TRAIL, kind: 'stardust', color: '#ffe27a', sub: true }));
+          if (t >= 2) { const near = []; query(x.x, x.y, 120, e => { if (e !== x.target) near.push(e); }); near.sort((a, b) => (a.x - x.x) ** 2 + (a.y - x.y) ** 2 - (b.x - x.x) ** 2 - (b.y - x.y) ** 2);
+            for (let i = 0; i < 3 && i < near.length; i++) { const tt = 0.35 + i * 0.06;
+              strikes.push({ x: near[i].x, y: near[i].y, t: tt, max: tt, r: 12, dmg: x.dmg * 0.35 * LUMI_RAIN, color: '#ffd27a', dead: false, sub: true, single: true, target: near[i], src: x.src }); } } };
       }
     },
     tick(t, w, dt) {
@@ -256,20 +258,22 @@ Object.assign(SIG, {
         sub(fireAt(i * TAU / 16, i < 16 ? 220 : 160, { r: 8 * P.area, dmg: sdmg(w, 10, 3, 20), pierce: 6, life: 2.2, kind: 'petal', color: i % 2 ? '#ffc0dd' : '#ffffff', curl: i < 16 ? 1.2 : -1.2, knock: 30, spin: Math.random() * TAU }));
     } },
   noelle: { tiers: [
-    ['Echoing Peal', 'Every chime also sends a ringing wave out past her aura.'],
-    ['Hymn of Warmth', 'Every chime heals her a little.'],
-    ['Midnight Carol', 'Every 10 seconds a great bell tolls: every foe on screen takes a heavy hit and is slowed.']],
+    ['Echoing Peal', 'The wave rings twice: a second wave follows a moment later.'],
+    ['Hymn of Warmth', 'Every wave heals her a little.'],
+    ['Midnight Carol', 'Every 10 seconds a great bell tolls in a wide circle around her: foes inside take a heavy hit and are slowed.']],
     mod(t, w, nw) {
-      for (const f of nw.fx) if (f.k === 'pulse') {
-        rings.push({ x: P.x, y: P.y, r: f.r * 0.6, maxR: f.r * 1.8, sp: 360, dmg: sdmg(w, 6, 2, 14), hit: new Set(), color: '#fff0a0', dead: false, sub: true });
+      for (const f of nw.fx) if (f.k === 'arc' && f.wave) {
+        (w.pe = w.pe || []).push({ at: T + 0.2, a: f.a });
         if (t >= 2) heal(0.4);
       }
     },
     tick(t, w, dt) {
+      if (w.pe && w.pe.length) w.pe = w.pe.filter(o => { if (T < o.at) return true;
+        if (bullets.length < 600) sub(fireAt(o.a, 420, { kind: 'wave', r: 20 * P.area, pierce: 999, life: 320 / 420, dmg: sdmg(w, 6, 2, 14) * NOELLE_PEAL, knock: 40, color: '#fff0a0', a: o.a })); return false; });
       if (t < 3 || !sigEvery(w, 'mcT', dt, 10)) return;
-      const [vw, vh] = viewHalf();
-      for (const e of enemies) if (!e.dead && Math.abs(e.x - P.x) < vw + 40 && Math.abs(e.y - P.y) < vh + 40) { e.slow = 2.5; hit(e, sdmg(w, 30, 6, 70), P.x, P.y, 0); }
-      fx.push({ k: 'pulse', x: P.x, y: P.y, r: Math.max(vw, vh) * 1.3, t: 0, max: 0.9, color: '#ffe9a0' });
+      const R = 300 * P.area;
+      query(P.x, P.y, R, e => { e.slow = 2.5; hit(e, sdmg(w, 30, 6, 70) * NOELLE_BELL, P.x, P.y, 0); });
+      fx.push({ k: 'pulse', x: P.x, y: P.y, r: R, t: 0, max: 0.9, color: '#ffe9a0' });
       for (let i = 0; i < 10; i++) part(P.x + rand(-60, 60), P.y + rand(-40, 20), rand(-20, 20), -60, 1, 7, pick(['#ffe27a', '#ffffff', '#ff9ac8']), 'note');
     } },
   iris: { tiers: [
@@ -322,19 +326,19 @@ Object.assign(SIG, {
       }
     } },
   quinn: { tiers: [
-    ['Gem Sprouts', 'Each spike patch shoots three crystal shards as it sprouts.'],
-    ['Hedge Row', 'Every 3 seconds a row of four spike patches sprouts in front of her.'],
-    ['Diamond Bloom', 'Every 9 seconds a diamond flower blooms around her: six petals of spikes that hold foes in place, and a burst in the middle.']],
+    ['Gem Sprouts', 'Each crystal pillar shoots three shards as it rises.'],
+    ['Hedge Row', 'Every 3 seconds a row of four crystal pillars rises in front of her.'],
+    ['Diamond Bloom', 'Every 9 seconds a diamond flower blooms around her: six pillars that hold foes in place, then shatter together.']],
     mod(t, w, nw) {
-      for (const z of nw.zones) if (z.kind === 'spike' && !z.sub && bullets.length < 560)
-        for (let i = 0; i < 3; i++) sub(fireAt(i * TAU / 3 + Math.random(), 360, { x: z.x, y: z.y, r: 5, dmg: sdmg(w, 5, 2, 12), bounce: 1, life: 0.6, kind: 'shard', color: '#9ff3ff', hue: 180 + i * 30, knock: 20 }));
+      for (const z of nw.zones) if (z.kind === 'pillar' && !z.sub && bullets.length < 560)
+        for (let i = 0; i < 3; i++) sub(fireAt(i * TAU / 3 + Math.random(), 360, { x: z.x, y: z.y, r: 5, dmg: sdmg(w, 5, 2, 12) * QUINN_SPROUT, bounce: 1, life: 0.6, kind: 'shard', color: '#9ff3ff', hue: 180 + i * 30, knock: 20 }));
     },
     tick(t, w, dt) {
       if (t >= 2 && sigEvery(w, 'hrT', dt, 3)) { const f = facing();
-        for (let i = 0; i < 4; i++) zones.push(mkZone({ x: P.x + Math.cos(f) * (60 + i * 55), y: P.y + Math.sin(f) * (60 + i * 55), r: 36 * P.area, life: 1.4, tick: 0.3, dmg: sdmg(w, 7, 2, 16), kind: 'spike', color: '#9fd4ff', sub: true })); }
+        for (let i = 0; i < 4; i++) spikePillar(P.x + Math.cos(f) * (60 + i * 55), P.y + Math.sin(f) * (60 + i * 55), w, { sub: true, dmg: sdmg(w, 7, 2, 16) * QUINN_ROW, shardMul: QUINN_ROW }); }
       if (t >= 3 && sigEvery(w, 'dbT', dt, 9)) {
-        for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + realT; zones.push(mkZone({ x: P.x + Math.cos(a) * 85 * P.area, y: P.y + Math.sin(a) * 85 * P.area, r: 44 * P.area, life: 2.4, tick: 0.3, dmg: sdmg(w, 10, 3, 22), root: true, kind: 'spike', color: '#e6f6ff', sub: true })); }
-        explode(P.x, P.y, 90 * P.area, sdmg(w, 30, 6, 60), '#e6f6ff', 160);
+        const a0 = realT; for (let i = 0; i < 6; i++) { const a = a0 + i * TAU / 6;
+          spikePillar(P.x + Math.cos(a) * 85 * P.area, P.y + Math.sin(a) * 85 * P.area, w, { sub: true, snag: true, tick: 0.3, dmg: sdmg(w, 10, 3, 22) * QUINN_BLOOM }); }
       }
     } },
   pippa: { tiers: [
@@ -388,11 +392,12 @@ Object.assign(SIG, {
     } },
   rivet: { tiers: [
     ['Sparks Fly', 'Every second each saw throws a spark at a nearby foe.'],
-    ['Torque', 'Her saws spin 35% faster.'],
-    ['Full Throttle', 'Every 9 seconds, for 3 seconds, her saws fly out to a much wider orbit and spin twice as fast.']],
+    ['Torque', 'Her saws fly and return 35% faster.'],
+    ['Full Throttle', 'Every 9 seconds, for 3 seconds, her saws chain to 2 extra foes and return twice as fast.']],
     pre(t, w, dt) {
-      const ft = t >= 3 && sigTimed(w, 'ft', dt, 9, 3), a = P.area, spin = spinBy(w, (t >= 2 ? 1.35 : 1) * (ft ? 2 : 1)); if (ft) P.area *= 1.5;
-      return () => { P.area = a; spin(); };
+      const ft = t >= 3 && sigTimed(w, 'ft', dt, 9, 3);   // read by the saw (weapons3.js)
+      w.sgSpd = t >= 2 ? 1.35 : 1; w.sgChain = ft ? 2 : 0; w.sgBack = ft ? 2 : 1;
+      return () => {};
     },
     tick(t, w, dt) {
       if (!w.pts || !sigEvery(w, 'spT', dt, 1)) return;
