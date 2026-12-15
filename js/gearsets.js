@@ -6,6 +6,7 @@
 // extra[t-1]: extra projectiles or drones; aura[t-1]: bigger aura (generic weapons only).
 
 const onHitAdd = (b, fn) => { const p = b.onHit; b.onHit = p ? (x, e) => { p(x, e); fn(x, e); } : fn; };
+const WELL_SPARK = 0.28, WELL_SPARK_R = 30;   // Wishing Well sparks: share of the comet's hit, and radius
 const afterAdd = (s, fn) => { const p = s.after; s.after = p ? x => { p(x); fn(x); } : fn; };
 const fresh = a => a.filter(o => !o.sub);
 const gsEvery = (w, k, dt, sec) => { w[k] = (w[k] ?? sec * 0.5) - dt; if (w[k] <= 0) { w[k] = cdv(sec); return true; } return false; };
@@ -19,10 +20,11 @@ const GSET = {
       if (t >= 2) onHitAdd(b, (b, e) => { if (!e.dead || (b.gen || 0) >= 2 || bullets.length > 600) return; const n = nearest(e.x, e.y, 400, b.hit); if (!n) return;
         const s = subShot(Math.atan2(n.y - e.y, n.x - e.x), 560, { x: e.x, y: e.y, r: b.r, dmg: b.dmg, life: 0.9, kind: 'arrow', color: '#fff3b0', pierce: 1, knock: 40 }); s.gen = (b.gen || 0) + 1; s.hit.add(e); });
     } } },
-  vines: { name: 'Rosebriar', two: 'Every vine patch flings 4 thorns outward as it sprouts.', four: 'Vine patches are 30% bigger and last 50% longer.',
-    mod(t, w, nw) { for (const z of fresh(nw.zones)) if (z.kind === 'vine') {
+  vines: { name: 'Rosebriar', two: 'Every bramble lane flings 4 thorns outward along its length as it grows.', four: 'Bramble lanes are 30% wider and last 50% longer.',
+    mod(t, w, nw) { for (const z of fresh(nw.zones)) if (z.kind === 'lane' && !z.sub) {
       if (t >= 2) { z.r *= 1.3; z.life *= 1.5; z.max *= 1.5; }
-      for (let i = 0; i < 4; i++) subShot(i * TAU / 4 + Math.random(), 300, { x: z.x, y: z.y, r: 5, dmg: z.dmg * 1.4, pierce: 1, life: 0.6, kind: 'petal', color: '#7be08a', knock: 20, spin: 0 });
+      for (let i = 0; i < 4; i++) { const d = z.seg.len * (i + 1) / 5, a = z.seg.a + (i % 2 ? 1 : -1) * Math.PI / 2;
+        subShot(a, 300, { x: z.x + Math.cos(z.seg.a) * d, y: z.y + Math.sin(z.seg.a) * d, r: 5, dmg: z.dmg * 1.4, pierce: 1, life: 0.6, kind: 'petal', color: '#7be08a', knock: 20, spin: 0 }); }
     } } },
   grimoire: { name: 'Hexbound', two: 'Curse circles pull foes toward their centre.', four: 'Foes defeated inside a curse circle release a homing curse page.',
     mod(t, w, nw) { for (const z of fresh(nw.zones)) if (z.kind === 'curse') {
@@ -69,15 +71,13 @@ const GSET = {
   sakura: { name: 'Hanami', two: 'Petals pierce 3 more foes and spiral out wider.', four: 'Every 4th burst adds a full ring of 12 petals.',
     mod(t, w, nw) { const ps = fresh(nw.bullets).filter(b => b.kind === 'petal'); for (const b of ps) { b.pierce += 3; b.curl *= 0.6; }
       if (t >= 2 && ps.length && ++w.gsN % 4 === 0) { const p = ps[0]; for (let i = 0; i < 12; i++) subShot(i * TAU / 12, Math.hypot(p.vx, p.vy) / P.projSpd, { r: p.r, dmg: p.dmg, pierce: p.pierce, life: p.life, kind: 'petal', color: '#ffd6ec', curl: p.curl, knock: 20, spin: Math.random() * TAU }); } } },
-  comets: { name: 'Wishing Well', two: 'Each comet scatters three little sparks where it lands.', four: 'Comet craters leave a patch of stardust that keeps hurting foes.',
+  comets: { name: 'Wishing Well', two: 'Each comet scatters three little sparks where it lands.', four: 'Gravity wells pull 50% harder and last 50% longer.',
     mod(t, w, nw) { for (const s of fresh(nw.strikes)) afterAdd(s, s => {
-      for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + Math.random(), d = s.r * 1.1, tt = 0.25 + i * 0.05; strikes.push({ x: s.x + Math.cos(a) * d, y: s.y + Math.sin(a) * d, t: tt, max: tt, r: s.r * 0.4, dmg: s.dmg * 0.35, color: '#fff2a8', dead: false, sub: true, src: s.src }); }
-      if (t >= 2 && zones.length < 150) zones.push(mkZone({ x: s.x, y: s.y, r: s.r * 0.8, life: 2, tick: 0.4, dmg: s.dmg * 0.15, kind: 'stardust', color: '#ffe27a', sub: true, src: s.src }));
+      for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + Math.random(), d = 46, tt = 0.25 + i * 0.05; strikes.push({ x: s.x + Math.cos(a) * d, y: s.y + Math.sin(a) * d, t: tt, max: tt, r: WELL_SPARK_R * P.area, dmg: s.dmg * WELL_SPARK, color: '#fff2a8', dead: false, sub: true, src: s.src }); }
     }); } },
-  bell: { name: 'Carillon', two: 'Every chime also sends out 6 music notes.', four: 'The chime reaches 25% further and the notes home in.',
-    mod(t, w, nw) { if (!nw.fx.some(f => f.k === 'pulse')) return;
-      const dmg = wdmg(w, 5, 2, 15);
-      if (t >= 2) query(P.x, P.y, w.R * 1.25, (e, dx, dy) => { if (Math.hypot(dx, dy) > w.R + e.r) hit(e, wdmg(w, 5, 2.5, 16), P.x, P.y, 70); });
+  bell: { name: 'Carillon', two: 'On the wave beat the bell also sends out 6 music notes.', four: 'The arcs reach 25% further and the notes home in.',
+    mod(t, w, nw) { if (!nw.fx.some(f => f.k === 'arc' && f.wave)) return;
+      const dmg = wdmg(w, 5, 2, 15) * BELL_NOTE[t - 1];
       for (let i = 0; i < 6; i++) subShot(i * TAU / 6 + realT, 260, { r: 7, dmg, pierce: 1, life: 1, homing: t >= 2 ? 4 : 0, kind: 'note', color: pick(['#ffe27a', '#ff9ac8', '#9fd4ff']), knock: 30 }); } },
   prism: { name: 'Refraction', two: 'Each beam forks into two side beams.', four: 'Beams freeze foes in place for a moment.',
     mod(t, w, nw) { for (const bm of fresh(nw.beams)) {
@@ -89,9 +89,7 @@ const GSET = {
       afterAdd(s, s => { for (let i = 0; i < 5; i++) subShot(i * TAU / 5 + Math.random(), 380, { x: s.x, y: s.y, r: 5, dmg: s.dmg * 0.35, bounce: t >= 2 ? 3 : 1, life: 0.7, kind: 'shard', color: '#c79bff', hue: 270 + i * 12, knock: 20, src: s.src }); }); } } },
   echo: { name: 'Resonance', two: 'Every wave rings twice: an echo follows close behind.', four: 'Waves slow every foe they touch.',
     mod(t, w, nw) { for (const r of fresh(nw.rings)) { if (t >= 2) r.slow = true; rings.push(Object.assign({}, r, { r: r.r - 90, hit: new Set(), sub: true })); } } },
-  spikes: { name: 'Geode Heart', two: 'Spike patches creep toward the nearest foe.', four: 'Spike patches shatter in a crystal burst when they end.',
-    mod(t, w, nw) { for (const z of fresh(nw.zones)) if (z.kind === 'spike') { z.seek = 70;
-      if (t >= 2) { const p0 = z.onEnd; z.onEnd = z => { if (p0) p0(z); explode(z.x, z.y, z.r * 1.3, z.dmg * 2.5, '#9fd4ff', 60); }; } } } },
+  spikes: { name: 'Geode Heart', two: 'Pillars rise 40 px ahead of a foe, right in its path.', four: 'Every shard splits once into two, and shards hit harder.' },   // read by the weapon itself (weapons3.js)
   cane: { name: 'Peppermint', two: 'Canes leave a trail of peppermint swirls that hurt foes.', four: 'Canes are 40% bigger and fly 25% further.',
     mod(t, w, nw) { for (const b of fresh(nw.bullets)) if (b.kind === 'cane') {
       if (t >= 2) { b.r *= 1.4; b.life *= 1.25; b.life0 = b.life; }
@@ -115,10 +113,8 @@ const GSET = {
     aura: [0, 0.15],
     tick(t, w, dt) { if (!w.R || !gsEvery(w, 'gsT', dt, 3)) return;
       query(P.x, P.y, w.R, e => { if (!e.boss) e.root = 1; }); fx.push({ k: 'pulse', x: P.x, y: P.y, r: w.R, t: 0, max: 0.4, color: '#fff2c8' }); } },
-  saw: { name: 'Buzzsaw', two: 'Every 2.5 seconds a saw flies off and ricochets between foes. Saws pop enemy shots heading your way (each every half second).', four: 'One more saw circles you. Saws pop shots faster and from further away.',
-    extra: [0, 1],
-    tick(t, w, dt) { if (!w.pts || !w.pts.length || !gsEvery(w, 'gsT', dt, 2.5)) return; const [x, y] = w.pts[0];
-      subShot(aimAt(x, y, 500), 420, { x, y, r: 12, dmg: wdmg(w, 10, 4, 28), bounce: 3, pierce: 2, life: 1.2, kind: 'saw', color: '#d9a35b', knock: 60 }); } },
+  saw: { name: 'Buzzsaw', two: 'Each saw chains on to one more foe before snapping back. Saws pop enemy shots heading your way (each every half second).', four: 'One more saw. Saws pop shots faster and from further away.',
+    extra: [0, 1] },   // the chain is read by the saw itself (weapons3.js); popping by orbPop (weapons.js)
   steam: { name: 'Pressure Valve', two: 'Steam lingers as a slowing mist.', four: 'One more steam burst every time.',
     extra: [0, 1],
     mod(t, w, nw) { for (const z of fresh(nw.zones)) { z.slow = true; z.life *= 1.6; z.max *= 1.6; } for (const r of fresh(nw.rings)) r.slow = true; } },

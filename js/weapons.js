@@ -63,6 +63,7 @@ defW('arrows', {
   }
 });
 
+// superseded by js/weapons3.js (Build 17)
 defW('vines', {
   name: 'Thorn Vines', g: '❦', color: '#7be08a', pas: 'rose',
   desc: 'Thorny vines burst up under foes and hold them in place.', up: 'More damage, bigger patches, more vines.',
@@ -287,6 +288,7 @@ defW('sakura', {
   }
 });
 
+// superseded by js/weapons3.js (Build 17)
 defW('comets', {
   name: 'Wishing Comets', g: '✦', color: '#ffd27a', pas: 'moon',
   desc: 'Wishing stars fall from the sky and burst on foes.', up: 'Bigger, stronger bursts; more comets.',
@@ -305,6 +307,7 @@ defW('comets', {
   }
 });
 
+// superseded by js/weapons3.js (Build 17)
 defW('bell', {
   name: 'Star Bell', g: '♪', color: '#fff0a0', pas: 'clover',
   desc: 'A chiming aura that hurts every foe close to you.', up: 'Wider aura and more damage.',

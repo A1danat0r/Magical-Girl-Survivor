@@ -82,9 +82,7 @@ genW('geode', { name: 'Geode Grenade', g: '⬢', color: '#c79bff', pas: 'hourgla
 genW('echo', { name: 'Echo Chime', g: '◎', color: '#9fd4ff', pas: 'spring', desc: 'A ringing wave rolls out from you.', up: 'Wider, stronger waves.',
   evo: 'Crystal Chorus', evoDesc: 'Three huge waves ring out in quick succession.',
   B: { type: 'ring', cd: 2.4, dmg: 12, R: 180, sp: 420, color: '#9fd4ff' }, E: { type: 'ring', cd: 1.0, n: 3, dmg: 22, R: 320, sp: 520, color: '#e6f6ff' } });
-genW('spikes', { name: 'Crystal Spikes', g: '▲', color: '#9fd4ff', pas: 'foxtail', desc: 'Crystal spikes erupt under foes.', up: 'More damage and more spikes.',
-  evo: 'Diamond Garden', evoDesc: 'A ring of diamond spikes keeps erupting all around you.',
-  B: { type: 'zone', cd: 2.0, dmg: 9, r: 38, life: 1.2, tick: 0.3, kind: 'spike', color: '#9fd4ff' }, E: { type: 'zone', cd: 1.2, n: 6, dmg: 18, r: 50, life: 1.5, tick: 0.25, kind: 'spike', color: '#e6f6ff', ringAround: true } });
+defW('spikes', { name: 'Crystal Spikes' });   // placeholder that keeps the weapon's place in the list; Build 17 defines it in weapons3.js
 genW('cane', { name: 'Candy Cane Boomerang', g: 'ʃ', color: '#ff5f7a', pas: 'sugar', desc: 'A spinning candy cane that flies out and comes back.', up: 'More damage; an extra cane at 3 and 5.',
   evo: 'Peppermint Tornado', evoDesc: 'Four giant canes whirl out in every direction and back.',
   B: { type: 'boomer', cd: 1.5, dmg: 14, sp: 380, r: 10, life: 1.4, kind: 'cane', color: '#ff5f7a' }, E: { type: 'boomer', cd: 0.9, n: 4, aim: 'radial', dmg: 26, sp: 420, r: 16, life: 1.6, kind: 'cane', color: '#ff5f7a' } });
@@ -100,9 +98,7 @@ genW('sprinkle', { name: 'Sprinkle Rain', g: '⁂', color: '#9ff3e0', pas: 'suga
 genW('watch', { name: 'Pocket Watch', g: '◷', color: '#ffd27a', pas: 'lantern', desc: 'Slows time for foes close to you.', up: 'Wider field and more damage.',
   evo: 'Eternal Second', evoDesc: 'A vast clock face that freezes foes in place.',
   B: { type: 'aura', R: 90, tick: 0.5, dmg: 4, slow: true, kind: 'clock', color: '#ffd27a' }, E: { type: 'aura', R: 220, tick: 0.4, dmg: 12, root: true, kind: 'clock', color: '#fff2c8' } });
-genW('saw', { name: 'Cog Saw', g: '✹', color: '#d9a35b', pas: 'spring', desc: 'A buzzing cog saw circles you.', up: 'More damage; an extra saw at 3 and 5.',
-  evo: 'Grinder Galaxy', evoDesc: 'Five golden saws spin in a wide, fast orbit and grind up enemy shots they touch (not mines or big orbs).',
-  B: { type: 'orbit', n: 1, R: 95, spd: 3, dmg: 12, size: 14, color: '#d9a35b' }, E: { type: 'orbit', n: 5, R: 130, spd: 4, dmg: 24, size: 18, color: '#ffd27a' } });
+defW('saw', { name: 'Cog Saw' });   // placeholder that keeps the weapon's place in the list; Build 17 defines it in weapons3.js
 genW('steam', { name: 'Steam Vent', g: '≋', color: '#e6e6f0', pas: 'lantern', desc: 'Bursts of steam blast out in front of you.', up: 'Longer, stronger bursts.',
   evo: 'Boiler Burst', evoDesc: 'Scalding rings of steam roll out all around you.',
   B: { type: 'zone', cd: 1.8, n: 2, dmg: 10, r: 40, life: 0.8, tick: 0.2, kind: 'steam', color: '#e6e6f0', line: true }, E: { type: 'ring', cd: 0.8, n: 2, dmg: 24, R: 260, sp: 480, color: '#ffffff' } });
@@ -124,7 +120,7 @@ genW('moonblade', { name: 'Moon Blade', g: '☽', color: '#fff2c8', pas: 'blosso
 
 // Fusions: two specific evolved weapons merge into one, freeing a slot.
 const FUSIONS = [
-  { id: 'starfall', a: 'arrows', b: 'comets', name: 'Starfall Requiem', g: '✶', color: '#bfe3ff', desc: 'Supernova beams and a meteor storm at once, stronger than both.' },
+  { id: 'starfall', a: 'arrows', b: 'comets', name: 'Starfall Requiem', g: '✶', color: '#bfe3ff', desc: 'Supernova beams and wishing stars with their gravity wells, stronger than both.' },
   { id: 'starquake', a: 'hammer', b: 'bubbles', name: 'Starquake Fortress', g: '✪', color: '#ffe27a', desc: 'A pearl fortress that answers every slam with a quake.' },
   { id: 'tempest', a: 'ribbons', b: 'sakura', name: 'Spring Tempest', g: '❀', color: '#ffb3d9', desc: 'Rainbow ribbons and a petal blizzard in one whirlwind.' },
   { id: 'nightgarden', a: 'grimoire', b: 'vines', name: 'Eternal Night Garden', g: '✠', color: '#b46bff', desc: 'An eclipse that never fades over a garden of thorns.' },

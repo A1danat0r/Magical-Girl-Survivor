@@ -8,6 +8,7 @@
 //   bossLasers(pg) each boss with a laser attack alone for 90 s on its stage: when its attacks and lasers start.
 //   runs(browser) three 10-minute Night 1 runs per stage, starting girl, fresh save, the first card at every level-up,
 //                 steered by a simple dodging bot and kept alive, recording damage taken, foes alive and evolutions.
+//   field(pg, spec, secs) / fieldTable(pg)  Build 17 field scenario: weapons in a moving crowd (see field below).
 // Every simulation steps the game at 30 frames a second (the same 1/30 s step the tests use).
 
 async function weapons(pg) {
@@ -139,4 +140,54 @@ async function runs(browser, url, devices, nStages, nRuns = 3) {
   return res;   // res[stage] = one result per run
 }
 
-module.exports = { weapons, laserFoes, bossLasers, runs };
+// Field scenario (Build 17): a fairer strength measure for weapons that hit one foe, push, pull or aim. A stream of
+// Clockwork Tower foes (mice, moths, cuckoos, sentries; health x20 so they last) walks in from the screen edge every
+// 2 s, up to 40 alive, while she moves in a slow circle (radius 160 px, 40% of her speed). Every player bonus is
+// neutral and the random numbers are seeded, so before/after figures compare like with like. 60 s per form.
+//   spec = { id, lvl, evo, set: 0|1|2 (gear-set tier for that weapon), girl: id, sig: 0-3 (her star tier) }
+async function field(pg, spec, secs = 60) {
+  await pg.reload(); await pg.waitForLoadState('load'); await pg.waitForTimeout(700);   // a fresh page each time: nothing carries over between runs
+  return pg.evaluate(({ spec, secs }) => {
+    let seed = 1234567; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const realRandom = Math.random, realOpen = openLevel, realMuted = Snd.muted; Math.random = rnd; realT = 0;
+    Snd.muted = true;   // sound is throttled by the audio clock and draws Math.random only when it plays: the one wall-clock input to a run
+    openLevel = () => { pending = 0; };   // no level-up cards: a pick would add weapons and passives and change what is measured
+    try {
+      selStage = 0; selNight = 1; charIdx = Math.max(0, CHARS.findIndex(c => c.id === (spec.girl || 'stella'))); window.__god = 1; startGame(); RUN.spawnMul = 0; pending = 0;
+      P.bCd = 1; P.bArea = 0; P.bDmg = 0; P.bonusDmg = 1; P.bSpd = 0; P.crit = 0; P.moonlit = 0; P.trans = 0; P.meter = 0; P.vulnSlow = 0; P.gmul = {};
+      Object.assign(P.meta, { cd: 0, area: 0, dmg: 0 }); P.pas = {}; recalc(); P.projSpd = 1; P.dur = 1; P.knockMul = 1;
+      P.gset = spec.set ? { [spec.id]: spec.set } : {}; if (spec.set === 2) P.gmul = { [spec.id]: 1.15 };
+      P.sigT = spec.sig || 0; if (spec.sig) { const S = SIG[P.ch.id]; if (S && S.start) S.start(spec.sig); }
+      const id = spec.id, fu = id.startsWith('fusion_') && FUSIONS.find(x => 'fusion_' + x.id === id);
+      P.weapons = [fu ? { id, lvl: MAX_WLVL, evo: true, fused: true, parts: [fu.a, fu.b].map(q => ({ id: q, lvl: MAX_WLVL, evo: true, cd: 0, t0: 0 })), cd: 0, t0: 0 } : { id, lvl: spec.lvl, evo: !!spec.evo, cd: 0, t0: 0 }];
+      if (fu) P.fusionIds = [fu.id];
+      enemies.length = 0; ebullets.length = 0; RUN.cleared = 0; P.dmgBy = {};
+      const pool = [['mouse', 5], ['moth', 3], ['cuckoo', 2], ['sentry', 1]], tot = 11;
+      const pickType = () => { let r = rnd() * tot; for (const [t, w] of pool) { if ((r -= w) < 0) return t; } return 'mouse'; };
+      const R = 160, sp = (P.spd || 150) * 0.4, om = sp / R; let ang = 0;
+      joy.on = false;
+      for (let f = 0; f < secs * 30; f++) {
+        if (state !== 'play') { if (state === 'level') { cardsReadyAt = 0; choose(0); } else if (state === 'chest') closeChest(); else if (state === 'evolve') { updateEvolve(1 / 30); continue; } else if (typeof resumePlay === 'function') resumePlay(); }
+        if (f % 60 === 0) for (let k = 0; k < 4 && enemies.filter(e => !e.dead).length < 40; k++) {
+          const a = rnd() * Math.PI * 2, e = spawn(pickType(), P.x + Math.cos(a) * 430, P.y + Math.sin(a) * 430); e.hp = e.max = e.hp * 20; }
+        ang += om / 30; P.x = Math.cos(ang) * R; P.y = Math.sin(ang) * R; P.fx = -Math.sin(ang); P.fy = Math.cos(ang);
+        pending = 0; update(1 / 30); P.hp = P.maxHp; P.moonlit = 0; P.trans = 0; P.meter = 0;
+      }
+      const dmg = Object.entries(P.dmgBy).filter(([k]) => k === id || (fu && (k === fu.a || k === fu.b))).reduce((a, [, v]) => a + v, 0);
+      return { id, lvl: spec.lvl, evo: !!spec.evo, set: spec.set || 0, girl: spec.girl || null, sig: spec.sig || 0, dmg: Math.round(dmg), dps: Math.round(dmg / secs * 10) / 10, cleared: RUN.cleared || 0 };
+    } finally { Math.random = realRandom; openLevel = realOpen; Snd.muted = realMuted; }
+  }, { spec, secs });
+}
+const FIELD_IDS = ['saw', 'bell', 'comets', 'spikes', 'vines', 'lanternlight'];
+const FIELD_GIRLS = { saw: 'rivet', bell: 'noelle', comets: 'lumi', spikes: 'quinn', vines: 'ivy' };
+// The whole field table: every changed weapon at levels 1/3/5 and evolved, both fusions, set tiers and star tiers.
+async function fieldTable(pg, secs = 60, only = null) {
+  const out = [], want = id => !only || only.includes(id);
+  for (const id of FIELD_IDS.filter(want)) for (const [lvl, evo] of [[1, 0], [3, 0], [5, 0], [5, 1]]) out.push(await field(pg, { id, lvl, evo }, secs));
+  for (const id of ['fusion_starfall', 'fusion_nightgarden'].filter(want)) out.push(await field(pg, { id, lvl: 5, evo: 1 }, secs));
+  for (const id of Object.keys(FIELD_GIRLS).filter(want)) for (const set of [1, 2]) out.push(await field(pg, { id, lvl: 5, evo: 0, set }, secs));
+  for (const [id, girl] of Object.entries(FIELD_GIRLS).filter(([id]) => want(id))) for (const sig of [0, 1, 2, 3]) out.push(await field(pg, { id, lvl: 5, evo: 0, girl, sig }, secs));
+  return out;
+}
+
+module.exports = { weapons, laserFoes, bossLasers, runs, field, fieldTable };

@@ -26,6 +26,7 @@ Chromium needs libnspr4, libnss3 and libasound, which are not installed system-w
 - `build15-ui.js` — Build 15: the first wish (one full girl guaranteed, rerolls, the lock, nothing saved before Keep, no pity or mission progress), no starting gear, the title bar with the back button staying on screen on every menu screen, folds and tabs.
 - `build15-popping.js` — Build 15: the stage difficulty curve (Stage 10 = the old Stage 5), Streamer and Buzzsaw gear popping shots before evolution, Soda Pop bubbles soaking shots, mines and big orbs immune, and how much a Shrine-style lantern swarm is thinned (printed as INFO).
 - `build16.js` — Build 16: eight gear slots, gear per girl (one girl per piece) and the save upgrade, the new stats and specials, set combinations, the eight-slot gear screen, late-run laser foes (one per stage, each with its own drawing, from 6:00 only), boss lasers, and laser warnings drawn above weapon effects.
+- `build17.js` — Build 17: the weapon identity pass. Cog Saw hunting and leg limits, Star Bell rhythm and facing, comet strikes and gravity wells, Crystal Spikes pillars and shards, Thorn Vines lanes and snag limits, matching sets, star upgrades and fusions, plus the shot-clearing and effect-count caps.
 - `seed.js` — helper: older suites seed a save that is past the first wish, since a fresh save now opens it.
 
 Simulated-phone results are not real-device verification.

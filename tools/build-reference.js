@@ -37,7 +37,7 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
   // Boss laser cycles from the code: each pattern's pause (PAT_CD, default 2.4 s) divided by the boss's tempo.
   const BL = await pg.evaluate(() => Object.fromEntries(Object.keys(LASER_REWORK).map(id => { const t = BOSS_TEMPO[id] || 1, pat = ETYPES[id].pat;
     const q = pat.map(p => [p, (PAT_CD[patInfo(p).k] || 2.4) / t]); return [id, { tempo: t, pat: q, cycle: q.reduce((a, x) => a + x[1], 0) }]; })));
-  const M = process.env.SKIP_SIMS ? null : { weapons: await SIMS.weapons(pg), foes: await SIMS.laserFoes(pg), bosses: await SIMS.bossLasers(pg),
+  const M = process.env.SKIP_SIMS ? null : { weapons: await SIMS.weapons(pg), foes: await SIMS.laserFoes(pg), bosses: await SIMS.bossLasers(pg), field: await SIMS.fieldTable(pg, 60),
     runs: await SIMS.runs(b, 'file://' + path.join(ROOT, 'index.html'), devices, D.STAGES.length) };
   if (M) for (const rs of M.runs) for (const r of rs) errs.push(...r.errs);
   await b.close();
@@ -70,7 +70,7 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
     ['What this is', 'A reference log of the game generated from its code: enemies, bosses, stages and scaling, girls, weapons, charms, gear and sets, and the main progression and combat rules.'],
     ['Game build', D.BUILD],
     ['Source', `Repository branch "${SRC.branch}", based on commit ${SRC.commit}, with ${SRC.dirty} uncommitted changed or new files${SRC.dirty ? ' (this build is not committed yet)' : ''}. Game-file fingerprint ${SRC.hash}.`],
-    ['Measured tabs', M ? 'Weapon stats, the laser columns of Foes, Boss laser timings and Night 1 runs are measured in simulated play (see each tab\'s note); the numbers move a little from one generation to the next.' : 'Left out of this copy (SKIP_SIMS).'],
+    ['Measured tabs', M ? 'Weapon stats, Weapon field, the laser columns of Foes, Boss laser timings and Night 1 runs are measured in simulated play (see each tab\'s note); the numbers move a little from one generation to the next.' : 'Left out of this copy (SKIP_SIMS).'],
     ['Generated', new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC'],
     ['How numbers were taken', 'Read from the game\'s data tables while it runs (ETYPES, STAGES, BOSS_POOLS, CHARS, SIG, WEAPONS, FUSIONS, PASSIVES, GSET, gear, wish, garden and mission tables). Attack timings, telegraphs and rules that exist only as code were copied by hand from the named source file and line logic.'],
     ['Units', 'Distance in game pixels (her body radius is 14; the screen is roughly 400-450 px wide on a phone). Speed in pixels per second. Time in seconds. Touch damage is per second of contact; shot damage is per hit.'],
@@ -223,6 +223,10 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
     const wsRows = M.weapons.map(w => [w.name, w.id, w.form, w.top.length ? w.top[0][0] : '', w.top.slice(1).filter(([v]) => v > 0).map(([v, n]) => v + ' (' + n + ' hits)').join(', '), cdTxt(w), w.orbit || (w.auraR ? 1 : w.count || ''), size(w), pierce(w), r1(w.dps), w.hits]);
     sheet('Weapon stats', [['Weapon', 22], ['id', 14], ['Form', 9], ['Damage per hit (main)', 9], ['Other hits (value, count in 20 s)', 26], ['Cooldown (s)', 14], ['Projectiles per volley', 9], ['Area / size (px)', 34], ['Pierce', 14], ['Estimated damage per second', 11, '#,##0.0'], ['Hits in 20 s', 8]], wsRows,
       { note: 'Measured by running each weapon alone in the game for 20 s with every player bonus switched off (no charms, girl bonus, gear, crits, Moonlight or transformation) against 30 still, unkillable test targets in rings 70-320 px around her. Damage per second depends on that layout (more foes in reach = more damage), so compare weapons with each other rather than reading it as a promise. Cooldown = median time between volleys; fusions are measured with both evolved parts (fusions deal 1.5× and add a 230 px burst every 4 s).' });
+
+    const fieldRows = M.field.map(f => [D.WEAPONS[f.id] ? D.WEAPONS[f.id].name : f.id, f.id, f.set ? 'Level 5, set tier ' + f.set : f.girl ? 'Level 5, ' + (D.CHARS.find(c => c.id === f.girl) || { name: f.girl }).name + ' ' + (f.sig ? f.sig + ' stars' : 'no stars') : f.evo ? (f.id.startsWith('fusion_') ? 'Fused' : 'Evolved') : 'Level ' + f.lvl, f.dmg, f.dps, f.cleared]);
+    sheet('Weapon field', [['Weapon', 22], ['id', 18], ['Form', 28], ['Damage in 60 s', 14], ['Damage per second', 14], ['Enemy shots cleared', 14]], fieldRows,
+      { note: 'Measured by running each weapon alone for 60 s in a crowd: Stage 3 (Clockwork Tower) Night 1 foes spawned at the screen edge every 2 s (up to 40 alive, health ×20 so they survive to be measured), the girl (Stella, except in the star rows) walking a 160 px circle at 40% of her speed, every player bonus switched off, no level-ups, the same random seed for every row. Set rows add that gear set tier; star rows use that girl with her signature at that star tier. Same scenario as tools/run-field.js; tests/weapon-baseline.json holds the figures from before the Build 17 weapon changes.' });
 
     const R = M.runs, avg = a => a.reduce((x, y) => x + y, 0) / a.length, mins = [...Array(10).keys()];
     const runRows = [];

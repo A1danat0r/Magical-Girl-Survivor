@@ -38,9 +38,19 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('each orb clears at most one shot per half second', r.after05s >= 1 && r.after05s <= 4 && r.after3s > r.after05s && r.after3s < 40, r);
   r = await clearTest("P.weapons.push({ id: 'ribbons', lvl: 5, cd: 0, t0: T })", 82, 4);
   ok('un-evolved Orbital Ribbons do not clear shots', r.shots.startsWith('0/'), r);
-  r = await clearTest("P.weapons.push({ id: 'saw', lvl: 5, evo: true, cd: 0, t0: T })", 130, 4);
-  ok('Grinder Galaxy clears ordinary shots, not mines or big orbs', r.shots === '12/12' && r.mines === 0 && r.orbs === 0, r);
-  r = await clearTest("P.weapons.push({ id: 'saw', lvl: 5, cd: 0, t0: T })", 95, 4);
+  // Build 17: the saw hunts along a lane toward a foe, so the shots are parked on that lane, heading at her.
+  const sawLane = setup => pg.evaluate(setup => {
+    selStage = 0; selNight = 1; charIdx = 0; window.__god = 1; startGame(); RUN.spawnMul = 0; pending = 0; P.weapons = []; eval(setup);
+    const foe = spawn('slime', P.x + 300, P.y); foe.hp = foe.max = 1e9; foe.spd = 0;
+    const mk = (x, kind) => { const b = { x: P.x + x, y: P.y, vx: kind === 'mine' ? 0 : -1, vy: 0, r: 8, dmg: 1, life: 99, color: '#ffffff', dead: false, tag: kind };
+      if (kind === 'mine') b.drag = 2.6; if (kind === 'orb') { b.r = 15; b.split = 99; } ebullets.push(b); return b; };
+    const shots = []; for (let i = 0; i < 12; i++) shots.push(mk(60 + i * 15, 'shot')); for (let i = 0; i < 6; i++) { shots.push(mk(65 + i * 30, 'mine')); shots.push(mk(70 + i * 30, 'orb')); }
+    for (let i = 0; i < 150; i++) { pending = 0; if (__sg.state !== 'play') __sg.step(1); __sg.step(1); }
+    const dead = k => shots.filter(s => s.tag === k && s.dead).length; const res = { shots: dead('shot') + '/12', mines: dead('mine'), orbs: dead('orb') }; state = 'menu'; return res;
+  }, setup);
+  r = await sawLane("P.weapons.push({ id: 'saw', lvl: 5, evo: true, cd: 0, t0: T })");
+  ok('Grinder Galaxy clears ordinary shots on its lane, not mines or big orbs', r.shots === '12/12' && r.mines === 0 && r.orbs === 0, r);
+  r = await sawLane("P.weapons.push({ id: 'saw', lvl: 5, cd: 0, t0: T })");
   ok('un-evolved Cog Saw does not clear shots', r.shots.startsWith('0/'), r);
   r = await clearTest("P.weapons.push({ id: 'fusion_tempest', lvl: 5, evo: true, fused: true, cd: 0, t0: T, parts: [{ id: 'ribbons', lvl: 5, evo: true, cd: 0, t0: T }, { id: 'sakura', lvl: 5, evo: true, cd: 0, t0: T }] })", 86, 4);
   ok('Spring Tempest keeps the ribbons\' clearing', r.shots === '12/12' && r.mines === 0, r);
