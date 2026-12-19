@@ -76,6 +76,16 @@ const ICONS = (() => {
       <rect x="22" y="52" width="20" height="5" rx="2" fill="#5a3a20" ${st(1.6)}/><path d="M32 57v6" stroke="#e05a5a" stroke-width="3"/>`,
     moonblade: (c) => `<path d="M4 50c6-6 10-6 14 0s10 6 14 0 10-6 14 0 10 6 14 0" fill="none" stroke="#7fb8ff" stroke-width="4" stroke-linecap="round"/><path d="M4 58c6-5 10-5 14 0s10 5 14 0 10-5 14 0 10 5 14 0" fill="none" stroke="#7fb8ff" stroke-width="3" stroke-linecap="round" opacity=".6"/>
       <path d="M40 6a20 20 0 1 0 6 36A16 16 0 1 1 40 6z" fill="${c}" ${st()}/>${shine(48, 14, .8)}`,
+    // Build 18: the three new girls' sets.
+    threads: (c) => `<path d="M10 10h44" stroke="#8a5a3a" stroke-width="5" stroke-linecap="round"/><path d="M32 4v14" stroke="#8a5a3a" stroke-width="5" stroke-linecap="round"/>
+      <path d="M12 10L20 44M52 10L44 44M32 18L32 34" stroke="#fff" stroke-width="1.6" opacity=".85"/><path d="M20 44C26 36 38 36 44 44" fill="none" stroke="${c}" stroke-width="3"/>
+      <circle cx="20" cy="48" r="7" fill="${c}" ${st()}/><circle cx="44" cy="48" r="7" fill="${c}" ${st()}/><circle cx="32" cy="38" r="5" fill="#ffd27a"/>`,
+    honey: (c) => { const hx = (x, y, r) => { let p = ''; for (let i = 0; i < 6; i++) { const a = (i * 60 + 30) * Math.PI / 180; p += (i ? 'L' : 'M') + (x + Math.cos(a) * r).toFixed(1) + ' ' + (y + Math.sin(a) * r).toFixed(1); } return p + 'Z'; };
+      return `<path d="${hx(22, 22, 12)}" fill="${c}" ${st()}/><path d="${hx(42, 22, 12)}" fill="${c}" ${st()}/><path d="${hx(32, 40, 12)}" fill="${c}" ${st()}/>
+      <path d="M30 52c0 6 4 8 4 8s4-2 4-8" fill="#ffb32a"/><ellipse cx="44" cy="44" rx="7" ry="5" fill="#ffcf4a"/><path d="M42 39v10M46 39v10" stroke="${O}" stroke-width="2"/>
+      <ellipse cx="41" cy="37" rx="4" ry="2.6" fill="#e6f6ff" opacity=".9"/><ellipse cx="48" cy="37" rx="4" ry="2.6" fill="#e6f6ff" opacity=".9"/>`; },
+    blocks: (c) => `<rect x="8" y="34" width="22" height="22" rx="3" fill="#ff7a9c" ${st()}/><rect x="34" y="34" width="22" height="22" rx="3" fill="${c}" ${st()}/>
+      <rect x="21" y="8" width="22" height="22" rx="3" fill="#ffd27a" ${st()}/><path d="M28 14h8M32 14v12M15 40l4 10 4-10M41 40h8v6h-8v6h8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
   };
   function emblem(set, size = 64) {
     const c = (WEAPONS[set] && WEAPONS[set].color) || '#fff';

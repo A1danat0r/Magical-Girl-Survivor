@@ -10,7 +10,7 @@ CHARS.push(
   { id: 'mimi', name: 'Mimi', role: 'Pop idol', weapon: 'heart', bonus: 'Defeating foes sometimes heals 1 health', fin: 'Heartbeat Finale',
     hair: '#ff7ab8', hair2: '#e0559a', dress: '#ffffff', trim: '#ff4f8a', eye: '#ff4f8a', shoe: '#ff4f8a', style: 'heart', acc: 'idol',
     apply: p => { p.g2kill = e => { if (Math.random() < 0.08) heal(1); }; } },
-  { id: 'marina', name: 'Marina', role: 'Seaside dreamer', weapon: 'bubbles', bonus: 'Takes 6% less damage', fin: 'Pearl Tide Lullaby',
+  { id: 'marina', name: 'Marina', role: 'Seaside dreamer', weapon: 'bubbles', bonus: 'Takes 6% less damage', fin: 'Pearl Tide Splash',
     hair: '#7fc4e8', hair2: '#5a9cc8', dress: '#3a8fc0', trim: '#ffffff', eye: '#3fc8c0', shoe: '#f0d8b0', style: 'wavy', acc: 'shell',
     apply: p => { p.g2hurt = 0.94; } },
   { id: 'hana', name: 'Hana', role: 'Blossom swordmaiden', weapon: 'sakura', bonus: 'Attacks are 8% bigger', fin: 'Spring Gale Waltz',
@@ -25,7 +25,7 @@ CHARS.push(
   { id: 'opal', name: 'Opal', role: 'Cave explorer', weapon: 'geode', bonus: '+10% damage against armoured foes', fin: 'Motherlode',
     hair: '#8a5ad0', hair2: '#6a3ab0', dress: '#d0903a', trim: '#ffcf4a', eye: '#c79bff', shoe: '#5a3a22', style: 'bob', acc: 'hardhat',
     apply: p => { p.g2vs = e => e.armor ? 1.1 : 1; } },
-  { id: 'wren', name: 'Wren', role: 'Quiet songbird', weapon: 'echo', bonus: 'Attacks knock foes back further', fin: 'Resonant Hush',
+  { id: 'wren', name: 'Wren', role: 'Quiet songbird', weapon: 'echo', bonus: 'Attacks knock foes back further', fin: 'Resonant Chorus',
     hair: '#a07a5a', hair2: '#7a5a40', dress: '#9fd4ff', trim: '#ffffff', eye: '#5a8ac0', shoe: '#4a6a8a', style: 'feather', acc: 'chimes',
     apply: p => { p.g2post = p => { p.knockMul *= 1.25; }; } },
   { id: 'quinn', name: 'Quinn', role: 'Crystal gardener', weapon: 'spikes', bonus: 'Ground effects last 10% longer', fin: 'Diamond Bloom',
@@ -34,9 +34,9 @@ CHARS.push(
   { id: 'pippa', name: 'Pippa', role: 'Arcade kid', weapon: 'gumball', bonus: 'Shots have a small chance to fire twice', fin: 'Jackpot Barrage',
     hair: '#7ae0c8', hair2: '#4ac0a8', dress: '#ff5f7a', trim: '#ffe27a', eye: '#ff5f7a', shoe: '#3a3a5a', style: 'side', acc: 'cap',
     apply: p => { p.g2twice = 0.1; } },
-  { id: 'nimbus', name: 'Nimbus', role: 'Sleepy cloud', weapon: 'cotton', bonus: 'Foes near her move 8% slower', fin: 'Sweet Dreams Squall',
+  { id: 'nimbus', name: 'Nimbus', role: 'Sleepy cloud', weapon: 'cotton', bonus: 'Foes asleep near her sleep 20% longer', fin: 'Sweet Dreams Squall',
     hair: '#eef3ff', hair2: '#c8d4f4', dress: '#b8c4ff', trim: '#ffffff', eye: '#8a9ad8', shoe: '#8a9ad8', style: 'fluffy', acc: 'nightcap',
-    apply: p => { p.g2slow = 0.92; } },
+    apply: p => { p.g2sleep = ST.sleep.nearMul; } },   // read by addStatus (status.js)
   { id: 'sunny', name: 'Sunny', role: 'Ice-cream skater', weapon: 'sprinkle', bonus: 'Moves 8% faster', fin: 'Sundae Supreme',
     hair: '#ff7a7a', hair2: '#d85050', dress: '#7fd8ff', trim: '#ffffff', eye: '#ff6f8f', shoe: '#ff9ad5', style: 'buns2', acc: 'waitress',
     apply: p => { p.bSpd = 0.08; } },
@@ -96,23 +96,17 @@ for (const id in WEAPONS) {
 //  g2beam:   beam damage multiplier, applied once per beam
 //  g2kill(e): called when a foe is defeated
 //  g2hurt:   damage taken multiplier
-//  g2slow:   foes within 150 px move at this fraction of their speed
+//  g2sleep:  sleep lasts this much longer on foes near her (read by addStatus in status.js)
 //  g2post(P): runs after every stat recalculation (pickup range, knockback, effect duration)
 let g2Done = false;
 function g2Install() {
   if (g2Done) return; g2Done = true;
-  const _hit = hit, _kill = kill, _hurt = hurtMul, _recalc = recalc, _seg = segHit, _ue = updateEnemies;
+  const _hit = hit, _kill = kill, _hurt = hurtMul, _recalc = recalc, _seg = segHit;
   window.hit = function (e, d, ox, oy, f) { if (P.g2vs) d *= P.g2vs(e); return _hit(e, d, ox, oy, f); };
   window.kill = function (e) { _kill(e); if (P.g2kill) P.g2kill(e); };
   window.hurtMul = function () { return _hurt() * (P.g2hurt || 1); };
   window.recalc = function () { _recalc(); if (P.g2post) P.g2post(P); };
   window.segHit = function (bm) { if (P.g2beam && !bm.g2) { bm.g2 = true; bm.dmg *= P.g2beam; } return _seg(bm); };
-  window.updateEnemies = function (dt) {
-    if (!P.g2slow) return _ue(dt);
-    const near = [], R2 = 150 * 150;
-    for (const e of enemies) if (!e.dead && (e.x - P.x) ** 2 + (e.y - P.y) ** 2 < R2) { e.spd *= P.g2slow; near.push(e); }
-    try { _ue(dt); } finally { for (const e of near) e.spd /= P.g2slow; }
-  };
 }
 
 // ---------- Hair and accessories (drawGirl in draw.js calls these for the new styles and accessories) ----------

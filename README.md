@@ -24,6 +24,11 @@ New games start with Stella; the other nine join through Character Pod shards (1
 | Tinka | Clockwork inventor | Gear Drones | +10% damage |
 | Momo | Bubbly brawler | Magic Hammer | Moves 10% faster, +15 health |
 
+## Status effects (Build 18)
+Sixteen status effects, each owned by one girl's weapon: only that weapon, its gear set and her star upgrades apply it. Burn (Yuzu), Hex (Noctia), Bleed (Hana), Shock (Tinka), Cracked (Opal), Soaked (Marina), Chill (Noelle, the only slow), Sleep (Nimbus), Charm (Mimi), Stun (Momo), Snag (Ivy), Stopped (Ada), Scalded (Kiki), Sealed (Shiori), Slippery (Sunny) and Glazed (Saffron). Each shows a small badge over the foe. Bosses and elites resist the control effects, and a control effect leaves 3 seconds of immunity when it ends.
+
+Build 18 also reworks fifteen weapons so each has one mechanic no other weapon has (for example Gumball Blaster's pinball bounces, Pocket Watch's rewind and Gear Drones' turrets), and adds three girls: Clementine (Marionette Threads), Saffron (Honey Hive) and Dottie (Toy Blocks), for 31 girls and 31 weapons.
+
 ## Weapons and evolutions
 Six weapon slots. A weapon at level 5 plus its charm offers an evolution card on the next level-up.
 
@@ -31,7 +36,7 @@ Six weapon slots. A weapon at level 5 plus its charm offers an evolution card on
 |---|---|---|
 | Starlight Arrows | Moonstone Amulet | Cosmic Supernova |
 | Thorn Vines | Rose Locket | World-Tree Bloom |
-| Curse Grimoire | Starlight Tiara | Midnight Requiem |
+| Curse Grimoire | Starlight Tiara | Requiem Chain |
 | Gear Drones | Mirror Compact | Clockwork Constellation |
 | Magic Hammer | Blossom Charm | Star Hammer |
 | Orbital Ribbons | Lucky Clover | Rainbow Cyclone |
@@ -53,6 +58,9 @@ Six weapon slots. A weapon at level 5 plus its charm offers an evolution card on
 - `js/stages.js` — the five stages, their enemies and bosses, Night twists and scaling
 - `js/weapons2.js` — the 16 expansion weapons, 6 new charms, 6 fusions and the 5 expansion girls
 - `js/weapons3.js` — Build 17: Cog Saw, Star Bell, Wishing Comets, Crystal Spikes and Thorn Vines redefined with a clearer identity each
+- `js/weapons4.js` — Build 18: fifteen reworked weapons, the status each owner's shots apply, and the three new girls' weapons
+- `js/status.js` — Build 18: the sixteen status effects, their rules and badges
+- `js/girls3.js` — Build 18: Clementine, Saffron and Dottie
 - `js/signature.js` — character stars and the 5/7/10-star signature weapon upgrades
 - `js/poses.js` — signature poses for the full-character reveal
 - `js/summon.js` — Wish Pods: odds, pity, pulls and the summon animation

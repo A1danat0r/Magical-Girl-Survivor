@@ -104,7 +104,7 @@ defW('grimoire', {
       const n = 1 + Math.floor((L - 1) / 2) + P.extra + (E ? 1 : 0);
       for (let i = 0; i < n; i++) {
         const [x, y] = enemyOrSpot(420);
-        zones.push(mkZone({ x, y, r: (E ? 90 : 62) * P.area * (1 + 0.06 * L), life: 2.6, tick: 0.45, dmg: E ? 22 : 7 + 3 * L, slow: true, kind: 'curse', color: '#b46bff' }));
+        zones.push(mkZone({ x, y, r: (E ? 90 : 62) * P.area * (1 + 0.06 * L), life: 2.6, tick: 0.45, dmg: E ? 22 : 7 + 3 * L, kind: 'curse', color: '#b46bff' }));
       }
       Snd.play('curse');
     }
@@ -161,9 +161,17 @@ defW('drones', {
   }
 });
 
+// Build 18: Momo's hammer Stuns on every third swing. Earthshaker 2-piece: before each swing the foes in front of her
+// (up to 1.6 times the swing's reach) are pulled together toward the point the hammer lands.
+const HAMMER_STUN = 3, EARTH_PULL = 1.6;
+function earthPull(a, R) {
+  const cx = P.x + Math.cos(a) * R * 0.6, cy = P.y + Math.sin(a) * R * 0.6;
+  query(P.x, P.y, R * EARTH_PULL, (e, dx, dy) => { if (e.boss || e.heavy) return; let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) > 1.25) return;
+    e.x += (cx - e.x) * 0.5; e.y += (cy - e.y) * 0.5; });
+}
 defW('hammer', {
   name: 'Magic Hammer', g: '✪', color: '#ffb347', pas: 'blossom',
-  desc: 'A huge hammer swing in front of her that knocks foes flying.', up: 'More damage, bigger swings, swings faster.',
+  desc: 'A huge hammer swing in front of her that knocks foes flying; every third swing Stuns.', up: 'More damage, bigger swings, swings faster.',
   evo: 'Star Hammer', evoDesc: 'A star-shaped hammer whose every slam sends a shockwave across the field.',
   update(w, dt) {
     const L = w.lvl, E = w.evo;
@@ -171,11 +179,13 @@ defW('hammer', {
     if (w.cd > 0) return;
     w.cd = cdv(E ? 1.1 : 1.45 - 0.08 * L);
     const R = (E ? 120 : 84) * P.area * (1 + 0.08 * L), dmg = E ? 44 : 16 + 6 * L, base = facing(), n = 1 + P.extra;
+    const stun = (w.hs = (w.hs || 0) + 1) % HAMMER_STUN === 0;   // Build 18: every third swing Stuns
     for (let i = 0; i < n; i++) {
       const a = base + i * TAU / n;
+      if (gsTier('hammer') >= 1) earthPull(a, R);
       query(P.x, P.y, R, (e, dx, dy) => {
         let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da));
-        if (Math.abs(da) < 1.25) hit(e, dmg, P.x, P.y, E ? 380 : 280);
+        if (Math.abs(da) < 1.25) { hit(e, dmg, P.x, P.y, E ? 380 : 280); if (stun) addStatus(e, 'stun', {}); }
       });
       fx.push({ k: 'swing', x: P.x, y: P.y, a, r: R, t: 0, max: 0.22, color: E ? '#ffe27a' : '#ffb347', star: E });
     }
@@ -252,8 +262,8 @@ defW('heart', {
 
 defW('bubbles', {
   name: 'Bubble Barrier', g: '○', color: '#9fd8ff', pas: 'rose',
-  desc: 'Bubbles drift out around you and pop on foes in a splash.', up: 'Bigger splashes, more damage, more bubbles.',
-  evo: 'Pearl Tide Dome', evoDesc: 'A shimmering pearl dome shoves foes away and softens every hit you take.',
+  desc: 'Bubbles drift out around you and pop on foes in a splash that Soaks them.', up: 'Bigger splashes, more damage, more bubbles.',
+  evo: 'Pearl Tide Dome', evoDesc: 'A shimmering pearl dome shoves foes away, Soaks them and softens every hit you take.',
   update(w, dt) {
     const L = w.lvl, E = w.evo;
     w.cd -= dt;
@@ -262,11 +272,11 @@ defW('bubbles', {
       const n = 2 + Math.floor(L / 2) + P.extra + (E ? 2 : 0), pr = (E ? 80 : 46) * P.area * (1 + 0.06 * L), pd = E ? 30 : 10 + 4 * L;
       for (let i = 0; i < n; i++) fireAt(Math.random() * TAU, rand(70, 120), {
         r: E ? 18 : 13, dmg: 0, life: 4, kind: 'bubble', color: '#bfe6ff', knock: 0, popOnHit: true, wob: Math.random() * TAU,
-        pop: b => { explode(b.x, b.y, pr, pd, '#bfe6ff', 120); } });
+        pop: b => { explode(b.x, b.y, pr, pd, '#bfe6ff', 120, e => addStatus(e, 'soaked', {})); } });   // Build 18: splashes Soak
     }
     if (E) {
       w.at = (w.at || 0) - dt;
-      if (w.at <= 0) { w.at = 0.25; query(P.x, P.y, 125 * P.area, e => hit(e, 12, P.x, P.y, e.boss ? 0 : 340)); }
+      if (w.at <= 0) { w.at = 0.25; query(P.x, P.y, 125 * P.area, e => { hit(e, 12, P.x, P.y, e.boss ? 0 : 340); addStatus(e, 'soaked', {}); }); }
     }
   },
   draw(w) { if (w.evo) drawDome(P.x, P.y, 125 * P.area); }

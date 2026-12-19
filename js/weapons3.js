@@ -10,7 +10,8 @@
 // A saw leg (outward, including chain turns, or the return) cuts at most SAW.legHits foes, then flies on without dealing
 // hits until the next leg. With that cap the per-hit damage that keeps today's measured strength in the field scenario
 // (a crowd of 40 foes) is the table below. SAW_SET multiplies it per Buzzsaw tier so the set keeps the old ricochet saw's share.
-const SAW_DMG = [0, 2.3, 3.3, 4, 3.9, 3.8], SAW_DMG_EVO = 3.9, SAW_SET = [1, 2.1, 1.7];
+const SAW_DMG = [0, 2.3, 3.3, 4, 6, 12], SAW_DMG_EVO = 13,   // Build 18: level 5 lifted toward the other weapons
+  SAW_SET = [1, 2.1, 1.7];
 const SAW = { range: 420, sp: 520, back: 760, turn: 260, chainR: 260, legHits: 4, slowT: 0.12, cd: 1.6 };
 // A full leg: every foe near the saw is marked as already hit, so the engine skips it (no damage, knockback, sound or chain).
 function sawIgnore(b, dt) { query(b.x + b.vx * dt * 1.5, b.y + b.vy * dt * 1.5, b.r + 50, e => b.hit.add(e)); }
@@ -63,7 +64,7 @@ defW('saw', {
     w.cd = (w.cd ?? 0) - dt; if (w.cd > 0 || bullets.length >= 600) return;
     let free = false; for (let i = 0; i < slots; i++) if (!live[i] || live[i].dead) { free = true; break; }
     if (!free) { w.cd = 0; return; }
-    const near = []; for (const e of enemies) if (!e.dead && (e.x - P.x) ** 2 + (e.y - P.y) ** 2 < SAW.range ** 2) near.push(e);
+    const near = []; for (const e of enemies) if (!e.dead && !e.fan && (e.x - P.x) ** 2 + (e.y - P.y) ** 2 < SAW.range ** 2) near.push(e);
     if (!near.length) { w.cd = 0; return; }   // nothing in range: wait, ready the moment a foe steps in
     near.sort((a, b) => (a.x - P.x) ** 2 + (a.y - P.y) ** 2 - (b.x - P.x) ** 2 - (b.y - P.y) ** 2);
     let k = 0, fired = false;
@@ -91,8 +92,8 @@ function arcHit(x, y, R, a, spread, dmg, knock) {
 }
 defW('bell', {
   name: 'Star Bell', g: '♪', color: '#fff0a0', pas: 'clover',
-  desc: 'A three-beat rhythm: two knockback arcs ahead of you, then a wave that pierces every foe it passes.', up: 'Wider arcs, a stronger wave and more damage.',
-  evo: 'Grand Carillon', evoDesc: 'Four beats, half-circle arcs, and a final beat that sends three waves (ahead and to both sides) which heal you.',
+  desc: 'A three-beat rhythm: two knockback arcs ahead of you, then a wave that pierces every foe it passes and Chills it.', up: 'Wider arcs, a stronger wave and more damage.',
+  evo: 'Grand Carillon', evoDesc: 'Four beats, half-circle arcs, and a final beat that sends three waves (ahead and to both sides) which heal you and add 2 Chill.',
   update(w, dt) {
     const L = w.lvl, E = w.evo, last = E ? 4 : 3;
     w.cd = (w.cd ?? 0) - dt;
@@ -105,7 +106,7 @@ defW('bell', {
     if (wave) {
       const ang = E ? [a, a + Math.PI / 2, a - Math.PI / 2] : [a];
       for (const t of ang) {
-        if (bullets.length < 600) fireAt(t, 420, { kind: 'wave', r: 20 * P.area, pierce: 999, life: 320 / 420, dmg: (E ? 22 + 4 * 5 : 10 + 4 * L) * (E ? BELL_EVO : BELL_K[L]), knock: 60, color: E ? '#ffe9a0' : '#fff6c0', a: t });
+        if (bullets.length < 600) fireAt(t, 420, { kind: 'wave', r: 20 * P.area, pierce: 999, life: 320 / 420, dmg: (E ? 22 + 4 * 5 : 10 + 4 * L) * (E ? BELL_EVO : BELL_K[L]), knock: 60, color: E ? '#ffe9a0' : '#fff6c0', a: t, chill: E ? 2 : 1 });   // Build 18: the wave Chills (KIND_HIT, weapons4.js)
         if (E) heal(0.6);
       }
       fx.push({ k: 'arc', n, wave: true, x: P.x, y: P.y, a, r: R * 0.5, spread: Math.PI * 2 / 3, t: 0, max: 0.3, color: E ? '#ffe9a0' : '#fff6c0' });
@@ -129,7 +130,7 @@ const COMET = { fall: 0.6, cd: 2.3, cdLvl: 0.15, evoCd: 1.2, hit: 40, hitLvl: 14
 function toughestInView(n, taken) {
   const [vw, vh] = viewHalf(), out = [];
   for (const e of enemies) {
-    if (e.dead || (taken && taken.has(e)) || Math.abs(e.x - P.x) > vw || Math.abs(e.y - P.y) > vh) continue;
+    if (e.dead || e.fan || (taken && taken.has(e)) || Math.abs(e.x - P.x) > vw || Math.abs(e.y - P.y) > vh) continue;
     const d = (e.x - P.x) ** 2 + (e.y - P.y) ** 2;
     if (out.length < n || e.hp > out[out.length - 1].e.hp || (e.hp === out[out.length - 1].e.hp && d < out[out.length - 1].d)) {
       out.push({ e, d }); out.sort((a, b) => b.e.hp - a.e.hp || a.d - b.d); if (out.length > n) out.pop();
@@ -173,7 +174,7 @@ defW('comets', {
 // that comes within 22 px of another live pillar of the garden ends it early, so clusters set each other off (once per pillar).
 // SPIKE_* scale the brief's numbers to keep today's measured strength in the field scenario. Caps: zones 150, bullets 600.
 const SPIKE = { cd: 2.0, evoCd: 1.2, life: 1.0, r: 22, rise: 10, riseLvl: 3, shard: 6, shardLvl: 2, n: 5, sp: 380, reach: 180, splitAt: 90, cluster: 60, chainR: 22 };
-const SPIKE_K = [1, 1.35, 1.8, 2.1, 1.9, 1.85], SPIKE_EVO_K = 0.5, SPIKE_SET_SHARD = [1, 1.12, 1.65], QUINN_SPROUT = 1, QUINN_ROW = 0.6, QUINN_BLOOM = 0.35;   // per-level scale for both hits; Garden scale; Geode Heart 4-piece shard scale; Quinn tiers
+const SPIKE_K = [1, 1.35, 1.8, 2.1, 1.9, 1.85], SPIKE_EVO_K = 1.15, SPIKE_SET_SHARD = [1, 1.12, 1.65], QUINN_SPROUT = 1, QUINN_ROW = 0.6, QUINN_BLOOM = 0.35;   // per-level scale for both hits; Garden scale; Geode Heart 4-piece shard scale; Quinn tiers
 function spikeShatter(z, n = SPIKE.n) {
   const a0 = Math.random() * TAU;
   for (let i = 0; i < n; i++) {
@@ -251,7 +252,7 @@ function vineBloomHeal(dt) {
   let healed = false;   // overlapping blooms heal once per tick, not twice
   for (const z of zones) if (z.bloom && !z.dead) {
     z.ht -= dt; if (z.ht > 0) continue;
-    let any = false; for (const e of enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= (z.r + e.r) ** 2) { any = true; break; }
+    let any = false; for (const e of enemies) if (!e.dead && !e.fan && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= (z.r + e.r) ** 2) { any = true; break; }
     if (any) { z.ht = VINE.bloomTick; if (!healed) heal(VINE.bloomHeal); healed = true; part(z.x, z.y, 0, -40, 0.5, 4, '#ffb3d9', 'star'); } else z.ht = 0;
   }
 }

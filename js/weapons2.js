@@ -20,8 +20,8 @@ function genUpdate(w, dt) {
     return;
   }
   if (p.type === 'aura') {
-    w.R = p.R * P.area * (w.evo ? 1 : 1 + 0.08 * (L - 1)) * (1 + gsAura(w.id)); w.cd = (w.cd || 0) - dt; if (w.cd > 0) return; w.cd = p.tick;
-    query(P.x, P.y, w.R, e => { hit(e, dmg, P.x, P.y, 0); if (p.slow) e.slow = 0.7; if (p.root) e.root = 0.4; });
+    w.R = p.R * P.area * (w.evo ? 1 : 1 + 0.08 * (L - 1)) * (1 + gsAura(w.id)); w.cd = (w.cd || 0) - dt; if (w.cd > 0) return; w.cd = p.tick * (w.evo ? 1 : 1 - (p.tickLvl || 0) * (L - 1));   // Build 18: no slows or roots
+    query(P.x, P.y, w.R, e => hit(e, dmg, P.x, P.y, 0));
     if (p.heal) heal(p.heal);
     return;
   }
@@ -51,7 +51,7 @@ function genUpdate(w, dt) {
         if (p.ringAround) { const a = i * TAU / n + realT; x = P.x + Math.cos(a) * 110 * P.area; y = P.y + Math.sin(a) * 110 * P.area; }
         else if (p.line) { const f = facing(); x = P.x + Math.cos(f) * (60 + i * 70); y = P.y + Math.sin(f) * (60 + i * 70); }
         else [x, y] = enemyOrSpot(380);
-        zones.push(mkZone({ x, y, r: p.r * P.area, life: p.life, tick: p.tick, dmg, slow: p.slow, root: p.root, kind: p.kind, color: p.color }));
+        zones.push(mkZone({ x, y, r: p.r * P.area, life: p.life, tick: p.tick, dmg, kind: p.kind, color: p.color }));
       }
       break;
   }
@@ -91,13 +91,13 @@ genW('gumball', { name: 'Gumball Blaster', g: '●', color: '#ff9ad5', pas: 'len
   B: { type: 'shot', cd: 0.7, n: 2, spread: 0.3, dmg: 6, sp: 420, r: 6, life: 1, kind: 'gum', color: '#ff9ad5' }, E: { type: 'shot', cd: 0.12, n: 2, spread: 0.25, dmg: 9, sp: 520, r: 7, life: 1.1, kind: 'gum', color: '#9ff3e0' } });
 genW('cotton', { name: 'Cotton Cloud', g: '☁', color: '#ffd6ec', pas: 'hourglass', desc: 'Sticky cotton-candy clouds slow and hurt foes.', up: 'Bigger, stronger clouds; more of them.',
   evo: 'Cotton Candy Storm', evoDesc: 'A huge candy storm follows you, slowing everything inside.',
-  B: { type: 'zone', cd: 2.6, dmg: 5, r: 60, life: 3, tick: 0.4, slow: true, kind: 'cloud', color: '#ffd6ec' }, E: { type: 'aura', R: 170, tick: 0.35, dmg: 12, slow: true, kind: 'cloud', color: '#ffd6ec' } });
+  B: { type: 'zone', cd: 2.6, dmg: 5, r: 60, life: 3, tick: 0.4, kind: 'cloud', color: '#ffd6ec' }, E: { type: 'aura', R: 170, tick: 0.35, dmg: 12, kind: 'cloud', color: '#ffd6ec' } });
 genW('sprinkle', { name: 'Sprinkle Rain', g: '⁂', color: '#9ff3e0', pas: 'sugar', desc: 'Showers of sprinkles fall on foes.', up: 'More sprinkles and more damage.',
   evo: 'Rainbow Sprinkle Shower', evoDesc: 'A constant rainbow downpour across the screen.',
   B: { type: 'strike', cd: 1.6, n: 3, dmg: 10, r: 30, t: 0.4, color: '#9ff3e0' }, E: { type: 'strike', cd: 0.1, dmg: 14, r: 36, t: 0.35, color: '#fff2a8' } });
 genW('watch', { name: 'Pocket Watch', g: '◷', color: '#ffd27a', pas: 'lantern', desc: 'Slows time for foes close to you.', up: 'Wider field and more damage.',
   evo: 'Eternal Second', evoDesc: 'A vast clock face that freezes foes in place.',
-  B: { type: 'aura', R: 90, tick: 0.5, dmg: 4, slow: true, kind: 'clock', color: '#ffd27a' }, E: { type: 'aura', R: 220, tick: 0.4, dmg: 12, root: true, kind: 'clock', color: '#fff2c8' } });
+  B: { type: 'aura', R: 90, tick: 0.5, dmg: 4, kind: 'clock', color: '#ffd27a' }, E: { type: 'aura', R: 220, tick: 0.4, dmg: 12, kind: 'clock', color: '#fff2c8' } });
 defW('saw', { name: 'Cog Saw' });   // placeholder that keeps the weapon's place in the list; Build 17 defines it in weapons3.js
 genW('steam', { name: 'Steam Vent', g: '≋', color: '#e6e6f0', pas: 'lantern', desc: 'Bursts of steam blast out in front of you.', up: 'Longer, stronger bursts.',
   evo: 'Boiler Burst', evoDesc: 'Scalding rings of steam roll out all around you.',
@@ -105,15 +105,15 @@ genW('steam', { name: 'Steam Vent', g: '≋', color: '#e6e6f0', pas: 'lantern', 
 genW('punch', { name: 'Spring Punch', g: '✊', color: '#ffb347', pas: 'foxtail', desc: 'A spring-loaded glove punches straight ahead.', up: 'More damage; extra punches at 3 and 5.',
   evo: 'Mega Spring Fist', evoDesc: 'Three giant fists that smash through everything.',
   B: { type: 'shot', aim: 'facing', cd: 1.2, dmg: 22, sp: 520, r: 14, life: 0.5, pierce: 3, knock: 400, kind: 'punch', color: '#ffb347' }, E: { type: 'shot', aim: 'facing', cd: 0.6, n: 3, spread: 0.5, dmg: 40, sp: 560, r: 22, life: 0.7, pierce: 99, knock: 600, kind: 'punch', color: '#ffd27a' } });
-genW('foxfire', { name: 'Fox Fire', g: '♨', color: '#ff9f5a', pas: 'tiara', desc: 'Spirit flames that hunt foes on their own.', up: 'More damage and more flames.',
-  evo: 'Nine-Tailed Inferno', evoDesc: 'A swarm of violet spirit flames hunts down everything.',
+genW('foxfire', { name: 'Fox Fire', g: '♨', color: '#ff9f5a', pas: 'tiara', desc: 'Spirit flames that hunt foes on their own and set them Burning.', up: 'More damage and more flames.',
+  evo: 'Nine-Tailed Inferno', evoDesc: 'A swarm of violet spirit flames hunts down everything; violet Burn deals double and Blazes at 3 stacks.',
   B: { type: 'homing', cd: 1.3, n: 2, dmg: 10, sp: 260, r: 7, life: 2.5, kind: 'foxfire', color: '#ff9f5a' }, E: { type: 'homing', cd: 0.5, n: 3, dmg: 18, sp: 320, r: 9, life: 3, kind: 'foxfire', color: '#c79bff' } });
 genW('talisman', { name: 'Paper Talisman', g: '▯', color: '#fff4e0', pas: 'mirror', desc: 'Throws a paper seal that bursts on contact.', up: 'More damage and more seals.',
   evo: 'Thousand Seals', evoDesc: 'A ring of seals bursts outward and explodes everywhere.',
   B: { type: 'shot', cd: 1.6, dmg: 8, sp: 340, r: 8, life: 1.4, kind: 'talisman', color: '#fff4e0', ex: 50, exd: 16 }, E: { type: 'shot', aim: 'radial', cd: 1.0, n: 10, dmg: 14, sp: 360, r: 9, life: 1.2, kind: 'talisman', color: '#fff4e0', ex: 70, exd: 28 } });
-genW('lanternlight', { name: 'Lantern Light', g: '❂', color: '#ffd27a', pas: 'rose', desc: 'A warm glow burns foes close to you.', up: 'Wider glow and more damage.',
-  evo: 'Festival of Lights', evoDesc: 'A huge festival glow that burns foes and heals you.',
-  B: { type: 'aura', R: 75, tick: 0.6, dmg: 8, kind: 'lantern', color: '#ffd27a' }, E: { type: 'aura', R: 190, tick: 0.4, dmg: 18, heal: 0.6, kind: 'lantern', color: '#ffe9a0' } });
+genW('lanternlight', { name: 'Lantern Light', g: '❂', color: '#ffd27a', pas: 'rose', desc: 'A warm glow warms foes close to you until they give up.', up: 'Wider glow and more damage.',
+  evo: 'Festival of Lights', evoDesc: 'A huge festival glow that hurts foes and heals you.',
+  B: { type: 'aura', R: 75, tick: 0.6, tickLvl: 0.06, dmg: 8, kind: 'lantern', color: '#ffd27a' }, E: { type: 'aura', R: 190, tick: 0.4, dmg: 18, heal: 0.6, kind: 'lantern', color: '#ffe9a0' } });
 genW('moonblade', { name: 'Moon Blade', g: '☽', color: '#fff2c8', pas: 'blossom', desc: 'A crescent of moonlight slices straight ahead.', up: 'Bigger, stronger crescents.',
   evo: 'Crescent Eclipse', evoDesc: 'Giant violet crescents fly out in four directions.',
   B: { type: 'shot', aim: 'facing', cd: 1.4, dmg: 18, sp: 420, r: 18, life: 0.9, pierce: 99, kind: 'crescent', color: '#fff2c8' }, E: { type: 'shot', aim: 'radial', cd: 1.0, n: 4, dmg: 34, sp: 460, r: 30, life: 1.1, pierce: 99, kind: 'crescent', color: '#c79bff' } });

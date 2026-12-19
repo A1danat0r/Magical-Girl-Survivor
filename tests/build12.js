@@ -137,7 +137,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
 
   // ---------- 8. Weapon gear sets: every weapon, base and evolved, 2 and 4 pieces ----------
   r = await pg.evaluate(() => ({ weapons: WEAPON_IDS.length, sets: WEAPON_IDS.filter(id => GSET[id] && GSET[id].two && GSET[id].four).length, names: new Set(WEAPON_IDS.map(id => GSET[id].name)).size }));
-  ok('all 28 weapons have their own set with a 2-piece and 4-piece effect', r.weapons === 28 && r.sets === 28 && r.names === 28, r);
+  ok('all 31 weapons have their own set with a 2-piece and 4-piece effect', r.weapons === 31 && r.sets === 31 && r.names === 31, r);
   const setRun = (id, pieces, evo, secs = 25) => pg.evaluate(([id, pieces, evo, secs]) => {
     const g = SAVE.gear; g.inv = []; g.eqBy = {}; g.next = 1;   // Build 16: gear is per girl
     GEAR_SLOTS.forEach((s, i) => { const it = addGear(s.id, 0, i < pieces ? id : null); wear(it); });
@@ -161,9 +161,11 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('evolved Gear Drones keep their lasers and gain with the full set', de4.dmg > de0.dmg, { none: de0.dmg, four: de4.dmg });
   // a set keeps working inside a fusion
   r = await pg.evaluate(() => { const g = SAVE.gear; g.inv = []; g.eqBy = {}; GEAR_SLOTS.forEach(s => { const it = addGear(s.id, 0, 'cane'); wear(it); });
-    selStage = 0; startGame(); P.weapons = [{ id: 'cane', lvl: 5, evo: true, cd: 0, t0: 0 }, { id: 'gumball', lvl: 5, evo: true, cd: 0, t0: 0 }]; doFuse('sugarstorm'); for (let i = 0; i < 100; i++) __sg.step(1);
-    for (let i = 0; i < 60; i++) __sg.step(1); return { trails: bullets.filter(b => b.kind === 'cane' && b.trail).length, mul: P.gmul.fusion_sugarstorm }; });
-  ok('a set keeps working inside a fusion (Peppermint trails in Sugar Rush Hurricane)', r.trails > 0 && r.mul === 1.15, r);
+    selStage = 0; startGame(); P.weapons = [{ id: 'cane', lvl: 5, evo: true, cd: 0, t0: 0 }, { id: 'gumball', lvl: 5, evo: true, cd: 0, t0: 0 }]; doFuse('sugarstorm'); P.dur = 4;   // long-lived posts, so the post cap is what limits them
+    const cane = P.weapons.find(w => w.parts).parts.find(q => q.id === 'cane'); let most = 0;
+    for (let i = 0; i < 600; i++) { pending = 0; if (__sg.state !== 'play') __sg.step(1); __sg.step(1); most = Math.max(most, (cane.posts || []).length); }
+    return { posts: most, max: CANE.evoMax, mul: P.gmul.fusion_sugarstorm }; });
+  ok('a set keeps working inside a fusion (Peppermint: one more candy post in Sugar Rush Hurricane)', r.posts === r.max + 1 && r.mul === 1.15, r);
   await pg.screenshot({ path: OUT + 'b12-set-fusion.png' });
 
   // ---------- 9. Gear Pod set focus, attune, merge, old pieces ----------
@@ -178,7 +180,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   await pg.tap('#goSummon'); await pg.waitForTimeout(200);
   await pg.tap('#gsPick'); await pg.waitForTimeout(150); await pg.tap('#pickList [data-pick="heart"]'); await pg.waitForTimeout(150);   // Build 14: picker instead of a drop-down
   r = await pg.evaluate(() => ({ f: SAVE.gearFocus, info: $('gsInfo').textContent }));
-  ok('the Gear Pod set picker changes the wished-for set and explains it', r.f === 'heart' && /boomerang/.test(r.info), r);
+  ok('the Gear Pod set picker changes the wished-for set and explains it', r.f === 'heart' && /Fans fight/.test(r.info), r);
   await pg.screenshot({ path: OUT + 'b12-gearpod.png' });
   r = await pg.evaluate(() => { SAVE.stardust = 5000; const it = SAVE.gear.inv.find(i => i.id === 1); gearSel = 1; eqSlot = 'wand'; showScreen('gearScreen'); renderGear();
     $('gearDetail').querySelector('[data-act="attune"]').click(); return { set: it.set, dust: SAVE.stardust }; });

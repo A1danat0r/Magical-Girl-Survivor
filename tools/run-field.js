@@ -1,5 +1,5 @@
-// Runs the Build 17 field scenario (tools/reference-sims.js field) for every weapon the weapon identity pass
-// changes, and writes the table as JSON. Usage: PLAYWRIGHT=<playwright> node tools/run-field.js out.json [seconds]
+// Runs the Build 17 field scenario (tools/reference-sims.js field) for every weapon the Build 17 identity pass and
+// the Build 18 reworks change, and writes the table as JSON. Usage: PLAYWRIGHT=<playwright> node tools/run-field.js out.json [seconds]
 // With a third argument "compare=<baseline.json>" it also prints each row's change against that baseline.
 const path = require('path'), fs = require('fs');
 const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
