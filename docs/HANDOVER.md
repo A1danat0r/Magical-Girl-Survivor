@@ -1,20 +1,21 @@
 # Magical Girl Survivors – Handover for Maya
 
-**Build 19 (19 December, newest):** the Nightshade Curse and limit breaks, built on branch `build19` from `build18`; not committed. App version 13 (from the working tree, with the curse's foe speed) is in the owner's Drive for playtesting; version 12 had the earlier defense version. See "Build 19".
+**Build 19 (19 December, newest):** the Nightshade Curse and limit breaks, on branch `build19` from `build18`; committed (00b0bcd) and pushed to `origin/build19` on 23 December as a backup at the owner's request; no pull request, not merged. App version 13 (from the working tree, with the curse's foe speed) is in the owner's Drive for playtesting; version 12 had the earlier defense version. See "Build 19".
 
-**Status (19 December): Build 18 (weapon variety and status effects) is built on branch `build18` from `main` 83eb735 (Build 17, merged through pull request #12). It was committed and pushed to GitHub as a backup on 19 December at the owner's request; no pull request, not merged. Android app version 11 was built on 19 December from the uncommitted working tree and uploaded to the owner's Drive for playtesting. See "Build 18".**
+**Status (23 December): Builds 1 to 18 are merged into `main` (cb4e809; Build 18 through pull request #13 on 23 December at the owner's request). Build 19 is backed up on branch `build19` (00b0bcd), not merged. No pull requests are open. Android app version 11 (Build 18) and versions 12 and 13 (Build 19) are in the owner's Drive. See "Build 18" and "Build 19".**
 
-As of 2026-12-10. A copy of the private handover doc, with personal details left out. The private Claude copy was brought up to date on 10 December.
+As of 2026-12-10, with status lines updated on 23 December. A copy of the private handover doc, with personal details left out. The private Claude copy was brought up to date on 10 December.
 
-## Pickup state (checked 2026-12-10; read this first)
+## Pickup state (checked 2026-12-10, branch rows updated 23 December; read this first)
 
 Everything below was checked directly, not taken from earlier notes. Exception: Build 17 is newer than this table; see the Build 17 row and the "Build 17" section.
 
 | What | Actual state |
 | --- | --- |
-| `main` (local and GitHub) | d17b3a8, the merge of pull request #10 (10 December: reference-spreadsheet tooling and handover notes; no game files). Pull requests #1 to #10 are all merged and none are open. Local `main` and GitHub `main` were the same commit on 10 December. |
+| `main` (local and GitHub) | cb4e809, the merge of pull request #13 (Build 18, 23 December). Pull requests #1 to #13 are all merged and none are open. Local `main` and GitHub `main` were the same commit on 23 December. |
 | Build 16 (newest) | Merged into `main` on 7 December: pull request #8 (Build 15) and #9 (Build 16), a storm backup at the owner's request. The game reads "Build 16 (Eight gear slots, gear per girl, lasers)". It holds eight gear slots, gear per girl, a themed laser foe per stage with its own laser type, see-through laser warnings at about 50%, and boss lasers (see "Build 16"). Pull request #10 (10 December) added only the measured reference-spreadsheet tooling and handover notes. |
-| Build 18 (newest, not merged) | Weapon variety and status effects, on branch `build18` from `main` 83eb735. Committed and pushed to `origin/build18` on 19 December as a backup, at the owner's request. No pull request, not merged, not published to the playable link. The game reads "Build 18 (Weapon variety and statuses)". See "Build 18". |
+| Build 19 (newest, not merged) | The Nightshade Curse and limit breaks, on branch `build19` from `build18`. Committed as 00b0bcd and pushed to `origin/build19` on 23 December as a backup, at the owner's request. No pull request, not merged, not published to the playable link. See "Build 19". |
+| Build 18 | Weapon variety and status effects. Committed (4d7eb3c, 19 December) and merged into `main` through pull request #13 (cb4e809) on 23 December at the owner's request. Not published to the playable link. See "Build 18". |
 | Build 17 | The weapon identity pass. Committed (40fd95b) and merged into `main` through pull request #12 (83eb735). |
 | Build 15 | Merged into `main` through pull request #8 on 7 December. |
 | Playable Claude link | Still runs Build 12 (artifact version 1796125261-f738, published on 1 December; checked 10 December). Builds 13 to 16 have not been published there. Publishing needs the owner's yes. |
@@ -29,9 +30,9 @@ Everything below was checked directly, not taken from earlier notes. Exception: 
 **Reference spreadsheet (made 3 Dec at the owner's request):** a log of everything important in the game, generated from the code: enemies, bosses, stages and scaling, girls, weapons, charms, gear and the main rules. It is in the owner's Drive folder "Anime Survivors" as MagicalGirlSurvivors-Reference-Build15.xlsx (59,015 bytes), and on this machine in `~/mgs-reference/`. See "Reference spreadsheet" below for how to refresh it.
 
 **How to pick up:**
-1. `cd` into the repository. Run `git fetch`, then check that `main` matches `origin/main` and that you are on `build18`. Everything up to Build 17 is merged into `main`; Build 18 is only on `build18`, which should match `origin/build18` (see "Build 18"). If what you see differs, stop and ask before changing anything.
+1. `cd` into the repository. Run `git fetch`, then check that `main` matches `origin/main` and that you are on `build19`, which should match `origin/build19`. Everything up to Build 18 is merged into `main`; Build 19 is only on `build19` (see "Build 19"). If what you see differs, stop and ask before changing anything.
 2. To run the tests, see "How it was tested". Playwright comes from a separate project's `node_modules` (`/path/to/node_modules/playwright`), used read-only; never change that project.
-3. Build 18 is built and tested on the simulated phone. Next: the owner's playtest of app version 11; then, each only with the owner's yes, a pull request and merge. Gear-bag results and the Build 15/16 playtest items below are still open.
+3. Builds 18 and 19 are built and tested on the simulated phone (rerun 23 December: build19 37/37, build18 40/40, build17 62/62). Next: the owner's playtest of app version 13 (Build 19); then, each only with the owner's yes, a pull request and merge for Build 19. Gear-bag results and the Build 15/16 playtest items below are still open.
 4. The owner must say yes separately to each of these: commit, push, open a pull request, merge it, publish to the playable link, and build another app version. Approval for one does not cover the next. Don't publish while the owner could be playing.
 5. Not wanted: paid services, store uploads, secrets in the app, making the repository or game public, or clearing anyone's saves.
 
@@ -39,7 +40,7 @@ Everything below was checked directly, not taken from earlier notes. Exception: 
 
 ## Status at a glance
 
-Builds 1 to 17 are merged into `main` (pull requests #1 to #12). Build 18 (weapon variety and status effects) is the newest build, pushed to branch `build18` but not merged; the owner playtests it through Android app version 11. The playable link still runs Build 12. The game has ten stages, Endless Nights, the Wish Garden, 31 weapons, 6 fusions, 16 status effects, transformations, 31 girls and gear with eight slots per girl. Balance is not tuned yet, so bugs and rough edges go in the Playtest notes doc.
+Builds 1 to 18 are merged into `main` (pull requests #1 to #13). Build 19 (the Nightshade Curse and limit breaks) is the newest build, pushed to branch `build19` but not merged; the owner playtests it through Android app version 13. The playable link still runs Build 12. The game has ten stages, Endless Nights, the Wish Garden, 31 weapons, 6 fusions, 16 status effects, transformations, 31 girls and gear with eight slots per girl. Balance is not tuned yet, so bugs and rough edges go in the Playtest notes doc.
 
 - **Playable:** the private Claude artifact (owner only). Publishing a new build there reloads any open copy, so announce a publish before doing it.
 - **Testing:** the owner plays on an Android phone in Chrome. Firefox is out of scope; the small flicker left there is accepted.
@@ -647,7 +648,7 @@ Run on the `build15` working tree on a simulated Pixel 7 (headless Chromium), 20
 
 ## Build 19: Nightshade Curse and limit breaks
 
-Built on 19 December on branch `build19`, started from `build18` (4d7eb3c), at the owner's request; not committed. The owner's idea and answers on the call: a toggleable curse with five levels, +20% foes a level; Stardust and Wish Petals scale the same way; the alive-foe cap rises with the curse, with code made cooler for phones; limit breaks give one random small stat a level, no cap.
+Built on 19 December on branch `build19`, started from `build18` (4d7eb3c), at the owner's request. Committed as 00b0bcd and pushed to `origin/build19` on 23 December as a backup; not merged. The owner's idea and answers on the call: a toggleable curse with five levels, +20% foes a level; Stardust and Wish Petals scale the same way; the alive-foe cap rises with the curse, with code made cooler for phones; limit breaks give one random small stat a level, no cap.
 
 ### What changed
 
@@ -735,7 +736,7 @@ All on the final Build 18 code, 19 December: build18 40/40 (new), build12 48/48,
 
 ## Build 17: weapon identity pass
 
-Status: **committed and pushed to branch `build17-weapons` on 16 December at the owner's request; no pull request, not merged, not published to the playable link.** App version 10 and the Build 17 reference spreadsheet were made and uploaded on 13 December at the owner's request. Scope set by the owner on 13 December: the approved weapon reworks and the matching gear sets and girls only, no general balance changes. Spec: `docs/superpowers/specs/2026-12-10-weapon-identity-design.md`; plan beside it.
+Status: **committed and pushed to branch `build17-weapons` on 16 December, merged into `main` through pull request #12 the same day, at the owner's request; not published to the playable link.** App version 10 and the Build 17 reference spreadsheet were made and uploaded on 13 December at the owner's request. Scope set by the owner on 13 December: the approved weapon reworks and the matching gear sets and girls only, no general balance changes. Spec: `docs/superpowers/specs/2026-12-10-weapon-identity-design.md`; plan beside it.
 
 ### What changed
 
