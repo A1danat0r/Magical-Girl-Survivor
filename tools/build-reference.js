@@ -28,7 +28,7 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
       WEAPONS: plain(WEAPONS), WEAPON_IDS, FUSIONS: plain(FUSIONS), PASSIVES: plain(PASSIVES), GSET: plain(GSET),
       ORB_POP, ORB_CLEAR_CD, GEAR_SLOTS: plain(GEAR_SLOTS), GEAR_STAT, GEAR_CAP, GEAR_MAX, LASER, LASER_REWORK, LASER_FOES, LASER_KIND, RARITY: plain(RARITY), GEAR_ODDS, GEAR_EPIC_PITY,
       CHAR_ODDS: plain(CHAR_ODDS), CHAR_PITY, CHAR_EPIC_PITY, FULL_NEW_BONUS, FULL_DUP_SHARDS, FOCUS_SHARE, SET_FOCUS_SHARE, PULL_COST, PULL10_COST, OVERFLOW_DUST,
-      FLOWERS: plain(FLOWERS), BLOOM_COST, TALENTS: plain(TALENTS), DAILY_POOL, WEEKLY_POOL, MISSION_REWARD, PASS: plain(PASS),
+      FLOWERS: plain(FLOWERS), CURSE: plain(CURSE), LB_STATS: plain(LB_STATS), LB_STEP, LB_WT, BLOOM_COST, TALENTS: plain(TALENTS), DAILY_POOL, WEEKLY_POOL, MISSION_REWARD, PASS: plain(PASS),
       missionText: Object.fromEntries(Object.entries(MISSION_KINDS).map(([k, v]) => [k, [...DAILY_POOL, ...WEEKLY_POOL].filter(p => p[0] === k).map(p => v.text(p[1]))])),
       K: { MAX_WEAPONS, MAX_WLVL, MAX_PLVL, MAX_CHARMS, METER, OWL_AT, QUEEN_AT, SWARMS, MAXE, WIND: plain(WIND) },
       need: Array.from({ length: 30 }, (_, i) => needFor(i + 1)),
@@ -263,23 +263,32 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'MGS-Reference.xlsx'
   sheet('Run rules', [['Rule', 26], ['Value', 70], ['Source', 22]], [
     ['Her base stats', 'Health 100, speed 165 px/s, gem pickup range 95 px, body radius 14. Girl bonus, Wish Garden, talents, stars and gear add to these.', 'game.js startGame, recalc'],
     ['Run length', `Miniboss at ${K.OWL_AT / 60}:00, main boss at ${K.QUEEN_AT / 60}:00; defeating the main boss clears the stage. Swarm rings at ${K.SWARMS.map(s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')).join(', ')} (28 + 6 per swarm foes).`, 'data.js, game.js spawner'],
-    ['Spawn rate', `(1 + seconds/22) foes per second × Night spawn multiplier; 60% of that after the main boss. At most ${K.MAXE} foes alive.`, 'game.js spawner'],
+    ['Spawn rate', `(1 + seconds/22) foes per second × Night spawn multiplier; 60% of that after the main boss. At most ${K.MAXE} foes alive (the Nightshade Curse raises it 20% a level).`, 'game.js spawner'],
     ['Foe growth during a run', 'Health × (1 + seconds/90); speed up to +35% at 10:00 (bosses excluded).', 'game.js spawn'],
     ['Elites', 'Every 120 s (60 s with Elite Hour): 12× health, 1.5× size and damage, no knockback; drops coins, gems and a treasure chest.', 'game.js'],
     ['Experience', 'Level n needs floor(4 + 2.2n + 0.045n²) experience: ' + D.need.slice(0, 10).join(', ') + ' for levels 1-10.', 'game.js needFor'],
     ['Level-up choices', `3 cards. An evolution or fusion that is ready replaces the first card. Up to ${K.MAX_WEAPONS} weapons, ${K.MAX_CHARMS} charms; weapons to level ${K.MAX_WLVL}, charms to ${K.MAX_PLVL}. Rerolls and banishes come from the Wish Garden.`, 'game.js makeChoices'],
+    ['Limit breaks (Build 19)', `An evolved weapon or fusion keeps levelling: each evolved weapon joins the card pool at weight ${D.LB_WT} (a weapon level is 3) and fills any empty card. Each card gives that weapon one random +${D.LB_STEP * 100}% boost: ` + Object.values(D.LB_STATS).map(x => x.desc.toLowerCase()).join(', ') + '. Points add up, no cap. Damage, crit and knockback apply at hit time for that weapon; area, recharge, duration and shot speed only while it runs. A fusion keeps both parts\' points. Chests give them too.', 'game.js LB_STATS, lbApply, lbRun'],
+    ['Sweet Treat', 'The snack card (40 health, +4% damage) now only comes when no weapon can level up or limit break.', 'game.js makeChoices'],
     ['Treasure chests', 'From minibosses and elites. Gives 1, 3 or 5 upgrades (base 55% / 37% / 8%; Lucky Sprout shifts toward more) plus 3 coins each.', 'game.js openChest'],
     ['Transformation', `Gems fill the magic meter (${K.METER}). When full, tapping Transform casts her finisher: 1500 damage to bosses and defeats every other foe within 560 px. Then 15 s transformed: weapons attack twice as fast and she takes no damage. (Each evolution and fusion also blasts: 900 to bosses, defeats other foes within 560 px.)`, 'game.js'],
     ['Stardust after a run', 'Coins + 10 per minute survived + 50 per boss + (on a clear) 100 + 50 × stage index; × Night Stardust multiplier × (1 + 8% per Goldenbell level). Stage 10 clear = 550 (owner decision 3 Dec 2026).', 'save.js settleRun'],
     ['Wish Petals after a run', 'Per boss 10 + 2 × (Night-1); +5 for a clear; +1 per 3 minutes; +5 per new star; plus missions.', 'save.js settleRun'],
     ['Stage stars', '1 for a clear, +1 if over half health, +1 with 2 or more evolutions.', 'save.js settleRun'],
     ['Stage and Night unlocks', 'Stages open in order within the newest Night; clearing Stage 10 opens the next Night with all stages.', 'save.js'],
+    ['Nightshade Curse (Build 19)', `Wish Garden setting, free, levels 1 to ${D.CURSE.max}, on or off. Each level × (1 + ${D.CURSE.step} × level): spawn rate, alive cap, swarm rings, foe and boss health, damage and movement speed, Stardust and the run's own Wish Petals (missions and pass not scaled). See the Nightshade Curse tab.`, 'save.js CURSE, game.js startGame'],
     ['Revive', 'Second Wind (Wish Garden, needs 6 stars, 3000 Stardust): revive once per run at 30% health.', 'save.js FLOWERS'],
   ]);
+
+  // ---------- Nightshade Curse (Build 19) ----------
+  sheet('Nightshade Curse', [['Level', 8], ['Spawn rate', 12], ['Foes alive at once', 18], ['Foe and boss health', 20], ['Foe damage', 12], ['Foe speed', 12], ['Stardust and run petals', 24]],
+    Array.from({ length: D.CURSE.max + 1 }, (_, l) => { const m = 1 + D.CURSE.step * l; return [l ? l : 'Off', '×' + m.toFixed(1), Math.round(K.MAXE * m), '×' + m.toFixed(1), '×' + m.toFixed(1), '×' + m.toFixed(1), '×' + m.toFixed(1)]; }),
+    { note: 'From save.js CURSE and game.js startGame (Build 19, owner request 19 Dec 2026). Foe speed stacks with the in-run speed-up (up to +35% at 10:00). Swarm rings ignore the alive cap, as before. Elites and the number of bosses are unchanged.' });
 
   // ---------- Progression ----------
   const prog = [];
   D.FLOWERS.forEach(f => prog.push(['Wish Garden', f.name, f.desc, 'Up to ' + f.max + ' levels; cost ' + (f.cost || D.BLOOM_COST.slice(0, f.max)).join(' / ') + ' Stardust' + (f.stars ? '; needs ' + f.stars + ' stars' : '')]));
+  prog.push(['Wish Garden', D.CURSE.name + ' (Build 19)', 'Optional challenge: more and stronger foes for more Stardust and Wish Petals (see the Nightshade Curse tab)', 'Free; level 1 to ' + D.CURSE.max + ', on or off']);
   D.TALENTS.forEach(t => prog.push(['Talent (per girl)', t.name, t.desc, t.cost + ' Stardust']));
   D.CHAR_ODDS.forEach(o => prog.push(['Character Pod', o.full ? 'Full girl' : D.RARITY[o.rar].name + ' bundle', o.full ? `A new girl (+${D.FULL_NEW_BONUS} shards), or ${D.FULL_DUP_SHARDS} shards if all are owned` : o.shards + ' shards', pct(o.p)]));
   prog.push(['Character Pod', 'Cost and pity', `${D.PULL_COST} petals a wish, ${D.PULL10_COST} for ten. A full girl is guaranteed by the ${D.CHAR_PITY}th wish; Epic or better every ${D.CHAR_EPIC_PITY}. Half of bundles go to the girl you are wishing for.`, '']);

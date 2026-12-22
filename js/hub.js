@@ -56,6 +56,7 @@ function renderStages() {
   $('nPrev').disabled = selNight <= 1; $('nNext').disabled = selNight >= SAVE.maxNight;
   const tw = twistsFor(selNight);
   $('nTwists').innerHTML = tw.length ? '<b>Twists:</b> ' + tw.map(t => esc(TWISTS[t].name) + ' (' + esc(TWISTS[t].desc.toLowerCase()) + ')').join(' · ') : 'Night 1: no twists yet. Clear all ' + (STAGES.length === 10 ? 'ten' : STAGES.length) + ' stages to start Night 2.';
+  if (curseLvl()) $('nTwists').innerHTML += ' · <b>' + CURSE.g + ' ' + CURSE.name + ' level ' + curseLvl() + ':</b> +' + Math.round(CURSE.step * 100 * curseLvl()) + '% foes, foe strength and rewards';
   $('stageList').innerHTML = STAGES.map((st, i) => {
     const open = stageOpen(selNight, i), stars = SAVE.stars[starKey(selNight, i)] || 0, best = SAVE.records.fastest[i];
     return `<button class="stage${open ? '' : ' locked'}${open && i === selStage ? ' pick' : ''}" data-i="${i}" ${open ? '' : 'disabled'} aria-pressed="${open && i === selStage}" style="--c:${st.color}">
@@ -120,14 +121,24 @@ document.querySelector('.back2').addEventListener('click', () => showScreen(girl
 // Wish Garden (Build 14): one row per flower, the bloom button on the right.
 function renderGarden() {
   $('gDust').textContent = dust(SAVE.stardust); $('gStars').textContent = '★ ' + totalStars() + ' stars';
-  $('flowers').innerHTML = FLOWERS.map(f => {
+  const c = SAVE.curse || { on: false, lvl: 1 }, cl = curseLvl(), pct = Math.round(CURSE.step * 100 * (c.lvl || 1));
+  const lv = Array.from({ length: CURSE.max }, (_, i) => `<button class="toggle cLvl${i + 1 === (c.lvl || 1) ? ' on' : ''}" data-l="${i + 1}" aria-pressed="${i + 1 === (c.lvl || 1)}" aria-label="Curse level ${i + 1}">${i + 1}</button>`).join('');
+  const curseRow = `<div class="flower curse${cl ? ' active' : ''}" style="--c:${CURSE.color}"><span class="ic">${G(CURSE.g)}</span><span class="tx"><b>${CURSE.name}<small class="lvl">${cl ? 'On, level ' + cl : 'Off'}</small></b>
+      <span>Level ${c.lvl || 1}: +${pct}% foes, and foes have +${pct}% health, speed and damage. +${pct}% Stardust and Wish Petals from runs. Free to change.</span><span class="cLvls">${lv}</span></span>
+      <button class="toggle bloom cTog" aria-pressed="${!!cl}">${cl ? 'Turn<br>off' : 'Turn<br>on'}</button></div>`;
+  $('flowers').innerHTML = curseRow + FLOWERS.map(f => {
     const l = fl(f.id), max = l >= f.max, need = f.stars && totalStars() < f.stars;
     const pips = Array.from({ length: f.max }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('');
     return `<div class="flower" style="--c:${f.color}"><span class="ic">${G(f.g)}</span><span class="tx"><b>${f.name}<small class="lvl">${l} / ${f.max}</small></b><span>${f.desc}</span><span class="pips">${pips}</span></span>
       <button class="toggle bloom" data-f="${f.id}" ${canBloom(f) ? '' : 'disabled'}>${max ? 'Full<br>bloom' : need ? 'Needs<br>' + f.stars + ' ★' : 'Bloom<br>✦ ' + bloomCost(f)}</button></div>`;
   }).join('');
 }
-$('flowers').addEventListener('click', e => { const b = e.target.closest('.bloom'); if (!b) return; if (bloom(FLOWERS.find(f => f.id === b.dataset.f))) { Snd.init(); Snd.play('level'); renderGarden(); } });
+$('flowers').addEventListener('click', e => {   // Build 19: the curse row changes a setting, it costs nothing
+  const c = SAVE.curse || (SAVE.curse = { on: false, lvl: 1 }), lb = e.target.closest('.cLvl');
+  if (lb) { c.lvl = +lb.dataset.l; c.on = true; writeSave(); Snd.init(); Snd.play('pick'); renderGarden(); return; }
+  if (e.target.closest('.cTog')) { c.on = !c.on; writeSave(); Snd.init(); Snd.play('pick'); renderGarden(); return; }
+}, true);
+$('flowers').addEventListener('click', e => { const b = e.target.closest('.bloom'); if (!b || b.classList.contains('cTog')) return; if (bloom(FLOWERS.find(f => f.id === b.dataset.f))) { Snd.init(); Snd.play('level'); renderGarden(); } });
 
 function renderRecords() {
   const r = SAVE.records, fast = STAGES.map((st, i) => r.fastest[i] ? st.name + ' ' + Math.floor(r.fastest[i] / 60) + ':' + String(r.fastest[i] % 60).padStart(2, '0') : null).filter(Boolean);

@@ -126,7 +126,8 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
       P.weapons = [{ id: ch.weapon, lvl: 5, evo: false, cd: 0, t0: T }]; P.gset = { [ch.weapon]: 2 }; P.gmul = {};
       const took = {}; window.addStatus = function (e, id, o) { const k = real(e, id, o); if (k) took[id] = (took[id] || 0) + 1; return k; };
       enemies.length = 0; for (let i = 0; i < 24; i++) { const a = i * TAU / 24, e = spawn(i % 6 ? 'slime' : 'stump', P.x + Math.cos(a) * (90 + (i % 4) * 50), P.y + Math.sin(a) * (90 + (i % 4) * 50)); e.hp = e.max = 4000; e.spd = 20; }
-      for (let f = 0; f < 300; f++) { pending = 0; if (__sg.state !== 'play') __sg.step(1); __sg.step(1); P.hp = P.maxHp; if (f % 60 === 0) for (let i = 0; i < 6; i++) { const e = spawn('slime', P.x + rand(-200, 200), P.y + rand(-200, 200)); e.hp = e.max = 4000; e.spd = 20; } }
+      for (let f = 0; f < 300; f++) { pending = 0; P.xp = 0;   // no level-ups: a card could add another girl's weapon
+        if (__sg.state !== 'play') __sg.step(1); __sg.step(1); P.hp = P.maxHp; if (f % 60 === 0) for (let i = 0; i < 6; i++) { const e = spawn('slime', P.x + rand(-200, 200), P.y + rand(-200, 200)); e.hp = e.max = 4000; e.spd = 20; } }
       window.addStatus = real;
       out[ch.id] = { weapon: ch.weapon, took, refused: P.stRefused || 0, foreign: Object.keys(took).filter(id => STATUS[id].owner !== ch.weapon) };
     }

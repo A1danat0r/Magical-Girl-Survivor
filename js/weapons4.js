@@ -144,13 +144,13 @@ const PUNCH = { range: 120, cd: 1.1, evoCd: 0.7, dmg: 30, dmgLvl: 10, evoDmg: 11
 const PUNCH_K = [1.69, 1.69, 1.69, 1.69, 1.69, 1.69], PUNCH_EVO_K = 1;
 function springPunch(w, e, k = 1, noLaunch = false) {
   const E = w.evo, base = (E ? PUNCH.evoDmg * PUNCH_EVO_K : (PUNCH.dmg + PUNCH.dmgLvl * w.lvl) * PUNCH_K[w.lvl]) * k;
-  const crit = P.crit > 0 && Math.random() < P.crit, c0 = P.crit; P.crit = 0;
-  try { hit(e, crit ? base * 2 : base, P.x, P.y, 0); } finally { P.crit = c0; }
+  const cc = critChance(w.id), crit = cc > 0 && Math.random() < cc; P.critOff = true;   // its own roll (the launch reads it), so hit() does not roll again
+  try { hit(e, crit ? base * 2 : base, P.x, P.y, 0); } finally { P.critOff = false; }
   const a = Math.atan2(e.y - P.y, e.x - P.x);
   (w.punched || (w.punched = [])).push({ x: e.x, y: e.y, a });
   fx.push({ k: 'swing', x: P.x, y: P.y, a, r: Math.min(PUNCH.range, Math.hypot(e.x - P.x, e.y - P.y) + e.r) * P.area, t: 0, max: 0.18, color: '#ffb347' });
   if (noLaunch || e.dead || e.heavy || e.elite || e.boss) return;
-  e.launch = { ux: Math.cos(a), uy: Math.sin(a), left: PUNCH.fly * P.knockMul * (crit && E ? 2 : 1), dmg: base * PUNCH.ram, hit: new Set([e]), bounce: gsTier('punch') >= 1 ? 1 : 0, w };
+  e.launch = { ux: Math.cos(a), uy: Math.sin(a), left: PUNCH.fly * P.knockMul * ((P.lbHit && P.lbHit[w.id] && P.lbHit[w.id].knock) || 1) * (crit && E ? 2 : 1), dmg: base * PUNCH.ram, hit: new Set([e]), bounce: gsTier('punch') >= 1 ? 1 : 0, w };
   e.kx = e.ky = 0; if (!e.st) e.st = {};
   if (!(w.flying || (w.flying = [])).includes(e)) w.flying.push(e);
 }

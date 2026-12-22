@@ -115,7 +115,7 @@ async function runs(browser, url, devices, nStages, nRuns = 3) {
         for (const L of lasers) { if (L.t >= L.warn + L.fire) continue; const a = laserAngle(L), cx = Math.cos(a), cy = Math.sin(a), dx = P.x - L.x, dy = P.y - L.y, along = dx * cx + dy * cy;
           if (along < -30 || along > L.len + 30) continue; const perp = -dx * cy + dy * cx; if (Math.abs(perp) > L.w + 60) continue; const s = perp >= 0 ? 1 : -1; vx += -cy * s * 3; vy += cx * s * 3; }
         const busy = Math.hypot(vx, vy);
-        if (busy < 0.3) { let g = null, gd = 420; for (const m of gems) { const d = Math.hypot(m.x - P.x, m.y - P.y); if (d < gd) { gd = d; g = m; } } if (g) { vx += (g.x - P.x) / gd * 0.6; vy += (g.y - P.y) / gd * 0.6; } else { vx += Math.cos(T * 0.3) * 0.4; vy += Math.sin(T * 0.3) * 0.4; } }
+        if (busy < 0.3) { let g = null, gd = 420; for (const m of gems) { const d = Math.hypot(m.x - P.x, m.y - P.y); if (d < gd) { gd = d; g = m; } } if (g && gd > 1) { vx += (g.x - P.x) / gd * 0.6; vy += (g.y - P.y) / gd * 0.6; } else { vx += Math.cos(T * 0.3) * 0.4; vy += Math.sin(T * 0.3) * 0.4; } }
         const m = Math.hypot(vx, vy); joy.on = true; joy.id = -1; joy.ox = 0; joy.oy = 0; if (m < 0.05) { joy.x = 0; joy.y = 0; } else { joy.x = vx / m * 55; joy.y = vy / m * 55; }
       };
       for (let f = 0; f < 40000 && state !== 'end' && T < 600; f++) {

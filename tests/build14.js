@@ -157,8 +157,8 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('wish results show best first, with gear icons and Wish again ×10', r.n === 10 && r.sorted && r.icons === 10 && /×10/.test(r.again), r);
   await pg.click('#sumOk'); await pg.waitForTimeout(200);
   await pg.evaluate(() => showScreen('garden')); await pg.waitForTimeout(200);
-  r = await pg.evaluate(() => ({ rows: document.querySelectorAll('#flowers .flower').length, btn: getComputedStyle(document.querySelector('#flowers .bloom')).gridColumnStart }));
-  ok('Wish Garden shows one row per flower with the bloom button beside it', r.rows === 10 && r.btn === 'auto', r);
+  r = await pg.evaluate(() => ({ rows: document.querySelectorAll('#flowers .flower:not(.curse)').length, btn: getComputedStyle(document.querySelector('#flowers .bloom')).gridColumnStart }));
+  ok('Wish Garden shows one row per flower with the bloom button beside it (plus the Build 19 curse row)', r.rows === 10 && r.btn === 'auto', r);
 
   ok('no page errors', errs.length === 0, errs);
   await b.close();

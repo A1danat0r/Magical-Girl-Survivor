@@ -14,6 +14,12 @@ const FLOWERS = [
   { id: 'wind2',    name: 'Second Wind',      desc: 'Revive once per run at 30% health (needs 6 stars)', max: 1, g: '✚', color: '#ffffff', stars: 6, cost: [3000] },
 ];
 const BLOOM_COST = [100, 250, 500, 1000, 2000];
+// Build 19: the Nightshade Curse, a free Wish Garden setting. Each level brings 20% more foes (spawns, swarm
+// rings and the alive cap), 20% more foe health, movement speed and damage, and 20% more Stardust and Wish Petals from
+// the run; level 5 doubles them all.
+const CURSE = { name: 'Nightshade Curse', g: '☠', color: '#b07cff', max: 5, step: 0.2 };
+function curseLvl() { const c = SAVE.curse; return c && c.on ? clamp(c.lvl | 0, 0, CURSE.max) : 0; }
+const curseMul = l => 1 + CURSE.step * l;
 const TALENTS = [
   { id: 'power', name: 'Power', desc: '+5% damage', cost: 300 },
   { id: 'vital', name: 'Vitality', desc: '+15 max health', cost: 300 },
@@ -156,10 +162,11 @@ function daily() {
 function settleRun(r) {
   const nm = nightMul(r.night), out = { lines: [], unlocks: [] };
   const base = r.coins + Math.floor(r.time / 60) * 10 + r.bosses * 50 + (r.win ? 100 + 50 * r.stage : 0);
-  const dust = Math.round(base * nm.dust * (1 + 0.08 * fl('bell')));
+  const cm = curseMul(r.curse || 0), dust0 = Math.round(base * nm.dust * (1 + 0.08 * fl('bell'))), dust = Math.round(dust0 * cm);
   out.lines.push(['Coins collected', r.coins], ['Minutes survived', Math.floor(r.time / 60) * 10], ['Bosses defeated', r.bosses * 50]);
   if (r.win) out.lines.push(['Stage clear', 100 + 50 * r.stage]);
-  if (r.night > 1 || fl('bell')) out.lines.push(['Night and Goldenbell bonus', dust - base]);
+  if (r.night > 1 || fl('bell')) out.lines.push(['Night and Goldenbell bonus', dust0 - base]);
+  if (r.curse) out.lines.push([CURSE.name + ' (level ' + r.curse + ')', dust - dust0]);
   out.dust = dust; SAVE.stardust += dust;
   const rec = SAVE.records; rec.runs++; rec.mostKills = Math.max(rec.mostKills, r.kills);
   if (r.win) {
@@ -177,7 +184,8 @@ function settleRun(r) {
   for (const f of r.fusionIds || []) SAVE.book.fusion[f] = 1;
   // Wish Petals: bosses are the main source; a clear, new stars and time survived add a little.
   const pb = r.bosses * (10 + 2 * (r.night - 1)), pw = r.win ? 5 : 0, pt = Math.floor(r.time / 180), ps = 5 * (out.newStars || 0);
-  out.petals = pb + pw + pt + ps; out.petalLines = [['Bosses', pb], ['Stage clear', pw], ['Time survived', pt], ['New stars', ps]].filter(l => l[1]);
+  const p0 = pb + pw + pt + ps, pc = Math.round(p0 * cm) - p0;   // the curse scales the run's petals, not missions or the pass
+  out.petals = p0 + pc; out.petalLines = [['Bosses', pb], ['Stage clear', pw], ['Time survived', pt], ['New stars', ps], [CURSE.name, pc]].filter(l => l[1]);
   // Missions and the Starlight Pass (missions.js) replace the single daily wish of Builds 10 to 12.
   SAVE.petals += out.petals;
   for (const id of r.met || []) SAVE.seen[id] = 1;   // the bestiary

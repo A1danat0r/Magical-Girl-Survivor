@@ -29,6 +29,9 @@ Sixteen status effects, each owned by one girl's weapon: only that weapon, its g
 
 Build 18 also reworks fifteen weapons so each has one mechanic no other weapon has (for example Gumball Blaster's pinball bounces, Pocket Watch's rewind and Gear Drones' turrets), and adds three girls: Clementine (Marionette Threads), Saffron (Honey Hive) and Dottie (Toy Blocks), for 31 girls and 31 weapons.
 
+## Nightshade Curse and limit breaks (Build 19)
+The Wish Garden's Nightshade Curse is a free setting with five levels: each level brings 20% more foes, gives foes 20% more health, movement speed and damage, and gives 20% more Stardust and Wish Petals from runs (level 5 doubles them all). Once a weapon is evolved, later level-ups can give it a Limit Break: one random 1% boost (damage, area, recharge, duration, shot speed, knockback or critical chance) for that weapon, with no cap.
+
 ## Weapons and evolutions
 Six weapon slots. A weapon at level 5 plus its charm offers an evolution card on the next level-up.
 

@@ -467,3 +467,10 @@ div.card { cursor: default; }
 #pickList.gGrid .ch { padding: 4px 2px 6px; }
 #pickList.gGrid .ch canvas { width: 68px; height: 68px; }
 #pickList.gGrid .ch b { font-size: 15px; } #pickList.gGrid .ch span { font-size: 11px; }
+
+/* Build 19: the Nightshade Curse row in the Wish Garden */
+#garden .flower.curse { background: rgba(176, 124, 255, .10); }
+#garden .flower.curse.active { background: rgba(176, 124, 255, .22); box-shadow: 0 0 14px rgba(176, 124, 255, .45); }
+#garden .cLvls { display: flex; gap: 6px; margin-top: 6px; }
+#garden .cLvl { min-width: 44px; min-height: 44px; padding: 0; font-size: 16px; border-color: var(--c); }
+#garden .cLvl.on { background: var(--c); color: var(--plum); font-weight: 700; }

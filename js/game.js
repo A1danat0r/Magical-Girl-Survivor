@@ -1,5 +1,5 @@
 // Core loop: state, input, spawning, combat systems, rendering, HUD and menus.
-const BUILD = 'Build 18 (Weapon variety and statuses)';
+const BUILD = 'Build 19 (Nightshade Curse and limit breaks)';
 const cv = document.getElementById('c'), screenCtx = cv.getContext('2d', { alpha: false });
 let ctx = screenCtx;   // the drawing target; swapped to an off-screen buffer when buffered drawing is on   // opaque canvas: less compositor work on Android
 const $ = id => document.getElementById(id);
@@ -35,7 +35,8 @@ let T = 0, realT = 0, kills = 0, shake = 0, flash = 0, eclipse = 0, slowmo = 0, 
 let pending = 0, spawnAcc = 0, stirDone = false, owlDone = false, queenDone = false, swarmIdx = 0, winT = 0, banner = null, evoState = null, choices = [], cardsReadyAt = 0;
 // Run context: which stage and Night, multipliers, twists, and per-run counters.
 let RUN = null, STAGE = STAGES[0], hazards = [], beamsMoon = [], coins = 0, bossKills = 0, eliteT = 0, moonT = 0, standT = 0, banishMode = false;
-const MAXE = 290;
+const MAXE = 290;   // foes alive at once; the Nightshade Curse raises it 20% a level (maxAlive)
+let maxAlive = MAXE;
 
 // ---------- Spatial grid ----------
 const CELL = 90, grid = new Map();
@@ -80,8 +81,9 @@ function randEnemy(x, y, R) {
 function hit(e, d, ox, oy, f = 0) {
   if (e.dead) return;
   d *= P.dmgMul * (P.moonlit > 0 ? 1.3 : 1) * (e.armor || 1) * srcMul(curSrc);
-  let crit = false; if (P.crit && Math.random() < P.crit) { d *= 2; crit = true; }
-  f *= P.knockMul; const dealt = Math.min(d, Math.max(0, e.hp)); e.hp -= d;   // no colour flash: under constant aura damage it read as blinking
+  const lh = P.lbHit && curSrc ? P.lbHit[curSrc] : null, cc = P.critOff ? 0 : P.crit + (lh ? lh.crit : 0);   // Build 19: limit-break crit and knockback, per weapon
+  let crit = false; if (cc && Math.random() < cc) { d *= 2; crit = true; }
+  f *= P.knockMul * (lh ? lh.knock : 1); const dealt = Math.min(d, Math.max(0, e.hp)); e.hp -= d;   // no colour flash: under constant aura damage it read as blinking
   if (curSrc) P.dmgBy[curSrc] = (P.dmgBy[curSrc] || 0) + dealt;
   if (dmgNums) dmgNum(e, dealt, crit);
   if (f && !e.boss && !e.heavy) { const dx = e.x - ox, dy = e.y - oy, l = Math.hypot(dx, dy) || 1; e.kx += dx / l * f; e.ky += dy / l * f; }
@@ -90,7 +92,7 @@ function hit(e, d, ox, oy, f = 0) {
   if (e.hp <= 0) kill(e);
 }
 // Per-weapon damage bonus from a full gear set (gearsets.js); fusions use the better of their two parts.
-function srcMul(id) { return id && P.gmul ? P.gmul[id] || 1 : 1; }
+function srcMul(id) { return id ? (P.gmul && P.gmul[id] || 1) * (P.lbDmg && P.lbDmg[id] || 1) : 1; }   // gear set and limit break, per weapon
 // Damage numbers: each foe shows at most one number every 0.25 s (adding up the hits in between), so a
 // crowd under an aura doesn't turn into a wall of text.
 function dmgNum(e, d, crit) {
@@ -174,7 +176,7 @@ const needFor = L => Math.floor(4 + L * 2.2 + L * L * 0.045);
 // ---------- Enemies ----------
 function spawn(type, x, y) {
   const d = ETYPES[type], hm = d.boss ? RUN.nightHp : (1 + T / 90) * RUN.hpMul;   // boss health is set per stage; only Nights scale it
-  const fast = d.flyer && RUN.twists.includes('restless') ? 1.3 : 1;
+  const fast = (d.flyer && RUN.twists.includes('restless') ? 1.3 : 1) * (RUN.spdMul || 1);   // spdMul: the Nightshade Curse
   const e = { type, x, y, hp: d.hp * hm, max: d.hp * hm, spd: d.spd * (d.boss ? 1 : 1 + Math.min(T / 600, 0.35)) * fast, dmg: d.dmg * RUN.dmgMul, r: d.r, xp: d.xp, pc: d.pc,
     boss: !!d.boss, final: !!d.final, name: d.name, beh: d.beh, pat: d.pat, pi: 0, kx: 0, ky: 0, flash: -1, root: 0, ph: Math.random() * TAU, ht: {}, cd: 2.5 + Math.random(), cd2: 6, bt: Math.random() * 2, side: Math.random() < 0.5 ? -1 : 1, flyer: !!d.flyer, dead: false };
   if (d.beh === 'armor') e.armor = 0.5;
@@ -201,7 +203,7 @@ function spawner(dt) {
   spawnAcc += rate * dt;
   if (spawnAcc >= 1) { aliveOf = {}; for (const e of enemies) if (!e.dead) aliveOf[e.type] = (aliveOf[e.type] || 0) + 1; }
   while (spawnAcc >= 1) {
-    spawnAcc--; if (enemies.length >= MAXE) continue;
+    spawnAcc--; if (enemies.length >= maxAlive) continue;
     const type = pickType(), [x, y] = edgeSpot(); aliveOf[type] = (aliveOf[type] || 0) + 1;
     if (ETYPES[type].beh === 'swarm') { for (let i = 0; i < 5; i++) spawn(type, x + rand(-30, 30), y + rand(-30, 30)); spawnAcc -= 2; }
     else if (ETYPES[type].beh === 'turret') { const a = Math.random() * TAU, d = rand(240, 340); spawn(type, P.x + Math.cos(a) * d, P.y + Math.sin(a) * d); }
@@ -211,7 +213,7 @@ function spawner(dt) {
   if (eliteT >= (RUN.twists.includes('elitehour') ? 60 : 120)) { eliteT = 0; const [x, y] = edgeSpot(); makeElite(spawn(pickType() === 'sentry' ? STAGE.enemies[0][0] : pickType(), x, y)); showBanner('An elite appears!', 'Defeat it for a treasure chest'); }
   if (swarmIdx < SWARMS.length && T >= SWARMS[swarmIdx]) {
     swarmIdx++; showBanner('A swarm closes in!');
-    const n = 28 + swarmIdx * 6, R = (Math.max(W, H) / Z / 2 + 30) * (STAGE.far || 1), type = STAGE.swarm[swarmIdx % 2];
+    const n = Math.round((28 + swarmIdx * 6) * curseMul(RUN.curse || 0)), R = (Math.max(W, H) / Z / 2 + 30) * (STAGE.far || 1), type = STAGE.swarm[swarmIdx % 2];
     for (let i = 0; i < n; i++) { const a = i * TAU / n; spawn(type, P.x + Math.cos(a) * R, P.y + Math.sin(a) * R); }
   }
   const bossIn = t => { const n = ETYPES[t].count || 1; for (let i = 0; i < n; i++) { const [x, y] = edgeSpot(); spawn(t, x, y); } showBanner(ETYPES[t].name + '!', ETYPES[t].final ? 'Defeat the stage boss to clear ' + STAGE.name : 'A mid-boss arrives'); Snd.play('boss'); };
@@ -531,7 +533,7 @@ function update(dt) {
   eclipse = Math.max(0, eclipse - dt * 2);
   for (const w of P.weapons) {   // tag what each weapon fires so its damage counts for it
     curSrc = w.id; const n0 = [bullets.length, zones.length, strikes.length, rings.length, beams.length];
-    WEAPONS[w.id].update(w, dt);
+    if (w.lb) lbRun(w, () => WEAPONS[w.id].update(w, dt)); else WEAPONS[w.id].update(w, dt);
     [bullets, zones, strikes, rings, beams].forEach((a, i) => { for (let k = n0[i]; k < a.length; k++) if (!a[k].src) a[k].src = w.id; });
   }
   curSrc = null;
@@ -564,6 +566,29 @@ function paintGround(cx, cy) {
 // draw the whole frame off-screen, then copy it to the visible canvas in one step, so a half-drawn
 // frame can never be shown. On by default in Firefox; switchable in the pause menu.
 const bcv = document.createElement('canvas'); let bctx = null;
+// ---------- Pre-drawn stamps (Build 19, to keep phones cooler) ----------
+// Gems are among the most numerous things on screen. Each kind is drawn once into a small canvas at the
+// screen's real pixel scale, then stamped with one drawImage: the same look as the glow plus shape drawn each frame.
+const stampCache = new Map(); let stampScale = 0, stampFx = null;
+function stamp(key, R, paint) {
+  const sc = DPR * Z;
+  if (sc !== stampScale || lightFx !== stampFx) { stampCache.clear(); stampScale = sc; stampFx = lightFx; }
+  let cv = stampCache.get(key);
+  if (!cv) {
+    cv = document.createElement('canvas'); const px = Math.max(2, Math.ceil(R * 2 * sc)); cv.width = cv.height = px; cv.R = R;
+    const c = cv.getContext('2d'), k = px / (R * 2); c.setTransform(k, 0, 0, k, R * k, R * k); paint(c);   // stamp centre = (0, 0)
+    stampCache.set(key, cv);
+  }
+  return cv;
+}
+const GEM_LOOK = [['#8fd8ff', 4.5], ['#9dff9d', 6], ['#ff9ad5', 7]];
+function gemSprite(k) {
+  const [col, s] = GEM_LOOK[k];
+  return stamp('g' + k, s * 2.6, c => {
+    if (!lightFx) glowAt(c, 0, 0, s * 2.6, col, 0.55);
+    c.fillStyle = col; c.beginPath(); c.moveTo(0, -s); c.lineTo(s * 0.7, 0); c.lineTo(0, s); c.lineTo(-s * 0.7, 0); c.closePath(); c.fill();
+  });
+}
 function render() {
   if (!buffered) { renderScene(); return; }
   if (!bctx || bcv.width !== cv.width || bcv.height !== cv.height) { bcv.width = cv.width; bcv.height = cv.height; bctx = bcv.getContext('2d', { alpha: false }); }
@@ -600,9 +625,7 @@ function renderScene() {
   }
   for (const g of gems) if (vis(g.x, g.y, 10)) {
     if (g.coin) { ctx.fillStyle = '#ffd34f'; ctx.beginPath(); ctx.arc(g.x, g.y, 5, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff2a8'; ctx.beginPath(); ctx.arc(g.x - 1.5, g.y - 1.5, 2, 0, TAU); ctx.fill(); continue; }
-    const col = g.v >= 10 ? '#ff9ad5' : g.v >= 3 ? '#9dff9d' : '#8fd8ff', s = g.v >= 10 ? 7 : g.v >= 3 ? 6 : 4.5;
-    if (!lightFx) glowAt(ctx, g.x, g.y, s * 2.6, col, 0.55);
-    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(g.x, g.y - s); ctx.lineTo(g.x + s * 0.7, g.y); ctx.lineTo(g.x, g.y + s); ctx.lineTo(g.x - s * 0.7, g.y); ctx.closePath(); ctx.fill();
+    const k = g.v >= 10 ? 2 : g.v >= 3 ? 1 : 0, sp = gemSprite(k), R = sp.R; ctx.drawImage(sp, g.x - R, g.y - R, R * 2, R * 2);   // Build 19: one stamp, not a glow and a path
   }
   for (const p of pickups) {
     const y = p.y + Math.sin(realT * 4) * 3;
@@ -611,14 +634,14 @@ function renderScene() {
     ctx.fillStyle = p.k === 'heart' ? '#ff5f8a' : p.k === 'petal' ? '#ffb3d9' : '#ffe27a';
     p.k === 'heart' || p.k === 'petal' ? heartPath(ctx, p.x, y, p.k === 'petal' ? 6 : 9) : starPath(ctx, p.x, y, 11, 5); ctx.fill();
   }
-  for (const w of P.weapons) { const d = WEAPONS[w.id]; if (d.draw) d.draw(w); }
+  for (const w of P.weapons) { const d = WEAPONS[w.id]; if (d.draw) { if (w.lb) lbRun(w, () => d.draw(w)); else d.draw(w); } }
   for (const e of enemies) if (e.hide) { const k = 1 - e.bl / 0.45; ctx.strokeStyle = '#ff9f5a'; ctx.globalAlpha = 0.4 + 0.5 * k; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(e.bx, e.by, e.r * (2.2 - 1.2 * k), 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
   for (const e of enemies) if (!e.hide && vis(e.x, e.y, e.r * 2)) { if (e.elite) glowAt(ctx, e.rx ?? e.x, e.ry ?? e.y, e.r * 2.4, '#ffe27a', 0.6); drawEnemy(e, realT); }
   if (P.moonlit > 0) glowAt(ctx, P.x, P.y - 8, 40, '#fff2c8', 0.5);
   if (P.hurtT > 0) glowAt(ctx, P.x, P.y - 8, 34, '#ff3f6a', 0.5 * Math.min(1, P.hurtT / 0.15));
   if (P.trans > 0) glowAt(ctx, P.x, P.y - 10, 52, P.ch.hair, 0.7 + 0.2 * Math.sin(realT * 10));
   drawGirl(ctx, P.x, P.y, P.trans > 0 ? 1.4 : 1.15, P.ch, realT, P.dir, P.moving);
-  for (const w of P.weapons) { const d = WEAPONS[w.id]; if (d.drawTop) d.drawTop(w); }
+  for (const w of P.weapons) { const d = WEAPONS[w.id]; if (d.drawTop) { if (w.lb) lbRun(w, () => d.drawTop(w)); else d.drawTop(w); } }
 
   ctx.globalCompositeOperation = 'lighter';
   for (const bm of beams) drawBeam(bm);
@@ -954,10 +977,50 @@ function doFuse(id) {
   const fid = 'fusion_' + f.id;
   P.weapons.push({ id: fid, lvl: MAX_WLVL, evo: true, fused: true, parts: [a, b], cd: 0, t0: Math.min(a.t0 ?? 0, b.t0 ?? 0) });
   P.dmgBy[fid] = (P.dmgBy[a.id] || 0) + (P.dmgBy[b.id] || 0);   // the breakdown carries the parts' damage over
-  if (P.gmul) P.gmul[fid] = Math.max(srcMul(a.id), srcMul(b.id));
+  if (P.gmul) P.gmul[fid] = Math.max(P.gmul[a.id] || 1, P.gmul[b.id] || 1);
+  lbMerge(P.weapons[P.weapons.length - 1], a, b);
   P.fusionIds.push(f.id); P.evos.push(f.name);
   evoState = { t: 0, name: f.name, from: 'Fusion! ' + WEAPONS[f.a].evo + ' + ' + WEAPONS[f.b].evo, color: f.color, done: false };
   state = 'evolve'; joy.on = false; Snd.play('evolve');
+}
+
+// ---------- Limit break (Build 19) ----------
+// Each limit break gives one evolved weapon one random boost of 1%, counted per weapon and added up (no cap: the
+// run timer is the limit). Damage goes through srcMul at hit time; area, recharge and duration are scaled only
+// while that weapon updates and draws, so they never leak to the other weapons.
+// The stats are the per-weapon ones a survivor game's weapons level (Might, Area, Cooldown, Duration, Speed, Knockback
+// and crit). Amount and Pierce are left out: they come in whole steps, far bigger than 1%.
+const LB_STATS = {
+  dmg: { name: 'Damage', desc: '+1% damage' },
+  area: { name: 'Area', desc: '+1% area' },
+  cd: { name: 'Recharge', desc: 'Recharges 1% faster' },
+  dur: { name: 'Duration', desc: 'Effects last 1% longer' },
+  spd: { name: 'Speed', desc: 'Shots fly 1% faster' },
+  knock: { name: 'Knockback', desc: '+1% knockback' },
+  crit: { name: 'Critical', desc: '+1% chance of a double-damage hit' },
+};
+const lbFresh = () => Object.fromEntries([['n', 0], ...Object.keys(LB_STATS).map(k => [k, 0])]);
+const critChance = src => P.crit + (P.lbHit && P.lbHit[src] ? P.lbHit[src].crit : 0);
+const LB_STEP = 0.01, LB_WT = 0.6;   // LB_WT: each evolved weapon's weight in the card pool (a weapon level is 3, a new charm about 1)
+const lbCard = w => { const ks = Object.keys(LB_STATS); return { t: 'lb', id: w.id, s: ks[(Math.random() * ks.length) | 0] }; };
+function lbApply(w, s) {
+  if (!w || !LB_STATS[s]) return;
+  const b = w.lb || (w.lb = lbFresh()); b.n++; b[s]++; lbSync(w);
+}
+function lbSync(w) {   // the hit-time parts (damage, crit, knockback) live in lookups keyed by weapon id
+  const b = w.lb; P.lbDmg[w.id] = 1 + LB_STEP * b.dmg;
+  (P.lbHit || (P.lbHit = {}))[w.id] = { crit: LB_STEP * b.crit, knock: 1 + LB_STEP * b.knock };
+}
+function lbRun(w, fn) {
+  const b = w.lb, a = P.area, c = P.cdMul, d = P.dur, v = P.projSpd;
+  P.area = a * (1 + LB_STEP * b.area); P.cdMul = c / (1 + LB_STEP * b.cd); P.dur = d * (1 + LB_STEP * b.dur); P.projSpd = v * (1 + LB_STEP * b.spd);
+  try { fn(); } finally { P.area = a; P.cdMul = c; P.dur = d; P.projSpd = v; }
+}
+function lbMerge(f, a, b) {   // a fusion keeps both parts' limit breaks
+  if (!a.lb && !b.lb) return;
+  f.lb = lbFresh();
+  for (const q of [a, b]) if (q.lb) for (const k in f.lb) f.lb[k] += q.lb[k] || 0;
+  lbSync(f);
 }
 
 // ---------- Level-up ----------
@@ -969,11 +1032,15 @@ function makeChoices() {
   if (P.weapons.length < MAX_WEAPONS) for (const id of WEAPON_IDS) if (!P.weapons.some(w => w.id === id || (w.parts && w.parts.some(q => q.id === id))) && !P.banned.has('w:' + id)) pool.push({ t: 'w', id, wt: 1.3 });
   const nCharms = Object.keys(P.pas).length;
   for (const id in PASSIVES) if ((P.pas[id] || 0) < MAX_PLVL && (P.pas[id] || nCharms < MAX_CHARMS) && !P.banned.has('p:' + id)) pool.push({ t: 'p', id, wt: P.weapons.some(w => WEAPONS[w.id] && WEAPONS[w.id].pas === id && !w.evo) ? 2.4 : 1.1 });
+  // Build 19: an evolved weapon (or fusion) keeps levelling as a limit break, one random 1% boost a level.
+  for (const w of P.weapons) if (w.evo || w.fused) pool.push({ ...lbCard(w), wt: LB_WT });
   while (out.length < 3 && pool.length) {
     let r = Math.random() * pool.reduce((a, b) => a + b.wt, 0), i = 0;
     for (; i < pool.length - 1; i++) { r -= pool[i].wt; if (r <= 0) break; }
     out.push(pool.splice(i, 1)[0]);
   }
+  // Build 19: limit breaks fill any card left empty; the snack only comes when no weapon is evolved.
+  for (const w of P.weapons) if (out.length < 3 && (w.evo || w.fused) && !out.some(c => c.t === 'lb' && c.id === w.id)) out.push(lbCard(w));
   if (out.length < 3) out.push({ t: 'treat' });
   return out;
 }
@@ -992,6 +1059,10 @@ function cardHTML(c, i) {
     const d = PASSIVES[c.id], l = P.pas[c.id] || 0; g = d.g; color = d.color; name = d.name; tag = l ? 'Level ' + (l + 1) : 'New charm'; desc = d.desc; extra = '';
     const ws = WEAPON_IDS.filter(id => WEAPONS[id].pas === c.id).sort((a, b) => held(b) - held(a));
     evo = 'Evolves ' + ws.map(id => chipHTML(WEAPONS[id], held(id), WEAPONS[id].name)).join('');
+  } else if (c.t === 'lb') {
+    const d = WEAPONS[c.id] || {}, w = P.weapons.find(x => x.id === c.id), f = w && w.fused && FUSIONS.find(x => 'fusion_' + x.id === c.id), st = LB_STATS[c.s];
+    g = f ? f.g : d.g; color = f ? f.color : d.color; name = f ? f.name : d.evo || d.name; tag = 'Limit Break +' + (((w && w.lb && w.lb.n) || 0) + 1);
+    desc = st.desc + ' for this weapon.'; extra = 'Maxed and evolved: a small random boost each level';
   } else { g = '♨'; color = '#ffc9a8'; name = 'Sweet Treat'; tag = 'Snack break'; desc = 'Restore 40 health and gain 4% damage.'; extra = 'Everything else is maxed!'; }
   return `<button class="${cls}" data-i="${i}" style="--c:${color}"><span class="ic">${G(g)}</span><span class="tx"><i>${esc(tag)}</i><b>${esc(name)}</b><span>${esc(desc)}</span>${extra ? '<small>' + esc(extra) + '</small>' : ''}${evo ? '<small class="evl">' + evo + '</small>' : ''}</span></button>`;
 }
@@ -1045,6 +1116,7 @@ function resumePlay() {
 function applyChoice(c) {
   if (c.t === 'w') { const w = P.weapons.find(x => x.id === c.id); if (w) w.lvl++; else P.weapons.push({ id: c.id, lvl: 1, cd: 0.3, t0: T }); }
   else if (c.t === 'p') { P.pas[c.id] = (P.pas[c.id] || 0) + 1; recalc(); }
+  else if (c.t === 'lb') lbApply(P.weapons.find(x => x.id === c.id), c.s);
   else if (c.t === 'evo') { const w = P.weapons.find(x => x.id === c.id); w.evo = true; if (w.id === 'bubbles') P.shield = 0.6; P.evos.push(WEAPONS[c.id].evo); P.evoIds.push(c.id); }
   else { heal(40); P.bonusDmg += 0.04; recalc(); }
 }
@@ -1185,8 +1257,10 @@ function startGame() {
   const ch = CHARS[charIdx], nm = nightMul(selNight), sm = stageMul(selStage);
   STAGE = STAGES[selStage];
   RUN = { stage: selStage, night: selNight, twists: twistsFor(selNight), nightHp: nm.hp, hpMul: nm.hp * sm.hp, dmgMul: nm.dmg * sm.dmg, spawnMul: nm.spawn, met: {}, ...pickBosses(selStage) };
+  // Build 19: the Nightshade Curse scales foe numbers, health, movement speed and damage (bosses too) by the same 1 + 0.2 a level
+  { const c = RUN.curse = curseLvl(), m = curseMul(c); RUN.spawnMul *= m; RUN.hpMul *= m; RUN.nightHp *= m; RUN.dmgMul *= m; RUN.spdMul = m; maxAlive = Math.round(MAXE * m); }
   if (typeof devForce !== 'undefined') for (const k of ['mid', 'boss']) if (devForce[k] && BOSS_POOLS[selStage][k].includes(devForce[k])) RUN[k] = devForce[k];   // developer options
-  P = { x: 0, y: 0, r: 14, ch, hp: 100, maxHp: 100, xp: 0, lvl: 1, need: needFor(1), fx: 1, fy: 0, dir: 1, moving: false,
+  P = { lbDmg: {}, lbHit: {}, x: 0, y: 0, r: 14, ch, hp: 100, maxHp: 100, xp: 0, lvl: 1, need: needFor(1), fx: 1, fy: 0, dir: 1, moving: false,
     weapons: [{ id: ch.weapon, lvl: 1 + tal(ch.id, 'start'), cd: 0.3, t0: 0 }], dmgBy: {}, chestQ: 0, pas: {}, bCd: 1, bArea: 0, bSpd: 0, bDmg: 0, bHp: 0, bRegen: 0, bonusDmg: 1, shield: 1, hurtT: 0, evos: [], evoIds: [], fusionIds: [], bXp: 0,
     meta: metaBonus(ch), revives: fl('wind2'), rerolls: fl('reroll'), banishes: fl('banish'), banned: new Set(), moonlit: 0, meter: 0, trans: 0 };
   ch.apply(P); sigStart(); recalc(); P.hp = P.maxHp;
@@ -1204,7 +1278,7 @@ function endGame(win) {
   state = 'end'; joy.on = false; chestFx = null;
   for (const id of ['lvl', 'chest', 'pause']) $(id).classList.add('hidden');   // a chest or level-up open in the same frame must not stay on top
   $('pbtn').classList.add('hidden'); $('tbtn').classList.add('hidden');
-  const r = { win, stage: RUN.stage, night: RUN.night, time: T, kills, coins, bosses: bossKills, evos: P.evos.length, evoIds: P.evoIds, fusionIds: P.fusionIds, hpFrac: P.hp / P.maxHp, girl: P.ch.id, met: Object.keys(RUN.met || {}), elites: RUN.elites || 0, chests: RUN.chests || 0 };
+  const r = { win, curse: RUN.curse || 0, stage: RUN.stage, night: RUN.night, time: T, kills, coins, bosses: bossKills, evos: P.evos.length, evoIds: P.evoIds, fusionIds: P.fusionIds, hpFrac: P.hp / P.maxHp, girl: P.ch.id, met: Object.keys(RUN.met || {}), elites: RUN.elites || 0, chests: RUN.chests || 0 };
   const out = settleRun(r);
   $('endTitle').textContent = win ? STAGE.win : 'Stardust fades...';
   $('endSub').textContent = win ? P.ch.name + ' cleared ' + STAGE.name + ' on Night ' + RUN.night + '.' : P.ch.name + ' was overwhelmed in ' + STAGE.name + '. Your Stardust still counts!';
