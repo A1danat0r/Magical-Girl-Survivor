@@ -14,7 +14,7 @@
 async function weapons(pg) {
   return pg.evaluate(() => {
     const neutral = () => {
-      P.bCd = 1; P.bArea = 0; P.bDmg = 0; P.bonusDmg = 1; P.bSpd = 0; P.crit = 0; P.moonlit = 0; P.trans = 0; P.meter = 0; P.vulnSlow = 0; P.gmul = {};
+      P.bCd = 1; P.bArea = 0; P.bDmg = 0; P.bonusDmg = 1; P.bSpd = 0; P.crit = 0; P.moonlit = 0; P.trans = 0; P.meter = 0; P.vulnStop = 0; P.gmul = {};
       Object.assign(P.meta, { cd: 0, area: 0, dmg: 0 }); P.pas = {}; recalc(); P.projSpd = 1; P.dur = 1; P.knockMul = 1;
     };
     const ARR = ['bullets', 'zones', 'strikes', 'rings', 'beams'];
@@ -154,9 +154,10 @@ async function field(pg, spec, secs = 60) {
     openLevel = () => { pending = 0; };   // no level-up cards: a pick would add weapons and passives and change what is measured
     try {
       selStage = 0; selNight = 1; charIdx = Math.max(0, CHARS.findIndex(c => c.id === (spec.girl || 'stella'))); window.__god = 1; startGame(); RUN.spawnMul = 0; pending = 0;
-      P.bCd = 1; P.bArea = 0; P.bDmg = 0; P.bonusDmg = 1; P.bSpd = 0; P.crit = 0; P.moonlit = 0; P.trans = 0; P.meter = 0; P.vulnSlow = 0; P.gmul = {};
+      P.bCd = 1; P.bArea = 0; P.bDmg = 0; P.bonusDmg = 1; P.bSpd = 0; P.crit = 0; P.moonlit = 0; P.trans = 0; P.meter = 0; P.vulnStop = 0; P.gmul = {};
       Object.assign(P.meta, { cd: 0, area: 0, dmg: 0 }); P.pas = {}; recalc(); P.projSpd = 1; P.dur = 1; P.knockMul = 1;
       P.gset = spec.set ? { [spec.id]: spec.set } : {}; if (spec.set === 2) P.gmul = { [spec.id]: 1.15 };
+      P.onKill = spec.set && spec.id === 'lanternlight' ? [festKill] : []; if (spec.set === 2 && spec.id === 'watch') P.vulnStop = 1.2;
       P.sigT = spec.sig || 0; if (spec.sig) { const S = SIG[P.ch.id]; if (S && S.start) S.start(spec.sig); }
       const id = spec.id, fu = id.startsWith('fusion_') && FUSIONS.find(x => 'fusion_' + x.id === id);
       P.weapons = [fu ? { id, lvl: MAX_WLVL, evo: true, fused: true, parts: [fu.a, fu.b].map(q => ({ id: q, lvl: MAX_WLVL, evo: true, cd: 0, t0: 0 })), cd: 0, t0: 0 } : { id, lvl: spec.lvl, evo: !!spec.evo, cd: 0, t0: 0 }];
@@ -179,15 +180,17 @@ async function field(pg, spec, secs = 60) {
   }, { spec, secs });
 }
 const FIELD_IDS = ['saw', 'bell', 'comets', 'spikes', 'vines', 'lanternlight'];
+// Build 18: the fifteen reworks and the three new girls' weapons, at levels 1/3/5 and evolved.
+const FIELD18_IDS = ['gumball', 'talisman', 'punch', 'moonblade', 'prism', 'echo', 'steam', 'watch', 'sprinkle', 'geode', 'cotton', 'grimoire', 'cane', 'heart', 'drones', 'threads', 'honey', 'blocks'];
 const FIELD_GIRLS = { saw: 'rivet', bell: 'noelle', comets: 'lumi', spikes: 'quinn', vines: 'ivy' };
 // The whole field table: every changed weapon at levels 1/3/5 and evolved, both fusions, set tiers and star tiers.
 async function fieldTable(pg, secs = 60, only = null) {
   const out = [], want = id => !only || only.includes(id);
-  for (const id of FIELD_IDS.filter(want)) for (const [lvl, evo] of [[1, 0], [3, 0], [5, 0], [5, 1]]) out.push(await field(pg, { id, lvl, evo }, secs));
+  for (const id of FIELD_IDS.concat(FIELD18_IDS).filter(want)) for (const [lvl, evo] of [[1, 0], [3, 0], [5, 0], [5, 1]]) out.push(await field(pg, { id, lvl, evo }, secs));
   for (const id of ['fusion_starfall', 'fusion_nightgarden'].filter(want)) out.push(await field(pg, { id, lvl: 5, evo: 1 }, secs));
   for (const id of Object.keys(FIELD_GIRLS).filter(want)) for (const set of [1, 2]) out.push(await field(pg, { id, lvl: 5, evo: 0, set }, secs));
   for (const [id, girl] of Object.entries(FIELD_GIRLS).filter(([id]) => want(id))) for (const sig of [0, 1, 2, 3]) out.push(await field(pg, { id, lvl: 5, evo: 0, girl, sig }, secs));
   return out;
 }
 
-module.exports = { weapons, laserFoes, bossLasers, runs, field, fieldTable };
+module.exports = { weapons, laserFoes, bossLasers, runs, field, fieldTable, FIELD_IDS, FIELD18_IDS };

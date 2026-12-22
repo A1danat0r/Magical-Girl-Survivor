@@ -1,5 +1,5 @@
 // Core loop: state, input, spawning, combat systems, rendering, HUD and menus.
-const BUILD = 'Build 17 (Weapon identity pass)';
+const BUILD = 'Build 18 (Weapon variety and statuses)';
 const cv = document.getElementById('c'), screenCtx = cv.getContext('2d', { alpha: false });
 let ctx = screenCtx;   // the drawing target; swapped to an off-screen buffer when buffered drawing is on   // opaque canvas: less compositor work on Android
 const $ = id => document.getElementById(id);
@@ -29,6 +29,7 @@ try { shakeOn = localStorage.getItem('sg-shake') !== 'off'; lightFx = localStora
 // Damage attribution for the pause-menu breakdown: the weapon whose attack is being processed right now.
 // Everything a weapon creates is tagged with its id (src), so explosions and splits count for it too.
 let curSrc = null, dmgTexts = [];
+let stSoft = false;   // Build 18: true while a gentle hit lands (damage over time, lulling clouds): it does not wake a sleeping foe or shatter a frozen one (status.js)
 const MAX_CHARMS = 6;   // charms are capped like the six weapon slots
 let T = 0, realT = 0, kills = 0, shake = 0, flash = 0, eclipse = 0, slowmo = 0, camX = 0, camY = 0;
 let pending = 0, spawnAcc = 0, stirDone = false, owlDone = false, queenDone = false, swarmIdx = 0, winT = 0, banner = null, evoState = null, choices = [], cardsReadyAt = 0;
@@ -52,7 +53,7 @@ function query(x, y, r, fn) {
   for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) {
     const a = grid.get(gkey(cx, cy)); if (!a) continue;
     for (const e of a) {
-      if (e.dead) continue;
+      if (e.dead || e.fan) continue;   // Build 18: Mimi's charmed fans are on her side, so weapons look past them
       const dx = e.x - x, dy = e.y - y, rr = r + e.r;
       if (dx * dx + dy * dy < rr * rr) fn(e, dx, dy);
     }
@@ -61,7 +62,7 @@ function query(x, y, r, fn) {
 function nearest(x, y, R, skip) {
   let b = null, bd = R * R;
   for (const e of enemies) {
-    if (e.dead || (skip && skip.has(e))) continue;
+    if (e.dead || e.fan || (skip && skip.has(e))) continue;
     const dx = e.x - x, dy = e.y - y, d = dx * dx + dy * dy;
     if (d < bd) { bd = d; b = e; }
   }
@@ -70,7 +71,7 @@ function nearest(x, y, R, skip) {
 function randEnemy(x, y, R) {
   for (let i = 0; i < 12 && enemies.length; i++) {
     const e = enemies[(Math.random() * enemies.length) | 0];
-    if (!e.dead && (e.x - x) ** 2 + (e.y - y) ** 2 < R * R) return e;
+    if (!e.dead && !e.fan && (e.x - x) ** 2 + (e.y - y) ** 2 < R * R) return e;
   }
   return null;
 }
@@ -78,7 +79,7 @@ function randEnemy(x, y, R) {
 // ---------- Combat helpers ----------
 function hit(e, d, ox, oy, f = 0) {
   if (e.dead) return;
-  d *= P.dmgMul * (P.moonlit > 0 ? 1.3 : 1) * (e.armor || 1) * srcMul(curSrc) * (P.vulnSlow && (e.slow > 0 || e.root > 0) ? P.vulnSlow : 1);
+  d *= P.dmgMul * (P.moonlit > 0 ? 1.3 : 1) * (e.armor || 1) * srcMul(curSrc);
   let crit = false; if (P.crit && Math.random() < P.crit) { d *= 2; crit = true; }
   f *= P.knockMul; const dealt = Math.min(d, Math.max(0, e.hp)); e.hp -= d;   // no colour flash: under constant aura damage it read as blinking
   if (curSrc) P.dmgBy[curSrc] = (P.dmgBy[curSrc] || 0) + dealt;
@@ -98,8 +99,8 @@ function dmgNum(e, d, crit) {
   if (e.dnA >= 1 && dmgTexts.length < (lightFx ? 40 : 90)) dmgTexts.push({ x: (e.rx ?? e.x) + rand(-6, 6), y: (e.ry ?? e.y) - e.r - 4, v: Math.round(e.dnA), crit: !!e.dnC, t: 0 });
   e.dnA = 0; e.dnC = false; e.dnT = realT + 0.25;
 }
-function explode(x, y, r, d, color, f = 60) {
-  query(x, y, r, e => hit(e, d, x, y, f));
+function explode(x, y, r, d, color, f = 60, fn = null) {   // fn(e): Build 18, runs on every foe the blast hits (statuses)
+  query(x, y, r, e => { hit(e, d, x, y, f); if (fn) fn(e); });
   burst(x, y, color, 8, r * 2.2);
   fx.push({ k: 'boom', x, y, r, t: 0, max: 0.3, color });
   Snd.play('boom');
@@ -175,7 +176,7 @@ function spawn(type, x, y) {
   const d = ETYPES[type], hm = d.boss ? RUN.nightHp : (1 + T / 90) * RUN.hpMul;   // boss health is set per stage; only Nights scale it
   const fast = d.flyer && RUN.twists.includes('restless') ? 1.3 : 1;
   const e = { type, x, y, hp: d.hp * hm, max: d.hp * hm, spd: d.spd * (d.boss ? 1 : 1 + Math.min(T / 600, 0.35)) * fast, dmg: d.dmg * RUN.dmgMul, r: d.r, xp: d.xp, pc: d.pc,
-    boss: !!d.boss, final: !!d.final, name: d.name, beh: d.beh, pat: d.pat, pi: 0, kx: 0, ky: 0, flash: -1, root: 0, slow: 0, ph: Math.random() * TAU, ht: {}, cd: 2.5 + Math.random(), cd2: 6, bt: Math.random() * 2, side: Math.random() < 0.5 ? -1 : 1, flyer: !!d.flyer, dead: false };
+    boss: !!d.boss, final: !!d.final, name: d.name, beh: d.beh, pat: d.pat, pi: 0, kx: 0, ky: 0, flash: -1, root: 0, ph: Math.random() * TAU, ht: {}, cd: 2.5 + Math.random(), cd2: 6, bt: Math.random() * 2, side: Math.random() < 0.5 ? -1 : 1, flyer: !!d.flyer, dead: false };
   if (d.beh === 'armor') e.armor = 0.5;
   if (d.beh === 'shield') { e.armor = 0.6; e.heavy = true; }
   if (d.beh === 'tank' || d.boss) e.heavy = true;
@@ -250,8 +251,9 @@ function updateEnemies(dt) {
   for (const e of enemies) {
     if (e.dead) continue;
     const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
-    let sp = d < e.r + P.r * 0.8 ? 0 : e.spd * (e.root > 0 ? 0.15 : e.slow > 0 ? 0.5 : 1);   // stop at her edge
-    e.root -= dt; e.slow -= dt; if (e.snagImm > 0) e.snagImm -= dt; e.flash -= dt; e.bt -= dt;
+    let sp = d < e.r + P.r * 0.8 ? 0 : e.spd * (e.root > 0 ? 0.15 : 1);   // stop at her edge; root is Ivy's snag
+    e.root -= dt; if (e.snagImm > 0) e.snagImm -= dt; e.flash -= dt; e.bt -= dt;
+    if (e.st && stNoFire(e)) e.bt = Math.max(e.bt + dt, 0.05);   // Build 18: a held, Sealed or charmed foe does not count down to its next shot (status.js)
     let mx = ux, my = uy;
     switch (e.beh) {
       case 'ranged': if (d < 210) { mx = -ux; my = -uy; } else if (d < 260) sp = 0; if (e.bt <= 0) { e.bt = 2.6; eshot(e.x, e.y, Math.atan2(uy, ux), 150, 7, '#c9f2ff'); } break;
@@ -275,12 +277,13 @@ function updateEnemies(dt) {
         break; }
       default: if (BEH2[e.beh]) { const o = BEH2[e.beh](e, dt, d, ux, uy, sp); if (o) { mx = o[0]; my = o[1]; sp = o[2]; } }   // Build 15 foes (stages2.js)
     }
+    if (e.st) { const o = stMove(e, mx, my, sp, dt); if (o) { mx = o[0]; my = o[1]; sp = o[2]; } }   // Build 18: statuses steer or stop the foe (status.js)
     e.x += (mx * sp + e.kx) * dt; e.y += (my * sp + e.ky) * dt; e.kx *= dec; e.ky *= dec;
     if (!e.boss && !e.flyer) pushOutOfSolids(e, e.r * 0.8);
     if (e.puff > 0) e.puff -= dt;
     if (STAGE.gimmick === 'crystals' && !e.boss) terrainNear(e.x, e.y, t => { const ox = e.x - t.x, oy = e.y - t.y, dd = Math.hypot(ox, oy) || 1, m = t.r + e.r - dd; if (m > 0) { e.x += ox / dd * m; e.y += oy / dd * m; } }, 'crystals');
-    if (d < e.r + P.r && !e.hide) { P.hp -= e.dmg * dt * hurtMul(); P.hurtT = 0.15; Snd.play('hurt'); }
-    if (e.boss && e.pat) bossAI(e, dt, ux, uy);
+    if (d < e.r + P.r && !e.hide && !e.fan) { P.hp -= e.dmg * dt * hurtMul(); P.hurtT = 0.15; Snd.play('hurt'); }
+    if (e.boss && e.pat && !(e.st && stBossHeld(e))) bossAI(e, dt, ux, uy);   // Build 18: a Stopped boss's attack timer waits too
     if (d > recycle) { const [x, y] = edgeSpot(); e.x = x; e.y = y; }   // bosses too, so they can't be outrun
   }
 }
@@ -338,6 +341,7 @@ function updateBullets(dt) {
       if (b.dead || b.hit.has(e)) return;
       b.hit.add(e);
       hit(e, b.dmg, b.x - b.vx * 0.02, b.y - b.vy * 0.02, b.knock);
+      { const sh = b.stHit || KIND_HIT[b.kind]; if (sh) sh(b, e); }   // Build 18: the status a shot applies, kept apart from onHit, which star upgrades replace
       if (b.onHit) b.onHit(b, e);
       if (b.ex) explode(b.x, b.y, b.ex, b.exd || b.dmg * 0.6, b.color);
       if (b.popOnHit) { b.dead = true; if (b.pop) b.pop(b); return; }
@@ -356,11 +360,11 @@ function updateBullets(dt) {
 function segHit(bm) {
   const ex = Math.cos(bm.a), ey = Math.sin(bm.a);
   for (const e of enemies) {
-    if (e.dead) continue;
+    if (e.dead || e.fan) continue;
     const rx = e.x - bm.x, ry = e.y - bm.y, t = rx * ex + ry * ey;
     if (t < 0 || t > bm.len) continue;
     const px = rx - ex * t, py = ry - ey * t, rr = bm.w / 2 + e.r;
-    if (px * px + py * py < rr * rr) { hit(e, bm.dmg, bm.x, bm.y, bm.kind === 'nova' ? 50 : 20); if (bm.snag) snag(e); else if (bm.root) e.root = 0.6; }
+    if (px * px + py * py < rr * rr) { hit(e, bm.dmg, bm.x, bm.y, bm.kind === 'nova' ? 50 : 20); if (bm.snag) snag(e); if (bm.stHit) bm.stHit(bm, e); }
   }
 }
 // Build 17: snag. Holds a foe briefly instead of rooting it for good: 0.45 s normal, 0.25 s heavy or elite, 0.12 s boss.
@@ -394,10 +398,10 @@ function updateMisc(dt) {
     z.life -= dt; if (z.life <= 0) { z.dead = true; if (z.onEnd) z.onEnd(z); continue; }
     if (z.seek) { const e = nearest(z.x, z.y, 320); if (e) { const dx = e.x - z.x, dy = e.y - z.y, l = Math.hypot(dx, dy) || 1; z.x += dx / l * z.seek * dt; z.y += dy / l * z.seek * dt; } }
     z.tt -= dt;
-    if (z.tt <= 0) { z.tt += z.tick; const zf = (e, dx, dy) => { hit(e, z.dmg, z.x, z.y, 0); if (z.snag) snag(e); else if (z.root) e.root = 0.45; if (z.slow) e.slow = 0.6;
+    if (z.tt <= 0) { z.tt += z.tick; const zf = (e, dx, dy) => { if (z.dmg) { stSoft = !!z.lull; hit(e, z.dmg, z.x, z.y, 0); stSoft = false; } if (z.snag) snag(e); if (z.stHit) z.stHit(z, e);
       if (z.pull && !e.heavy && !e.boss) { const l = Math.hypot(dx, dy) || 1; e.kx -= dx / l * z.pull; e.ky -= dy / l * z.pull; }   // Hexbound set
       if (e.dead && z.onKill) z.onKill(z, e); };
-      if (z.seg) { for (const e of enemies) if (!e.dead && inLane(z, e)) zf(e, e.x - z.x, e.y - z.y); } else query(z.x, z.y, z.r, zf); }
+      if (z.seg) { for (const e of enemies) if (!e.dead && !e.fan && inLane(z, e)) zf(e, e.x - z.x, e.y - z.y); } else query(z.x, z.y, z.r, zf); }
   }
   for (const s of strikes) {
     curSrc = s.src || null;
@@ -405,16 +409,16 @@ function updateMisc(dt) {
     if (s.single && s.t > 0 && s.target && !s.target.dead) { s.x = s.target.x; s.y = s.target.y; }   // the marker follows its foe
     if (s.t <= 0 && s.single) {   // Build 17: a comet that hits one foe, no blast
       s.dead = true; const t = s.target && !s.target.dead && (s.target.x - s.x) ** 2 + (s.target.y - s.y) ** 2 < 1600 ? s.target : nearest(s.x, s.y, 30);
-      if (t) hit(t, s.dmg, s.x, s.y, 0);
+      if (t) { hit(t, s.dmg, s.x, s.y, 0); if (s.stHit) s.stHit(s, t); }
       fx.push({ k: 'boom', x: s.x, y: s.y, r: 22, t: 0, max: 0.25, color: s.color }); burst(s.x, s.y, '#fff2a8', 6, 200, 'star'); Snd.play('boom'); if (s.after) s.after(s);
-    } else if (s.t <= 0) { s.dead = true; explode(s.x, s.y, s.r, s.dmg, s.color, 120); burst(s.x, s.y, '#fff2a8', 6, 200, 'star'); if (s.after) s.after(s); }
+    } else if (s.t <= 0) { s.dead = true; explode(s.x, s.y, s.r, s.dmg, s.color, 120, s.stHit ? e => s.stHit(s, e) : null); burst(s.x, s.y, '#fff2a8', 6, 200, 'star'); if (s.after) s.after(s); }
   }
   for (const r of rings) {
     r.r += r.sp * dt; if (r.r >= r.maxR) { r.dead = true; continue; } if (r.r <= 0) continue;   // staggered rings start below zero
     curSrc = r.src || null;
     query(r.x, r.y, r.r, (e, dx, dy) => {
       if (r.hit.has(e)) return;
-      if (Math.hypot(dx, dy) > r.r - 34 - e.r) { r.hit.add(e); hit(e, r.dmg, r.x, r.y, 320); if (r.slow) e.slow = 1.2; }
+      if (Math.hypot(dx, dy) > r.r - 34 - e.r) { r.hit.add(e); hit(e, r.dmg, r.x, r.y, r.knock ?? 320); if (r.stHit) r.stHit(r, e); }
     });
   }
   curSrc = null;

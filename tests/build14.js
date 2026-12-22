@@ -128,7 +128,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('Wear from the item card equips the chosen piece', r.worn && r.mark, r);
   r = await pg.evaluate(() => { const ids = WEAPON_IDS.filter(id => GSET[id]); const svg = ids.map(id => ICONS.emblem(id));
     return { n: ids.length, distinct: new Set(svg).size, empty: svg.filter(s => s.length < 200).length, items: ['wand', 'outfit', 'ribbon', 'brooch'].map(sl => ICONS.item(sl, 'arrows')).length }; });
-  ok('every one of the 28 gear sets has its own icon', r.n === 28 && r.distinct === 28 && r.empty === 0, r);
+  ok('every one of the 31 gear sets has its own icon', r.n === 31 && r.distinct === 31 && r.empty === 0, r);
 
   // wish pods, pickers, results
   await pg.evaluate(() => showScreen('summon')); await pg.waitForTimeout(300);
@@ -140,7 +140,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   ok('they stay lined up with a long set name', r[0] === r[1], r);
   await pg.click('#gsPick'); await pg.waitForTimeout(200);
   r = await pg.evaluate(() => document.querySelectorAll('#pickList .setT').length);
-  ok('the set picker shows all 28 sets with icons', r === 28, r);
+  ok('the set picker shows all 31 sets with icons', r === 31, r);
   await pg.click('#pickList [data-pick="moonblade"]'); await pg.waitForTimeout(200);
   r = await pg.evaluate(() => ({ screen, focus: SAVE.gearFocus, card: $('gsPick').textContent.includes('Lunar Tide') }));
   ok('picking a set returns to the pods with it chosen', r.screen === 'summon' && r.focus === 'moonblade' && r.card, r);

@@ -23,8 +23,8 @@ const NEW = ['lulu', 'mimi', 'marina', 'hana', 'noelle', 'iris', 'opal', 'wren',
     const bad = NEW.filter(id => { const c = CHARS.find(x => x.id === id); return !c || !c.fin || !c.bonus || !c.role || !SIG[id] || SIG[id].tiers.length !== 3 || !POSE_THEME[id] || typeof c.apply !== 'function'; });
     return { n: CHARS.length, unique: new Set(ids).size, base: base.length, cover: JSON.stringify(base) === JSON.stringify(ws), bad, inPool: NEW.every(id => lockedGirls().some(c => c.id === id)) };
   }, NEW);
-  ok('28 girls with unique ids', r.n === 28 && r.unique === 28, r);
-  ok('one girl per base weapon, covering all 28', r.base === 28 && r.cover, r);
+  ok('31 girls with unique ids (Build 18 adds three)', r.n === 31 && r.unique === 31, r);
+  ok('one girl per base weapon, covering all 31', r.base === 31 && r.cover, r);
   ok('every new girl has a role, bonus, finisher, 3 signature tiers and a pose theme', r.bad.length === 0, r.bad);
   ok('all 18 new girls are in the Character Pod locked pool', r.inPool, r);
 
@@ -45,10 +45,10 @@ const NEW = ['lulu', 'mimi', 'marina', 'hana', 'noelle', 'iris', 'opal', 'wren',
       wren: () => P.knockMul,
       quinn: () => P.dur,
       pippa: () => { let n = 0, d = 0; const w = { id: 'gumball', lvl: 1, cd: 0 }; foe('slime', 200, 0); for (let i = 0; i < 300; i++) { bullets.length = 0; w.cd = 0; WEAPONS.gumball.update(w, 0.01); n += bullets.length; d += bullets.filter(b => b.g2dup).length; } enemies.length = 0; return d / Math.max(1, n - d); },
-      nimbus: () => { const e = foe('slime', 100, 0), x0 = e.x; e.kx = e.ky = 0; updateEnemies(0.1); const mv = Math.abs(e.x - x0); enemies.length = 0; return mv; },
+      nimbus: () => { const e = foe('slime', 100, 0); curSrc = 'cotton'; addStatus(e, 'sleep', {}); curSrc = null; const d = e.st.sleep.t; enemies.length = 0; return d; },   // Build 18: sleep lasts longer near her
       sunny: () => P.speed,
       rivet: () => { const w = { id: 'saw', lvl: 1, cd: 0 }; foe('slime', 200, 0); WEAPONS.saw.update(w, 0.01); enemies.length = 0; return bullets.find(b => b.kind === 'saw').r; },
-      kiki: () => { const w = { id: 'steam', lvl: 1, cd: 0 }; WEAPONS.steam.update(w, 0.01); return zones[0].r; },
+      kiki: () => { const w = { id: 'steam', lvl: 1, cd: 0, g: 1 }; foe('slime', 120, 0); WEAPONS.steam.update(w, 0.01); enemies.length = 0; return beams.find(b => b.kind === 'steam').w; },   // Build 18: the vent's jet
       bo: () => [P.maxHp, P.knockMul],
       shiori: () => { const w = { id: 'talisman', lvl: 1, cd: 0 }; foe('slime', 200, 0); WEAPONS.talisman.update(w, 0.01); enemies.length = 0; return bullets[0].pierce; },
       akari: () => { const w = { id: 'lanternlight', lvl: 1, cd: 0 }; WEAPONS.lanternlight.update(w, 0.01); return w.R; },
@@ -70,7 +70,7 @@ const NEW = ['lulu', 'mimi', 'marina', 'hana', 'noelle', 'iris', 'opal', 'wren',
   ok('Wren: knocks foes back further', near(ratio('wren'), 1.25), B.wren);
   ok('Quinn: ground effects last 10% longer', near(ratio('quinn'), 1.1), B.quinn);
   ok('Pippa: shots sometimes fire twice (about 10%)', B.pippa.mine > 0.05 && B.pippa.mine < 0.16 && B.pippa.base === 0, B.pippa);
-  ok('Nimbus: foes near her move 8% slower', near(ratio('nimbus'), 0.92, 0.02), B.nimbus);
+  ok('Nimbus: foes asleep near her sleep 20% longer', near(ratio('nimbus'), 1.2, 0.02), B.nimbus);
   ok('Sunny: moves 8% faster', near(ratio('sunny'), 1.08), B.sunny);
   ok('Rivet: saws are 10% bigger', near(ratio('rivet'), 1.1), B.rivet);
   ok('Kiki: clouds and vents are 12% bigger', near(ratio('kiki'), 1.12), B.kiki);
@@ -118,7 +118,7 @@ const NEW = ['lulu', 'mimi', 'marina', 'hana', 'noelle', 'iris', 'opal', 'wren',
   await pg.waitForTimeout(400);
   r = await pg.evaluate(() => { const g = $('chars'), cards = [...g.querySelectorAll('.ch')], W = document.documentElement.clientWidth;
     return { cards: cards.length, overflowX: document.documentElement.scrollWidth > W + 1 || cards.some(c => c.getBoundingClientRect().right > W + 1), drawn: cards.every(c => c.querySelector('canvas').width > 0), scrolls: $('menu').scrollHeight >= $('menu').clientHeight }; });
-  ok('Girls screen lists 28 girls with portraits and no sideways overflow', r.cards === 28 && !r.overflowX && r.drawn, r);
+  ok('Girls screen lists 31 girls with portraits and no sideways overflow', r.cards === 31 && !r.overflowX && r.drawn, r);
   await pg.screenshot({ path: OUT + 'girls-screen.png' });
   await pg.evaluate(() => { girlView = CHARS.findIndex(c => c.id === 'kagura'); renderGirls(); $('girlHero').scrollIntoView(); }); await pg.waitForTimeout(200);
   await pg.screenshot({ path: OUT + 'girls-kagura.png' });
@@ -127,7 +127,7 @@ const NEW = ['lulu', 'mimi', 'marina', 'hana', 'noelle', 'iris', 'opal', 'wren',
   // ---------- Wish Pods: focus picker, results and reveal ----------
   await pg.evaluate(() => { pickKind = 'girl'; showScreen('picker'); }); await pg.waitForTimeout(300);
   r = await pg.evaluate(() => { const cards = [...$('pickList').querySelectorAll('[data-pick]')], W = document.documentElement.clientWidth; return { n: cards.length, overflowX: cards.some(c => c.getBoundingClientRect().right > W + 1) }; });
-  ok('Wish Pods girl picker lists all 28 without overflow', r.n === 28 && !r.overflowX, r);
+  ok('Wish Pods girl picker lists all 31 without overflow', r.n === 31 && !r.overflowX, r);
   await pg.screenshot({ path: OUT + 'picker.png' });
   await pg.evaluate(() => { showScreen('summon'); playSummon('char', [{ pod: 'char', rar: 5, full: true, girl: 'kagura', isNew: true, shards: 20 }]); });
   const shots = [];

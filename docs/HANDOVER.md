@@ -1,6 +1,6 @@
 # Magical Girl Survivors – Handover for Maya
 
-**Status (16 December): Build 17 (the weapon identity pass) is committed and pushed to GitHub on branch `build17-weapons` at the owner's request. It is not merged into `main` (still Build 16) and has no pull request yet. The owner plays it through Android app version 10.**
+**Status (19 December): Build 18 (weapon variety and status effects) is built on branch `build18` from `main` 83eb735 (Build 17, merged through pull request #12). It was committed and pushed to GitHub as a backup on 19 December at the owner's request; no pull request, not merged. Android app version 11 was built on 19 December from the uncommitted working tree and uploaded to the owner's Drive for playtesting. See "Build 18".**
 
 As of 2026-12-10. A copy of the private handover doc, with personal details left out. The private Claude copy was brought up to date on 10 December.
 
@@ -12,13 +12,14 @@ Everything below was checked directly, not taken from earlier notes. Exception: 
 | --- | --- |
 | `main` (local and GitHub) | d17b3a8, the merge of pull request #10 (10 December: reference-spreadsheet tooling and handover notes; no game files). Pull requests #1 to #10 are all merged and none are open. Local `main` and GitHub `main` were the same commit on 10 December. |
 | Build 16 (newest) | Merged into `main` on 7 December: pull request #8 (Build 15) and #9 (Build 16), a storm backup at the owner's request. The game reads "Build 16 (Eight gear slots, gear per girl, lasers)". It holds eight gear slots, gear per girl, a themed laser foe per stage with its own laser type, see-through laser warnings at about 50%, and boss lasers (see "Build 16"). Pull request #10 (10 December) added only the measured reference-spreadsheet tooling and handover notes. |
-| Build 17 (newest, not merged) | The weapon identity pass. Committed and pushed on 16 December to branch `build17-weapons` (based on `main` a4247df), with the owner's approval. No pull request, not merged, not published to the playable link. The game reads "Build 17 (Weapon identity pass)". |
+| Build 18 (newest, not merged) | Weapon variety and status effects, on branch `build18` from `main` 83eb735. Committed and pushed to `origin/build18` on 19 December as a backup, at the owner's request. No pull request, not merged, not published to the playable link. The game reads "Build 18 (Weapon variety and statuses)". See "Build 18". |
+| Build 17 | The weapon identity pass. Committed (40fd95b) and merged into `main` through pull request #12 (83eb735). |
 | Build 15 | Merged into `main` through pull request #8 on 7 December. |
 | Playable Claude link | Still runs Build 12 (artifact version 1796125261-f738, published on 1 December; checked 10 December). Builds 13 to 16 have not been published there. Publishing needs the owner's yes. |
 | Android app | Version 10 = "1.8 (Build 17, weapon identity)", built on 13 December at the owner's request from the then-uncommitted `build17-weapons` working tree; its 25 game files match the Build 17 commit exactly (checked 16 December). MagicalGirlSurvivors-v10.apk (268,789 bytes, SHA-256 f78d3a26dda280e08c8a2425fa5f4a91db6898ce8f7845c8acee414715a8c25b), same signing key, version code 10, in the Drive folder "Anime Survivors" (link in the private handover copy). Before that: version 9 = "1.7.1 (Build 16, laser update)", built on 6 December from the `build16` working copy with the owner's approval: see-through laser warnings at about 50%, a different laser behaviour for each stage, and every laser starting from its enemy. All 24 game files in the app match `main` exactly (checked 10 December), so the app the owner plays is what is on GitHub. In the owner's Google Drive folder "Anime Survivors" (MagicalGirlSurvivors-v9.apk, 256,429 bytes, SHA-256 8b24f86e252394a52b8017f45db8edadc8a4e8c35955de584f8fc7c65bf324c5): (link in the private handover copy), with the regenerated reference spreadsheet beside it: (link in the private handover copy). Same signing key, so it installs over version 8 (5 December, (link in the private handover copy), which has the first, dashed laser warnings). The app kit and signing key are on the owner's machine and are not in this repository. |
 | Automated tests | Last full run on 6 December, on the Build 16 code now in `main` (before app version 9): build16 51/51, build15-stages 40/40, build15-ui 51/51, build15-girls 67/67, build15-popping 16/16, build14 34/34, build13 43/43, build12 48/48, wishpetals 30/30, gear and expansion with no errors. Not rerun since: pull request #10 changed no game file. Known flaky checks: the build13 orbit-curve check and the build12 pause row. All on a simulated Pixel 7 (headless Chromium), not a real device. |
 | Owner playtest (evening of 2026-12-03, app version 7) | The owner played through all ten stages. He found the game "a blast" and really liked all the new stages. No bugs were passed on. |
-| Reference spreadsheet | The newest copy is MagicalGirlSurvivors-Reference-Build17.xlsx (87,666 bytes, 13 December, with the Weapon field tab), uploaded beside app version 10 (link in the private handover copy). Before it, the 8 December copy adds measured tabs (weapon stats, laser foe and boss laser timings, Night 1 runs) made by `tools/reference-sims.js`; it is in the Drive folder "Anime Survivors" (link in the private handover copy), and the version 9 copy was moved to the folder's Archive. Documentation only. |
+| Reference spreadsheet | Build 18: MagicalGirlSurvivors-Reference-Build18.xlsx (93,814 bytes, 19 December; 31 girls, 31 weapons, 31 sets; game-file fingerprint c3ec071b31a2dc92) is on the build machine only, not uploaded. Before it, the newest uploaded copy is MagicalGirlSurvivors-Reference-Build17.xlsx (87,666 bytes, 13 December, with the Weapon field tab), uploaded beside app version 10 (link in the private handover copy). Before it, the 8 December copy adds measured tabs (weapon stats, laser foe and boss laser timings, Night 1 runs) made by `tools/reference-sims.js`; it is in the Drive folder "Anime Survivors" (link in the private handover copy), and the version 9 copy was moved to the folder's Archive. Documentation only. |
 | Not yet tested | **Gear-bag stress testing.** On 5 December the owner reported that the bag scrolled smoothly (no item count; not a formal stress test). A full bag, equipping, selling and set icons are not reported yet. The other Build 15 playtest items are still to be checked one by one. |
 
 **Decisions made:** the Shrine's clear reward stays at 550 Stardust. Shiori was recoloured from the usual shrine-maiden red and white to teal and jade. The owner felt this wasn't needed, since shrine-maiden colours are a common look, but he did not ask for it to be changed back. Leave it unless he asks.
@@ -26,9 +27,9 @@ Everything below was checked directly, not taken from earlier notes. Exception: 
 **Reference spreadsheet (made 3 Dec at the owner's request):** a log of everything important in the game, generated from the code: enemies, bosses, stages and scaling, girls, weapons, charms, gear and the main rules. It is in the owner's Drive folder "Anime Survivors" as MagicalGirlSurvivors-Reference-Build15.xlsx (59,015 bytes), and on this machine in `~/mgs-reference/`. See "Reference spreadsheet" below for how to refresh it.
 
 **How to pick up:**
-1. `cd` into the repository. Run `git fetch`, then check that `main` matches `origin/main`, `build17-weapons` matches `origin/build17-weapons`, and `git status --short` is empty. Everything up to Build 16 is merged into `main`; Build 17 is only on `build17-weapons`. If what you see differs, stop and ask before changing anything.
+1. `cd` into the repository. Run `git fetch`, then check that `main` matches `origin/main` and that you are on `build18`. Everything up to Build 17 is merged into `main`; Build 18 is only on `build18`, which should match `origin/build18` (see "Build 18"). If what you see differs, stop and ask before changing anything.
 2. To run the tests, see "How it was tested". Playwright comes from a separate project's `node_modules` (`/path/to/node_modules/playwright`), used read-only; never change that project.
-3. The weapon identity pass is built (Build 17). Next: the owner's playtest of app version 10, the parked Build 17 items, and a pull request to merge it, each only with the owner's yes. Gear-bag results and the Build 15/16 playtest items below are still open.
+3. Build 18 is built and tested on the simulated phone. Next: the owner's playtest of app version 11; then, each only with the owner's yes, a pull request and merge. Gear-bag results and the Build 15/16 playtest items below are still open.
 4. The owner must say yes separately to each of these: commit, push, open a pull request, merge it, publish to the playable link, and build another app version. Approval for one does not cover the next. Don't publish while the owner could be playing.
 5. Not wanted: paid services, store uploads, secrets in the app, making the repository or game public, or clearing anyone's saves.
 
@@ -36,7 +37,7 @@ Everything below was checked directly, not taken from earlier notes. Exception: 
 
 ## Status at a glance
 
-Builds 1 to 16 are merged into `main` (pull requests #1 to #11, the last on 10 December). Build 17 (weapon identity pass) is the newest build, pushed to branch `build17-weapons` on 16 December but not merged; the owner plays it through Android app version 10. The playable link still runs Build 12. The game has ten stages, Endless Nights, the Wish Garden, 28 weapons, 6 fusions, transformations, 28 girls and gear with eight slots per girl. Balance is not tuned yet, so bugs and rough edges go in the Playtest notes doc.
+Builds 1 to 17 are merged into `main` (pull requests #1 to #12). Build 18 (weapon variety and status effects) is the newest build, pushed to branch `build18` but not merged; the owner playtests it through Android app version 11. The playable link still runs Build 12. The game has ten stages, Endless Nights, the Wish Garden, 31 weapons, 6 fusions, 16 status effects, transformations, 31 girls and gear with eight slots per girl. Balance is not tuned yet, so bugs and rough edges go in the Playtest notes doc.
 
 - **Playable:** the private Claude artifact (owner only). Publishing a new build there reloads any open copy, so announce a publish before doing it.
 - **Testing:** the owner plays on an Android phone in Chrome. Firefox is out of scope; the small flicker left there is accepted.
@@ -152,7 +153,7 @@ Everything below is bought or earned between runs.
 
 ## Code structure
 
-Classic scripts that share globals, loaded in this order: util, data, stages, bosses, save, draw, poses, weapons, weapons2, weapons3, girls2, signature, gearsets, game, gear, summon, missions, bestiary, hub. Always publish all of the files together.
+Classic scripts that share globals, loaded in this order: util, data, stages, bosses, stages2, lasers, save, draw, poses, weapons, weapons2, weapons3, weapons4, girls2, signature, girls3, gearsets, icons, game, status, gear, summon, firstwish, missions, bestiary, hub. Always publish all of the files together.
 
 | File | Holds |
 | --- | --- |
@@ -167,6 +168,9 @@ Classic scripts that share globals, loaded in this order: util, data, stages, bo
 | js/weapons.js | The 12 original weapons |
 | js/weapons2.js | New charms, the 16 data-driven weapons (genUpdate), fusions, the 5 new girls |
 | js/weapons3.js | Build 17: Cog Saw, Star Bell, Wishing Comets, Crystal Spikes and Thorn Vines redefined (same ids) |
+| js/weapons4.js | Build 18: the fifteen reworked weapons (same ids), the status each owner's shots apply (KIND_HIT), the Sakura vortex, and the three new girls' weapons |
+| js/girls3.js | Build 18: Clementine, Saffron and Dottie (roster, star upgrades, looks, reveal poses) |
+| js/status.js | Build 18: the 16 status effects, one owner weapon each; wraps hit, kill and updateEnemies; status badges |
 | js/game.js | Loop, touch joystick, spawner, boss AI, combat, terrain, level-ups, chests, transformation, HUD, results |
 | js/signature.js | Girl stars and the 5/7/10-star signature weapon upgrades |
 | js/gearsets.js | A gear set for every weapon (Build 12): 2-piece and 4-piece effects |
@@ -639,6 +643,66 @@ Run on the `build15` working tree on a simulated Pixel 7 (headless Chromium), 20
 - **Fresh saves in tests:** older suites seed a save that is past the first wish (`tests/seed.js`), and `build14.js` counts girls from `CHARS`.
 - **`playthrough.js`:** no errors. Both bot runs (Stella, Momo) lost Stage 1. With the old starter set put back, Stella clears it again, so her loss comes from the intended no-starting-gear change. Momo's survival over five runs is the same on Build 14 (122–702 s) and Build 15 (167–699 s), so it is chance.
 
+## Build 18: weapon variety and status effects
+
+Built on 19 December on branch `build18` from `main` 83eb735, from the design doc "Weapon variety proposals (Build 17)" (a private Claude doc; the doc is the spec). The owner approved all 15 reworks, the duplicate and full-circle sweep swaps, the status system with one owner per status and slows only in Noelle's kit, damage lifts for low outliers (not Gear Drones on sheet numbers alone), Sealed and Stopped briefly delaying boss attacks, and the three new girls. Lantern Light's behaviour and the other Build 17 weapons stay as they were, apart from the doc's four fixes. Committed and pushed to `origin/build18` on 19 December as a backup; a pull request and merge wait for the owner's yes.
+
+### What changed
+
+- **Statuses (`js/status.js`).** Sixteen statuses, each owned by one weapon: Burn (Fox Fire), Hex (Curse Grimoire), Bleed (Sakura Storm), Shock (Gear Drones), Cracked (Geode Grenade), Soaked (Bubble Barrier), Chill (Star Bell), Sleep (Cotton Cloud), Charm (Heart Wand), Stun (Magic Hammer), Snag (Thorn Vines, the Build 17 rules), Stopped (Pocket Watch), Scalded (Steam Vent), Sealed (Paper Talisman), Slippery (Sprinkle Rain) and Glazed (Honey Hive). `addStatus()` refuses any source that is not the owner (or a fusion holding it) and counts it in `P.stRefused`. The numbers are in one table, `ST`. Elite and boss rules follow the doc: bosses slow at most 20% and never freeze, never sleep or charm, Stun 0.2 s, Stopped 0.3 s, and Sealed adds 0.5 s to a boss's next attack. A control status leaves 3 s immunity when it ends. Badges over foes use the owner weapon's glyph and colour.
+- **Slows removed.** The 17 slows in the doc and the other holds it lists are gone or moved to their owner (audit: `docs/superpowers/specs/2026-12-19-build18-slow-audit.md`). Only Noelle's kit applies Chill. `e.slow`, `P.vulnSlow` and the Nimbus slow hook no longer exist; Nimbus's bonus is now "foes asleep near her sleep 20% longer".
+- **Fifteen reworks (`js/weapons4.js`, same ids, girls, charms, set names and fusions):** Gumball pinball bounces with a score, Talisman stick-and-clap seals, Spring Punch launching foes, Moon Blade's moon cycle, Prism focus beam, Echo Chime network, Steam Vent pressure gauge, Pocket Watch rewind, Sprinkle Rain path trail, rolling Geodes, Cotton sleep clouds, Grimoire spreading Hex, Candy Cane posts and taffy strands, Heart Wand fans, and Gear Drones turrets. The Sakura evolution is now a vortex that follows her. Status hooks were added to Fox Fire, Sakura, Bubbles, Star Bell (Chill 1, Grand Carillon 2) and Magic Hammer (every third swing Stuns).
+- **Sets and star upgrades** follow the doc's rows, the duplicate fixes and the sweep swaps (Lulu and Momo keep the full-circle sweeps).
+- **Build 17 fixes:** Crystal Spikes evolved now beats level 5, Lantern Light level 5 beats level 3 (its glow ticks faster with levels; its text now says "warms"), and Cog Saw's level 4 and 5 damage is lifted.
+- **New girls (`js/girls3.js`, weapons in `weapons4.js`, sets in `gearsets.js`, emblems in `icons.js`):** Clementine (Marionette Threads, Hourglass Charm), Saffron (Honey Hive, Lucky Clover) and Dottie (Toy Blocks, Gear Spring), with their evolutions, sets, bonuses, 5/7/10-star upgrades, looks and reveal poses. 31 girls, 31 weapons and 31 sets in all.
+
+### Decisions taken during the build (for the owner to confirm)
+
+1. Gemma 5★: the doc's "stuns an elite or boss" would give Gemma Momo's Stun, against the one-owner rule. It is now Giant Breaker: a shard that hits an elite or boss deals a second hit (double damage).
+2. Clementine's threads share damage (60%; 40% each with three or more), not statuses, so no weapon applies another girl's status.
+3. Two of the doc's tier labels differ from the code: Bo's Spring Back is his 7★ (the doc says 5★), and Sunny's Scoop Toss is her 5★ (the doc's slow list says 7★). The effects the doc names were changed at the tiers where they really are.
+4. Nimbus 5★ clouds also slowed but were not in the doc's 17; they now lull foes to sleep like her weapon.
+5. The new girls' fusions are only "possible" in the doc and were not built.
+6. Clementine 5★ "Encore Bow" had no description: a thread that runs out of time ties its foes again, once. Dottie 5★ "Stacker" had none either: every third wall is built double. Saffron 7★ pollen heals 1 health a puff.
+7. Toy Blocks walls fall away from her, onto the foes held behind them; the doc says "topples forward".
+8. Iris 10★ keeps its name, Spectrum Shine, because Spectrum Lock is now the Prism evolution's name.
+
+### Tuning results (field scenario, 30 s, damage per second; Build 17 baseline in brackets)
+
+| Weapon | Level 3 | Level 5 | Evolved |
+| --- | --- | --- | --- |
+| Gumball Blaster | 174 (40) | 278 (79) | 351 (127) |
+| Paper Talisman | 184 (183) | 224 (237) | 295 (287) |
+| Spring Punch | 136 (92) | 207 (164) | 349 (230) |
+| Moon Blade | 266 (112) | 247 (200) | 266 (269) |
+| Crystal Prism Laser | 189 (96) | 240 (192) | 273 (222) |
+| Echo Chime | 294 (219) | 294 (234) | 344 (377) |
+| Steam Vent | 183 (130) | 234 (168) | 242 (282) |
+| Pocket Watch | 128 (150) | 212 (191) | 317 (285) |
+| Sprinkle Rain | 194 (147) | 191 (214) | 291 (239) |
+| Geode Grenade | 288 (189) | 300 (255) | 354 (373) |
+| Cotton Cloud | 240 (194) | 307 (263) | 281 (254) |
+| Curse Grimoire | 296 (282) | 368 (395) | 420 (481) |
+| Candy Cane | 220 (166) | 211 (251) | 288 (295) |
+| Heart Wand | 190 (104) | 237 (180) | 267 (251) |
+| Gear Drones | 29 (32) | 76 (80) | 349 (317) |
+| Marionette Threads (new) | 154 | 266 | 301 |
+| Honey Hive (new) | 144 | 234 | 289 |
+| Toy Blocks (new) | 112 | 176 | 242 |
+| Cog Saw | 36 (36) | 150 (50) | 169 (54) |
+| Crystal Spikes | 202 (202) | 263 (263) | 274 (198) |
+| Lantern Light | 213 (240) | 247 (217) | 292 (292) |
+
+The field scenario caps damage where a weapon kills foes as fast as they spawn, so some level 3 and level 5 numbers sit close together. Gear Drones were not lifted, as agreed.
+
+### Tests (simulated Pixel 7, headless Chromium, not a real device)
+
+All on the final Build 18 code, 19 December: build18 40/40 (new), build12 48/48, build15-stages 40/40, build15-ui 51/51, build16 51/51, build15-popping 16/16, wishpetals 30/30, build13 43/43, build14 34/34, build15-girls 67/67 and build17 62/62. playthrough, judder, flicker, ground, repaint, scaling, jitter, buffered, firefox_ua, expansion, expansion2 and gear ran with no errors. A smoke run of every weapon at level 5 and evolved, and of all 31 girls at 10 stars with their 4-piece set, showed no page errors.
+
+- Known flaky: build15-stages "enemy shots rise step by step" failed once (the Shrine read 39 against 51.9 at Stage 9) and passed on the rerun (60.3). Seeded runs do not repeat exactly, so the automatic level-ups pick different weapons. The build13 phone-saver frame rate and the build15-girls reveal check can fail under heavy parallel load; both passed when run alone.
+- Open: once, a reference-sheet build stopped on a page error, "createRadialGradient ... non-finite", most likely Bubble Barrier's evolved dome (`drawDome`) drawn with a non-finite player position or area during one of the unseeded bot runs. It did not happen again in about 150 more bot runs and two full builds, and a watcher that checked the player's position and area every frame found nothing. Cause not found; watch for it in playtests.
+- Updated older tests for the new rules: counts to 31 (build12, build14, build15-girls), the Kiki and Nimbus checks (steam beams, sleep instead of slow), the Peppermint fusion's extra post, the Midnight Carol Chill check, and Quinn's 10★ (walls foes out instead of snagging).
+
 ## Build 17: weapon identity pass
 
 Status: **committed and pushed to branch `build17-weapons` on 16 December at the owner's request; no pull request, not merged, not published to the playable link.** App version 10 and the Build 17 reference spreadsheet were made and uploaded on 13 December at the owner's request. Scope set by the owner on 13 December: the approved weapon reworks and the matching gear sets and girls only, no general balance changes. Spec: `docs/superpowers/specs/2026-12-10-weapon-identity-design.md`; plan beside it.
@@ -789,7 +853,7 @@ A smaller girl in the middle with four slots down each side, as the owner agreed
 **To refresh after a game change:**
 1. ExcelJS is not part of the repository. Install it outside the repository: `mkdir -p ~/mgs-reference/tool && cd ~/mgs-reference/tool && npm init -y && npm install exceljs@4`.
 2. From the repository, run: `PLAYWRIGHT=/path/to/node_modules/playwright EXCELJS=/path/to/node_modules/exceljs node tools/build-reference.js /path/to/MagicalGirlSurvivors-Reference-Build<N>.xlsx`. Headless Chromium needs the same libraries as the tests (see "How it was tested").
-3. Check the counts the script prints: 10 stages, 38 foes, 100 bosses, 28 girls, 28 weapons, 6 fusions, 12 charms and 28 sets in Build 15 (Build 16 added the laser foes, 48 foes in all).
+3. Check the counts the script prints: 10 stages, 38 foes, 100 bosses, 28 girls, 28 weapons, 6 fusions, 12 charms and 28 sets in Build 15 (Build 16 added the laser foes, 48 foes in all; Build 18 has 31 girls, 31 weapons and 31 sets).
 4. Upload the file to the Drive folder only with the owner's yes. Uploading a new reference is not a game release.
 
 ## Android app (APK)
@@ -807,6 +871,7 @@ The private Claude link cannot be wrapped in an app: logged out it shows only "S
 - Version 8 = "1.7 (Build 16)", built on 5 Dec from the uncommitted `build16` working tree (files copied directly; all 24 match); same key and package; delivered as MagicalGirlSurvivors-v8.apk (256,429 bytes, SHA-256 766fcf26…30c1a) with the regenerated MagicalGirlSurvivors-Reference-Build16.xlsx (61,277 bytes) beside it in Drive. Packaging checks: signature verified (v2/v3, same certificate as version 7), version code 8, archive intact, and the packaged game loads and runs a stage past 6:00 with no errors.
 - Version 9 = "1.7.1 (Build 16, laser update)", built on 6 Dec from the uncommitted `build16` working tree (all 24 files match); same key and package; MagicalGirlSurvivors-v9.apk (256,429 bytes, the same size as version 8 by coincidence of signing padding; SHA-256 8b24f86e…bf324c5) with MagicalGirlSurvivors-Reference-Build16-v9.xlsx (62,201 bytes) beside it. Checks: signature verified with the same certificate as versions 7 and 8, version code 9, archive intact, the packaged lasers.js has the laser types, and the packaged game runs a stage past 6:00 with no errors. Tests run on the same code first: build16 51/51, build15-stages 40/40, build15-ui 51/51, build15-girls 67/67, build15-popping 16/16, build14 34/34, build13 43/43, build12 48/48, wishpetals 30/30, gear and expansion with no errors.
 - Version 10 = "1.8 (Build 17, weapon identity)", built on 13 Dec from the uncommitted `build17-weapons` working tree (25 game files, now identical to the Build 17 commit); same key and package, version code 10; MagicalGirlSurvivors-v10.apk (268,789 bytes, SHA-256 f78d3a26…a8c25b) with MagicalGirlSurvivors-Reference-Build17.xlsx (87,666 bytes) beside it. The packaged game loaded headless with no errors.
+- Version 11 = "1.9 (Build 18, weapon variety)", built on 19 Dec from the `build18` working tree just before it was committed (28 game files, identical to the Build 18 commit); same key and package, version code 11; MagicalGirlSurvivors-v11.apk (305,865 bytes, SHA-256 3476c02b…38ab4e), uploaded to the owner's Drive folder at his request (link in the private handover copy). The bundled game was smoke-run in simulated Chrome (each new girl one minute, no errors).
 - The build kit, signing key and rebuild script live outside the repository on the build machine, with its own README. Keep the key: every update must use the same key and package to install over the old one.
 - The app keeps its own save. Browser or Claude-page saves do not carry over automatically: copy the backup code from Settings in the browser and load it in the app.
 - Tested: build, signature (v2 and v3), package contents, and the bundled game at the app's internal address in simulated Chrome (full run, save kept across reload, backup code). No emulator (no hardware acceleration here) and no real-phone test yet.

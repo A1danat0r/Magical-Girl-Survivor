@@ -237,8 +237,8 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   r = await pg.evaluate(() => {
     const e0 = charIdx; charIdx = CHARS.findIndex(c => c.id === 'noelle'); startGame(); RUN.spawnMul = 0; pending = 0; P.weapons = [{ id: 'bell', lvl: 1, cd: 99, t0: T }];
     P.sigT = 3; const near = spawn('slime', P.x, P.y + 250), far = spawn('slime', P.x, P.y + 330); for (const e of [near, far]) { e.hp = e.max = 1e6; e.spd = 0; }
-    __run(5.2); return { near: 1e6 - near.hp, far: 1e6 - far.hp, nearSlow: near.slow, farSlow: far.slow || 0 }; });
-  ok('Midnight Carol stays inside 300 px: the foe at 250 px is hurt, the one at 330 px is not touched (330 px, still on screen)', r.near > 20 && r.far === 0 && r.nearSlow > 0 && r.farSlow <= 0, r);
+    __run(5.2); const ch = e => (e.st && e.st.chill ? e.st.chill.n : 0); return { near: 1e6 - near.hp, far: 1e6 - far.hp, nearChill: ch(near), farChill: ch(far) }; });
+  ok('Midnight Carol stays inside 300 px: the foe at 250 px is hurt and Chilled (Build 18: 3 stacks), the one at 330 px is not touched', r.near > 20 && r.far === 0 && r.nearChill >= 3 && r.farChill === 0, r);
 
   await fresh();
   r = await pg.evaluate(() => {
@@ -387,12 +387,11 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
   await fresh();
   r = await pg.evaluate(() => {
     charIdx = CHARS.findIndex(c => c.id === 'quinn'); startGame(); RUN.spawnMul = 0; pending = 0; P.weapons = [{ id: 'spikes', lvl: 1, cd: 99, t0: T }]; P.sigT = 3;
-    const n = spawn('slime', P.x + 60, P.y), h = spawn('stump', P.x, P.y + 60), bo = spawn('owl', P.x - 60, P.y);
-    for (const e of [n, h, bo]) { e.hp = e.max = 1e6; e.spd = 0; } h.heavy = true; bo.boss = true; const mx = { n: 0, h: 0, bo: 0 }, imm = { n: 0 };
-    let flower = 0, placed = false; for (let i = 0; i < 240; i++) { pending = 0; __sg.step(1);
-      if (!placed) { const sz = zones.filter(z => z.snag && !z.dead); if (sz.length >= 6) { placed = true; [n, h, bo].forEach((e, k) => { e.x = sz[k].x; e.y = sz[k].y; }); } } mx.n = Math.max(mx.n, n.root || 0); mx.h = Math.max(mx.h, h.root || 0); mx.bo = Math.max(mx.bo, bo.root || 0); imm.n = Math.max(imm.n, n.snagImm || 0); flower = Math.max(flower, zones.filter(z => z.kind === 'pillar').length); }
-    const out = { mx, imm: imm.n, flower }; state = 'menu'; return out; });
-  ok('Quinn 10 stars: six pillars in a flower snag foes by the snag rule (normal 0.45, heavy 0.25, boss 0.12)', r.flower >= 6 && r.mx.n > 0.3 && r.mx.n <= 0.46 && r.mx.h > 0.1 && r.mx.h <= 0.26 && r.mx.bo > 0 && r.mx.bo <= 0.13, r);
+    const n = spawn('slime', P.x + 30, P.y); n.hp = n.max = 1e6; n.spd = 0; let flower = 0, root = 0, d = 0, seen = false;
+    for (let i = 0; i < 240; i++) { pending = 0; __sg.step(1); flower = Math.max(flower, zones.filter(z => z.kind === 'pillar' && z.sub && !z.dead).length); root = Math.max(root, n.root || 0);
+      if (P.weapons[0].wallT > 0) { seen = true; d = Math.hypot(n.x - P.x, n.y - P.y); } }
+    const out = { flower, root, d, seen, R: 85 * P.area }; state = 'menu'; return out; });
+  ok('Quinn 10 stars (Build 18): six pillars in a flower wall foes out instead of snagging them', r.flower >= 6 && r.seen && r.d >= r.R && r.root === 0, r);
 
   await fresh();
   r = await pg.evaluate(() => {
