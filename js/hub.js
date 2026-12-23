@@ -185,6 +185,7 @@ function renderDev() {
 $('devMid').addEventListener('change', e => { devForce.mid = e.target.value; });
 $('devBoss').addEventListener('change', e => { devForce.boss = e.target.value; });
 $('devPanel').addEventListener('click', e => {
+  const cr = e.target.closest('[data-crowd]'); if (cr) { Snd.init(); selStage = 0; selNight = 1; crowdTest = +cr.dataset.crowd; startGame(); return; }
   const b = e.target.closest('[data-dev]'); if (!b) return; const k = b.dataset.dev;
   if (k === 'hide') { devOn = false; try { localStorage.removeItem('sg-dev'); } catch (_) { } renderDev(); return; }
   if (k === 'petals') SAVE.petals += 1000;

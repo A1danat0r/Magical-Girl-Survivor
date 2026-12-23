@@ -646,6 +646,33 @@ Run on the `build15` working tree on a simulated Pixel 7 (headless Chromium), 20
 - **Fresh saves in tests:** older suites seed a save that is past the first wish (`tests/seed.js`), and `build14.js` counts girls from `CHARS`.
 - **`playthrough.js`:** no errors. Both bot runs (Stella, Momo) lost Stage 1. With the old starter set put back, Stella clears it again, so her loss comes from the intended no-starting-gear change. Momo's survival over five runs is the same on Build 14 (122–702 s) and Build 15 (167–699 s), so it is chance.
 
+## Build 20: cooler running (trial)
+
+On branch `claude/project-thread-sirv92`, started from `build19` (b5bd0f5), at the owner's request on 23 December. Not merged, no pull request, no app version. No gameplay or balance change. The owner's goal is Vampire Survivors-size crowds without heating the phone.
+
+### What changed
+
+- **Still scenes (`js/game.js` sceneStill).** Behind the pause screen, level-up cards and results the scene is drawn once, then left alone until the state, screen size or a display setting changes. Screen shake and flashes fade out first. Menus still animate at 30.
+- **Frame limit (`paceFrame`).** Leftover time now carries over, so Phone saver averages 60 in play and 30 in menus at 60, 90, 120 and 144 Hz. Before, 90 Hz screens played at 45 and 120 Hz menus ran at 40.
+- **Effects: full, cooler, light.** "Cooler" is full effects until more than 250 foes are alive, then fewer particles and damage numbers and smaller glows on her shots and particles. The default is still full.
+- **Pre-drawn foes, trial (`FOE_ART`, `stampFoe`).** Gloomdrop, Hush Bat and Grumble Stump only, off by default. Poses are painted once by the normal drawing code into one shared image and stamped. Elites keep the live art. The "Foe art" switch is on the pause screen when developer options are on or during a crowd test.
+- **Crowd test (developer options).** Stage 1 with 300, 500 or 1,000 undying foes kept on screen, six evolved weapons and no danger, with the frame rate shown. Nothing from it is saved.
+
+### Measured (headless Chromium, Pixel 7 size, no graphics chip: compare the columns, not a phone)
+
+| Foes on screen | Filled shapes, live → pre-drawn | Outlines | Whole frame including pixels |
+| --- | --- | --- | --- |
+| 300 | 1,700 → 182 | 528 → 200 | 25.6 → 19.4 ms |
+| 500 | 2,698 → 182 | 777 → 278 | 31.1 → 23.1 ms |
+| 1,000 | 5,201 → 182 | 1,586 → 381 | 39.6 → 27.3 ms |
+
+- In one simulated Stage 1 run (wandering, auto-picked cards, invulnerable), 9 to 49 foes were on screen on average in each minute, 114 at most, although up to 252 were alive. At curse 5 it was 29 to 65, 123 at most. So the alive cap (290) is not what keeps the screen emptier than Vampire Survivors; spawn distance, spawn rate and how fast foes die are. No spawner change was made.
+- Phone heat is not measured yet.
+
+### Tests
+
+`tests/cooler.js` is new. `build13.js` now expects the paused scene not to redraw.
+
 ## Build 19: Nightshade Curse and limit breaks
 
 Built on 19 December on branch `build19`, started from `build18` (4d7eb3c), at the owner's request. Committed as 00b0bcd and pushed to `origin/build19` on 23 December as a backup; not merged. The owner's idea and answers on the call: a toggleable curse with five levels, +20% foes a level; Stardust and Wish Petals scale the same way; the alive-foe cap rises with the curse, with code made cooler for phones; limit breaks give one random small stat a level, no cap.

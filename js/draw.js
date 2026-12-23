@@ -1,6 +1,8 @@
 // All the hand-drawn art: girls, monsters, forest floor and weapon visuals. No image files.
 
+let glowK = 1;   // "Cooler" effects shrink the glows on her shots and particles in a crowd (game.js)
 function glowAt(c, x, y, r, color, a = 1) {
+  r *= glowK;
   c.globalAlpha = a; c.drawImage(glowSprite(color), x - r, y - r, r * 2, r * 2); c.globalAlpha = 1;
 }
 function starPath(c, x, y, R, r, n = 5, rot = -Math.PI / 2) {

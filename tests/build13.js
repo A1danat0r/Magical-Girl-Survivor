@@ -75,7 +75,7 @@ const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name
     return out;
   });
   ok('Phone saver is on by default and draws at most 2x pixel density (3x when off)', r.saver && r.canvasScale === 2 && Math.abs(r.offScale - Math.min(3, r.dpr)) < 0.01, r);
-  ok('Phone saver draws about 60 frames a second in play and about 30 when paused', r.playFps >= 50 && r.playFps <= 62 && r.pauseFps >= 24 && r.pauseFps <= 34 && r.pauseFpsOff >= 50, r);
+  ok('Phone saver draws about 60 frames a second in play; the paused scene is not redrawn, saver on or off (Build 20)', r.playFps >= 50 && r.playFps <= 62 && r.pauseFps <= 2 && r.pauseFpsOff <= 2, r);
 
   // ---------- Level-up: six weapon and six charm slots, evolution icons ----------
   await start(0, "P.pas = { moon: 2, tiara: 1 }; P.weapons.push({ id: 'comets', lvl: 2, cd: 0, t0: 0 }); recalc(); P.xp = P.need + 1; update(1 / 60);");

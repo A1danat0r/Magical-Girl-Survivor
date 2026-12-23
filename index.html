@@ -199,6 +199,12 @@
       <button class="toggle" data-dev="missions">Finish today's and this week's missions</button>
       <button class="toggle" data-dev="seen">Reveal the whole bestiary</button>
     </div>
+    <p class="hint">Crowd test: Stage 1 with a fixed crowd on screen, to check heat and frame rate. Nothing from it is saved. Pause to switch foe art.</p>
+    <div class="row">
+      <button class="toggle" data-crowd="300">300 foes</button>
+      <button class="toggle" data-crowd="500">500 foes</button>
+      <button class="toggle" data-crowd="1000">1,000 foes</button>
+    </div>
     <label class="hint">Next run's miniboss <select id="devMid"></select></label>
     <label class="hint">Next run's main boss <select id="devBoss"></select></label>
     <p id="devMsg" class="hint"></p>
@@ -228,6 +234,7 @@
     <button id="sound" class="toggle">Sound: on</button>
     <button id="shake" class="toggle">Screen shake: on</button>
     <button id="fx" class="toggle">Effects: full</button>
+    <button id="foeart" class="toggle hidden">Foe art: live</button>
     <button id="buf" class="toggle">Buffered drawing: off</button>
     <button id="dnum" class="toggle">Damage numbers: on</button>
     <button id="ebar" class="toggle">Enemy health bars: on</button>

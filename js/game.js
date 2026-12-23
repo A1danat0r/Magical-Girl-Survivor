@@ -1,5 +1,5 @@
 // Core loop: state, input, spawning, combat systems, rendering, HUD and menus.
-const BUILD = 'Build 19 (Nightshade Curse and limit breaks)';
+const BUILD = 'Build 20 (cooler running, trial)';
 const cv = document.getElementById('c'), screenCtx = cv.getContext('2d', { alpha: false });
 let ctx = screenCtx;   // the drawing target; swapped to an off-screen buffer when buffered drawing is on   // opaque canvas: less compositor work on Android
 const $ = id => document.getElementById(id);
@@ -21,10 +21,10 @@ addEventListener('resize', resize); resize();
 let state = 'menu';            // menu | play | level | pause | evolve | end
 let P = null, charIdx = 0, practice = false;
 let enemies = [], bullets = [], ebullets = [], zones = [], strikes = [], rings = [], beams = [], parts = [], gems = [], pickups = [], fx = [];
-let shakeOn = true, lightFx = false, buffered = /Firefox/i.test(navigator.userAgent);
+let shakeOn = true, lightFx = false, coolFx = false, stampFoes = false, buffered = /Firefox/i.test(navigator.userAgent);
 let dmgNums = true, enemyBars = true;   // settings: floating damage numbers, health bars over hurt foes
 let fast2x = false;   // 2x game speed: the world updates twice per frame (menus and animations stay at normal speed)
-try { shakeOn = localStorage.getItem('sg-shake') !== 'off'; lightFx = localStorage.getItem('sg-fx') === 'light'; const b = localStorage.getItem('sg-buf'); if (b) buffered = b === 'on';
+try { shakeOn = localStorage.getItem('sg-shake') !== 'off'; { const f = localStorage.getItem('sg-fx'); lightFx = f === 'light'; coolFx = f === 'cooler'; } stampFoes = localStorage.getItem('sg-foeart') === 'stamp'; const b = localStorage.getItem('sg-buf'); if (b) buffered = b === 'on';
   dmgNums = localStorage.getItem('sg-dnum') !== 'off'; enemyBars = localStorage.getItem('sg-ebar') !== 'off'; fast2x = localStorage.getItem('sg-speed') === '2'; } catch (_) { }
 // Damage attribution for the pause-menu breakdown: the weapon whose attack is being processed right now.
 // Everything a weapon creates is tagged with its id (src), so explosions and splits count for it too.
@@ -37,6 +37,10 @@ let pending = 0, spawnAcc = 0, stirDone = false, owlDone = false, queenDone = fa
 let RUN = null, STAGE = STAGES[0], hazards = [], beamsMoon = [], coins = 0, bossKills = 0, eliteT = 0, moonT = 0, standT = 0, banishMode = false;
 const MAXE = 290;   // foes alive at once; the Nightshade Curse raises it 20% a level (maxAlive)
 let maxAlive = MAXE;
+// "Cooler" effects (between full and light): full effects until the screen gets crowded, then fewer particles and
+// damage numbers and smaller glows on shots and particles. Foes, warnings and enemy shots always look the same.
+const CROWD_AT = 250;
+const crowded = () => coolFx && enemies.length > CROWD_AT;
 
 // ---------- Spatial grid ----------
 const CELL = 90, grid = new Map();
@@ -98,7 +102,7 @@ function srcMul(id) { return id ? (P.gmul && P.gmul[id] || 1) * (P.lbDmg && P.lb
 function dmgNum(e, d, crit) {
   e.dnA = (e.dnA || 0) + d; if (crit) e.dnC = true;
   if ((e.dnT || 0) > realT && e.hp > 0) return;
-  if (e.dnA >= 1 && dmgTexts.length < (lightFx ? 40 : 90)) dmgTexts.push({ x: (e.rx ?? e.x) + rand(-6, 6), y: (e.ry ?? e.y) - e.r - 4, v: Math.round(e.dnA), crit: !!e.dnC, t: 0 });
+  if (e.dnA >= 1 && dmgTexts.length < (lightFx ? 40 : crowded() ? 30 : 90)) dmgTexts.push({ x: (e.rx ?? e.x) + rand(-6, 6), y: (e.ry ?? e.y) - e.r - 4, v: Math.round(e.dnA), crit: !!e.dnC, t: 0 });
   e.dnA = 0; e.dnC = false; e.dnT = realT + 0.25;
 }
 function explode(x, y, r, d, color, f = 60, fn = null) {   // fn(e): Build 18, runs on every foe the blast hits (statuses)
@@ -118,7 +122,7 @@ function shoot(o) {
   return b;
 }
 function fireAt(a, sp, o) { return shoot(Object.assign({ vx: Math.cos(a) * sp, vy: Math.sin(a) * sp }, o)); }
-function part(x, y, vx, vy, life, size, color, k = 's') { if (parts.length < (lightFx ? 200 : 750)) parts.push({ x, y, vx, vy, life, max: life, size, color, k, rot: Math.random() * TAU }); }
+function part(x, y, vx, vy, life, size, color, k = 's') { if (parts.length < (lightFx ? 200 : crowded() ? 250 : 750)) parts.push({ x, y, vx, vy, life, max: life, size, color, k, rot: Math.random() * TAU }); }
 function burst(x, y, color, n, sp, k = 's') { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = Math.random() * sp; part(x, y, Math.cos(a) * s, Math.sin(a) * s, rand(0.3, 0.7), rand(2, 4), color, k); } }
 function addGem(x, y, v) {
   if (gems.length > 380) {   // merge into a nearby gem so experience never strands far away
@@ -527,7 +531,7 @@ function update(dt) {
   P.hurtT -= dt;
   if (P.trans > 0) { P.trans -= dt; if (Math.random() < 0.5) part(P.x + rand(-14, 14), P.y + rand(-30, 10), 0, -60, 0.6, 5, pick(['#ff9ac8', '#ffe27a', '#9fd4ff']), 'star'); if (P.trans <= 0) showBanner('Transformation ends'); }
   $('tbtn').classList.toggle('hidden', !(P.meter >= METER && P.trans <= 0));
-  spawner(dt);
+  if (crowdTest) crowdFill(); else spawner(dt);
   updateEnemies(dt);
   buildGrid(); separate(); smoothDraw(dt);
   eclipse = Math.max(0, eclipse - dt * 2);
@@ -540,7 +544,7 @@ function update(dt) {
   updateBullets(dt); updateMisc(dt); updateParts(dt); updateLasers(dt);   // lasers.js
   for (const a of [enemies, bullets, ebullets, zones, strikes, rings, beams, gems, pickups, hazards]) sweep(a);
   if (banner && (banner.t -= dt) <= 0) banner = null;
-  if (window.__god) P.hp = P.maxHp;   // automated tests only
+  if (window.__god || crowdTest) P.hp = P.maxHp;   // automated tests only
   if (P.hp <= 0) { if (P.revives > 0) { P.revives--; P.hp = P.maxHp * 0.3; flash = 0.8; buildGrid(); query(P.x, P.y, 400, e => { if (!e.boss) kill(e); }); showBanner('Second Wind!', 'Back on your feet'); } else { P.hp = 0; endGame(false); return; } }
   if (winT > 0 && (winT -= dt) <= 0) { endGame(true); return; }
   if (pending > 0 && state === 'play') openLevel();   // never on top of a chest (that overlap froze the game)
@@ -589,6 +593,62 @@ function gemSprite(k) {
     c.fillStyle = col; c.beginPath(); c.moveTo(0, -s); c.lineTo(s * 0.7, 0); c.lineTo(0, s); c.lineTo(-s * 0.7, 0); c.closePath(); c.fill();
   });
 }
+// ---------- Pre-drawn foes (trial: Gloomdrop, Hush Bat and Grumble Stump; developer option, off by default) ----------
+// Each pose is painted once, by the normal drawing code, into one shared image and then stamped. All three foes move
+// only with sin(speed * time + phase), so a pose is picked by that value: `n` steps from -1 to 1. The steps are about
+// a pixel or less on screen, so the movement still looks smooth. Facing side and hit flash have their own poses.
+const FOE_ART = { slime: { w: 5, n: 8, hw: 1.2, up: 1.1, dn: 1.3 }, bat: { w: 18, n: 16, hw: 2, up: 1.3, dn: 1.2 }, stump: { w: 0, n: 1, hw: 1, up: 1.15, dn: 1.25 } };
+const foeAtlas = document.createElement('canvas'), foeCells = {}; let foeScale = 0, foeRow = 0;
+function paintFoes(type) {
+  const a = FOE_ART[type], r = ETYPES[type].r, k = foeScale, cw = Math.ceil(a.hw * 2 * r * k) + 4, ch = Math.ceil((a.up + a.dn) * r * k) + 4, ox = cw / 2, oy = Math.round(a.up * r * k) + 2;
+  const per = Math.floor(foeAtlas.width / cw), c = foeAtlas.getContext('2d'), keep = ctx;
+  foeCells[type] = { cw, ch, per, y0: foeRow, ox, oy };
+  ctx = c;   // drawEnemy paints on the current target
+  try {
+    for (let i = 0; i < a.n * 4; i++) {
+      const v = a.n > 1 ? ((i >> 2) + 0.5) / a.n * 2 - 1 : 0;
+      c.setTransform(k, 0, 0, k, (i % per) * cw + ox, foeRow + Math.floor(i / per) * ch + oy);
+      drawEnemy({ type, x: 0, y: 0, r, ph: Math.asin(v), face: i & 1 ? 1 : -1, flash: i & 2 ? 1 : 0 }, 0);
+    }
+  } finally { ctx = keep; }
+  foeRow += Math.ceil(a.n * 4 / per) * ch;
+}
+function stampFoe(e, t) {   // false: this foe has no pre-drawn art (or is an elite), so draw it the normal way
+  const a = FOE_ART[e.type]; if (!a || e.r !== ETYPES[e.type].r) return false;
+  if (foeScale !== DPR * Z) {   // the screen's real pixel scale changed: start the image again
+    foeScale = DPR * Z; foeRow = 0; for (const k in foeCells) delete foeCells[k];
+    foeAtlas.width = 1024; foeAtlas.height = 1024;
+  }
+  if (!foeCells[e.type]) paintFoes(e.type);
+  const s = foeCells[e.type], pose = a.n > 1 ? Math.min(a.n - 1, Math.floor((Math.sin(t * a.w + e.ph) + 1) / 2 * a.n)) : 0;
+  const face = e.face ?? (e.x > P.x ? -1 : 1), i = pose * 4 + (e.flash > 0 ? 2 : 0) + (face > 0 ? 1 : 0), k = foeScale;
+  ctx.drawImage(foeAtlas, (i % s.per) * s.cw, s.y0 + Math.floor(i / s.per) * s.ch, s.cw, s.ch, (e.rx ?? e.x) - s.ox / k, (e.ry ?? e.y) - s.oy / k, s.cw / k, s.ch / k);
+  return true;
+}
+// ---------- Crowd test (developer option): a fixed crowd on screen, to compare heat and frame rate on a real phone ----------
+// The foes never die, she can't be hurt, six evolved weapons fire, and the run saves nothing.
+let crowdTest = 0;
+const CROWD_FOES = ['slime', 'slime', 'bat', 'stump'];
+function crowdSpot() {
+  const hw = W / Z / 2 - 10, hh = H / Z / 2 - 10; let x, y;
+  do { x = rand(-hw, hw); y = rand(-hh, hh); } while (x * x + y * y < 90 * 90);
+  return [P.x + x, P.y + y];
+}
+function crowdFill() {
+  const hw = W / Z / 2, hh = H / Z / 2;
+  while (enemies.length < crowdTest) { const e = spawn(CROWD_FOES[enemies.length % CROWD_FOES.length], ...crowdSpot()); e.dmg = 0; e.hp = e.max = 1e9; }
+  for (const e of enemies) { e.hp = e.max; if (Math.abs(e.x - P.x) > hw || Math.abs(e.y - P.y) > hh) { [e.x, e.y] = crowdSpot(); e.rx = e.x; e.ry = e.y; } }
+}
+function crowdStart() {
+  for (const id of WEAPON_IDS) { if (P.weapons.length >= 6) break; if (!P.weapons.some(w => w.id === id)) P.weapons.push({ id, lvl: 5, cd: 0.3, t0: 0 }); }
+  for (const w of P.weapons) { w.lvl = 5; w.evo = true; }
+  recalc(); showBanner('Crowd test', crowdTest + ' foes. Nothing from this run is saved');
+}
+function drawCrowdStats() {
+  const c = ctx; c.textAlign = 'center'; c.textBaseline = 'top'; c.font = '600 13px Fredoka, sans-serif'; c.fillStyle = '#fff';
+  c.fillText(enemies.length + ' foes · foe art ' + (stampFoes ? 'pre-drawn' : 'live') + ' · effects ' + fxName(), W / 2, H - 92);
+  c.fillText(frameStats().split(',').slice(0, 2).join(','), W / 2, H - 74);
+}
 function render() {
   if (!buffered) { renderScene(); return; }
   if (!bctx || bcv.width !== cv.width || bcv.height !== cv.height) { bcv.width = cv.width; bcv.height = cv.height; bctx = bcv.getContext('2d', { alpha: false }); }
@@ -636,17 +696,18 @@ function renderScene() {
   }
   for (const w of P.weapons) { const d = WEAPONS[w.id]; if (d.draw) { if (w.lb) lbRun(w, () => d.draw(w)); else d.draw(w); } }
   for (const e of enemies) if (e.hide) { const k = 1 - e.bl / 0.45; ctx.strokeStyle = '#ff9f5a'; ctx.globalAlpha = 0.4 + 0.5 * k; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(e.bx, e.by, e.r * (2.2 - 1.2 * k), 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
-  for (const e of enemies) if (!e.hide && vis(e.x, e.y, e.r * 2)) { if (e.elite) glowAt(ctx, e.rx ?? e.x, e.ry ?? e.y, e.r * 2.4, '#ffe27a', 0.6); drawEnemy(e, realT); }
+  for (const e of enemies) if (!e.hide && vis(e.x, e.y, e.r * 2)) { if (e.elite) glowAt(ctx, e.rx ?? e.x, e.ry ?? e.y, e.r * 2.4, '#ffe27a', 0.6); if (!stampFoes || !stampFoe(e, realT)) drawEnemy(e, realT); }
   if (P.moonlit > 0) glowAt(ctx, P.x, P.y - 8, 40, '#fff2c8', 0.5);
   if (P.hurtT > 0) glowAt(ctx, P.x, P.y - 8, 34, '#ff3f6a', 0.5 * Math.min(1, P.hurtT / 0.15));
   if (P.trans > 0) glowAt(ctx, P.x, P.y - 10, 52, P.ch.hair, 0.7 + 0.2 * Math.sin(realT * 10));
   drawGirl(ctx, P.x, P.y, P.trans > 0 ? 1.4 : 1.15, P.ch, realT, P.dir, P.moving);
   for (const w of P.weapons) { const d = WEAPONS[w.id]; if (d.drawTop) { if (w.lb) lbRun(w, () => d.drawTop(w)); else d.drawTop(w); } }
 
-  ctx.globalCompositeOperation = 'lighter';
+  const calm = crowded();
+  ctx.globalCompositeOperation = 'lighter'; if (calm) glowK = 0.75;
   for (const bm of beams) drawBeam(bm);
   for (const b of bullets) if (vis(b.x, b.y, b.r + 20)) drawBullet(b);
-  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalCompositeOperation = 'source-over'; glowK = 1;
   for (const f of fx) if (f.k === 'arc') drawFx(f);   // Star Bell beats sit under enemy shots
   for (const b of ebullets) if (vis(b.x, b.y, 12)) { glowAt(ctx, b.x, b.y, b.r * 2.4, b.color, 0.9); ctx.fillStyle = '#2a0a30'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.55, 0, TAU); ctx.fill(); }
   for (const s of strikes) {
@@ -660,8 +721,9 @@ function renderScene() {
     ctx.strokeStyle = r.color; ctx.globalAlpha = a; ctx.lineWidth = 12 * a + 2; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
   }
   for (const f of fx) if (f.k !== 'arc') drawFx(f);
-  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalCompositeOperation = 'lighter'; if (calm) glowK = 0.75;
   for (const p of parts) drawPart(p);
+  glowK = 1;
   ctx.globalCompositeOperation = 'source-over';
   drawLasers();   // Build 16: laser warnings and beams sit above every weapon effect (lasers.js)
   if (enemyBars) for (const e of enemies) if (!e.boss && !e.hide && e.hp < e.max && vis(e.x, e.y, e.r)) {
@@ -686,6 +748,7 @@ function renderScene() {
   if (flash > 0) { ctx.fillStyle = `rgba(255,250,240,${Math.min(0.85, flash)})`; ctx.fillRect(0, 0, W, H); }
   if (state === 'evolve') drawEvolve();
   else drawHUD();
+  if (crowdTest) drawCrowdStats();
 }
 function drawFireflies(hw, hh) {
   if (lightFx) return;
@@ -1190,7 +1253,11 @@ $('pbtn').addEventListener('click', togglePause);
 $('resume').addEventListener('click', togglePause);
 $('shake').addEventListener('click', () => { shakeOn = !shakeOn; $('shake').textContent = 'Screen shake: ' + (shakeOn ? 'on' : 'off'); try { localStorage.setItem('sg-shake', shakeOn ? 'on' : 'off'); } catch (_) { } });
 $('buf').addEventListener('click', () => { buffered = !buffered; $('buf').textContent = 'Buffered drawing: ' + (buffered ? 'on' : 'off'); try { localStorage.setItem('sg-buf', buffered ? 'on' : 'off'); } catch (_) { } });
-$('fx').addEventListener('click', () => { lightFx = !lightFx; $('fx').textContent = 'Effects: ' + (lightFx ? 'light' : 'full'); try { localStorage.setItem('sg-fx', lightFx ? 'light' : 'full'); } catch (_) { } });
+const fxName = () => lightFx ? 'light' : coolFx ? 'cooler' : 'full';
+function setFx(v) { lightFx = v === 'light'; coolFx = v === 'cooler'; $('fx').textContent = 'Effects: ' + v; try { localStorage.setItem('sg-fx', v); } catch (_) { } }
+$('fx').addEventListener('click', () => setFx({ full: 'cooler', cooler: 'light', light: 'full' }[fxName()]));
+function setFoeArt(on) { stampFoes = on; try { localStorage.setItem('sg-foeart', on ? 'stamp' : 'live'); } catch (_) { } syncToggles(); }
+$('foeart').addEventListener('click', () => setFoeArt(!stampFoes));
 function setDmgNums(on) { dmgNums = on; if (!on) dmgTexts = []; try { localStorage.setItem('sg-dnum', on ? 'on' : 'off'); } catch (_) { } syncToggles(); }
 function setSaver(on) { phoneSaver = on; try { localStorage.setItem('sg-saver', on ? 'on' : 'off'); } catch (_) { } frameAcc = 0; resize(); syncToggles(); }
 function setFast(on) { fast2x = on; try { localStorage.setItem('sg-speed', on ? '2' : '1'); } catch (_) { } syncToggles(); }
@@ -1200,6 +1267,7 @@ function syncToggles() {
   for (const id of ['ebar', 'ebar2']) { const b = $(id); if (b) { b.textContent = 'Enemy health bars: ' + (enemyBars ? 'on' : 'off'); b.setAttribute('aria-pressed', enemyBars); } }
   for (const id of ['saver', 'saver2']) { const b = $(id); if (b) { b.textContent = 'Phone saver: ' + (phoneSaver ? 'on' : 'off'); b.setAttribute('aria-pressed', phoneSaver); } }
   for (const id of ['speed', 'speed2']) { const b = $(id); if (b) { b.textContent = 'Game speed: ' + (fast2x ? '2×' : '1×'); b.setAttribute('aria-pressed', fast2x); } }
+  $('foeart').textContent = 'Foe art: ' + (stampFoes ? 'pre-drawn' : 'live'); $('foeart').setAttribute('aria-pressed', stampFoes);
   $('sbtn').textContent = fast2x ? '2×' : '1×'; $('sbtn').setAttribute('aria-pressed', fast2x);
 }
 for (const id of ['dnum', 'dnum2']) $(id).addEventListener('click', () => setDmgNums(!dmgNums));
@@ -1235,6 +1303,7 @@ function togglePause() {
     }).join('');
     $('pDmg').innerHTML = weaponBreakdown(); showPauseTab(pauseTab);
     $('perf').textContent = BUILD + ' · ' + (/Firefox/i.test(navigator.userAgent) ? 'Firefox' : 'not Firefox') + ' · ' + frameStats();
+    $('foeart').classList.toggle('hidden', !(crowdTest || (typeof devOn !== 'undefined' && devOn)));
     $('pause').classList.remove('hidden'); $('pbtn').classList.add('hidden');
   } else if (state === 'pause') {
     state = 'play'; $('pause').classList.add('hidden'); $('pbtn').classList.remove('hidden');
@@ -1273,8 +1342,10 @@ function startGame() {
   hideScreens(); for (const id of ['lvl', 'pause', 'end', 'chest']) $(id).classList.add('hidden');
   $('pbtn').classList.remove('hidden');
   state = 'play'; showBanner(STAGE.name + (selNight > 1 ? ' · Night ' + selNight : ''), ch.name + ', transform! Drag anywhere to move');
+  if (crowdTest) crowdStart();
 }
 function endGame(win) {
+  if (crowdTest) { crowdTest = 0; toMenu(); return; }   // a crowd test pays and records nothing
   state = 'end'; joy.on = false; chestFx = null;
   for (const id of ['lvl', 'chest', 'pause']) $(id).classList.add('hidden');   // a chest or level-up open in the same frame must not stay on top
   $('pbtn').classList.add('hidden'); $('tbtn').classList.add('hidden');
@@ -1302,16 +1373,30 @@ function frameStats() {
   const avg = a.reduce((x, y) => x + y, 0) / a.length, slow = a.filter(v => v > avg * 1.6).length;
   return `${Math.round(1000 / avg)} fps, slowest frame ${Math.round(Math.max(...a))} ms, ${slow} hitches in the last ${a.length} frames`;
 }
-// Phone saver also paces drawing: at most 60 frames a second in play (a 90 or 120 Hz screen would otherwise
-// draw up to twice as often), and 30 behind menus, the pause screen and level-up cards, where little moves.
-// Skipped screen refreshes do no work at all. Off: draw on every refresh, as before Build 13.
+// Phone saver also paces drawing: 60 frames a second in play (a 90 or 120 Hz screen would otherwise draw up to twice
+// as often), and 30 behind menus, where little moves. Skipped screen refreshes do no work at all. Time left over after
+// a frame carries to the next one (at most one frame's worth, so there is no burst after a stall), which keeps the
+// average right on 90 and 144 Hz screens too. Off: draw on every refresh, as before Build 13.
 let frameAcc = 0;
+function paceFrame(elapsed, gap) {
+  frameAcc += Math.min(elapsed, gap * 2);
+  if (frameAcc < gap - 2) return false;   // 2 ms of slack: refreshes never land exactly on time
+  frameAcc = clamp(frameAcc - gap, 0, gap); return true;
+}
+// Nothing moves behind the pause screen, level-up cards and results, so the scene is drawn once and left alone until
+// the screen size, a display setting or the state changes. Screen shake and flashes finish fading first.
+let stillKey = '';
+function sceneStill() {
+  if ((state !== 'pause' && state !== 'level' && state !== 'end') || shake > 0 || flash > 0) { stillKey = ''; return false; }
+  const key = [state, W, H, DPR, lightFx, buffered, enemyBars, dmgNums, stampFoes].join();
+  if (key === stillKey) return true;
+  stillKey = key; return false;
+}
+document.addEventListener('visibilitychange', () => { stillKey = ''; });   // the phone may drop the picture while the app is away
 function frame(now) {
   if (phoneSaver) {
-    const busy = state === 'play' || state === 'evolve' || state === 'chest', gap = busy ? 1000 / 60 : 1000 / 30;
-    frameAcc = Math.min(gap, frameAcc + (now - (frame.prev ?? now))); frame.prev = now;
-    if (frameAcc < gap * 0.75) { requestAnimationFrame(frame); return; }
-    frameAcc = Math.max(0, frameAcc - gap);
+    const busy = state === 'play' || state === 'evolve' || state === 'chest', el = now - (frame.prev ?? now); frame.prev = now;
+    if (!paceFrame(el, busy ? 1000 / 60 : 1000 / 30)) { requestAnimationFrame(frame); return; }
   }
   const raw = now - lastT, rdt = Math.min(0.05, raw / 1000); lastT = now; realT += rdt;
   ftimes[fti++ % ftimes.length] = raw;
@@ -1319,14 +1404,14 @@ function frame(now) {
   if (state === 'play') { let dt = Math.min(rdt, 0.033); if (slowmo > 0) { slowmo -= rdt; dt *= 0.45; } update(dt); if (fast2x && state === 'play') update(dt); }
   else if (state === 'evolve') { updateEvolve(rdt); updateParts(rdt); }
   else if (state === 'chest') chestTick(rdt);
-  render();
+  if (!sceneStill()) render();
   if (screen === 'menu' && (portraitT += rdt) > 0.05) { portraitT = 0; drawPortraits($('menu')); }
   if (screen === 'gearScreen' && typeof screenTickGear === 'function') screenTickGear();
   if (screen === 'summon' && typeof screenTickSummon === 'function') screenTickSummon();
   requestAnimationFrame(frame);
 }
 $('shake').textContent = 'Screen shake: ' + (shakeOn ? 'on' : 'off');
-$('fx').textContent = 'Effects: ' + (lightFx ? 'light' : 'full');
+$('fx').textContent = 'Effects: ' + fxName();
 $('buf').textContent = 'Buffered drawing: ' + (buffered ? 'on' : 'off');
 $('build').textContent = BUILD; syncToggles();
 requestAnimationFrame(frame);
